@@ -1,4 +1,4 @@
-FROM python:3.13-slim AS builder
+FROM python:3.15-slim AS builder
 WORKDIR /app
 # Keep downloaded wheels out of the builder layer. Large ML wheels otherwise
 # consume disk alongside the installed environment and the final COPY layer.
@@ -14,7 +14,7 @@ RUN if [ "$PESTO_INSTALL_GEMINI" = "true" ]; then \
       pdm sync --prod -G server -G cli -G documents --no-self --no-editable; \
     fi
 
-FROM python:3.13-slim
+FROM python:3.15-slim
 WORKDIR /app
 # Debian trixie security backport (DSA-6613-1); do not compare upstream 1.3.x
 # numbers or mix suites. Fail the build if the configured repos lack the fix.
