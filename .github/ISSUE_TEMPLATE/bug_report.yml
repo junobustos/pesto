@@ -1,6 +1,13 @@
 name: Bug report
 description: Report a reproducible Pesto problem. Never include secrets or private memories.
+labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: >-
+        Thanks for reporting a problem. For security vulnerabilities, do not open
+        a public issue; use [private vulnerability reporting](https://github.com/junobustos/pesto/security/advisories/new)
+        as described in [SECURITY.md](https://github.com/junobustos/pesto/blob/main/SECURITY.md).
   - type: textarea
     id: environment
     attributes:
@@ -15,3 +22,10 @@ body:
       description: Use synthetic data. Include redacted errors only.
     validations:
       required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What happened instead? Paste redacted logs only, with no API keys, credentials, or memory text.
+    validations:
+      required: false
