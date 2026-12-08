@@ -1,0 +1,55 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Pesto",
+  "version": "0.1.0",
+  "identifier": "app.pesto.desktop",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+    },
+    "windows": [
+      {
+        "title": "Pesto",
+        "width": 1440,
+        "height": 900
+      }
+    ],
+    "withGlobalTauri": true
+  },
+  "bundle": {
+    "active": true,
+    "license": "MIT",
+    "licenseFile": "../../LICENSE",
+    "targets": [
+      "dmg",
+      "deb",
+      "appimage"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "linux": {
+      "deb": {
+        "depends": [
+          "libwebkit2gtk-4.1-0",
+          "libgtk-3-0"
+        ]
+      }
+    },
+    "resources": {
+      "../../scripts/llama_cpp.py": "llama/llama_cpp.py",
+      "../../scripts/llama_runtime.py": "llama/llama_runtime.py",
+      "host-bundle/": "host/"
+    }
+  }
+}

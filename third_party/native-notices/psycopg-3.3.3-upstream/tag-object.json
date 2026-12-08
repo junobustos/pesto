@@ -1,0 +1,24 @@
+{
+  "node_id": "TA_kwDODr8FiNoAKGViNmI0OTcyMzU5OGQ2ZWUzZmYwYjQwZjQzOWUxZTY0NTRjMzU3NDg",
+  "sha": "eb6b49723598d6ee3ff0b40f439e1e6454c35748",
+  "url": "https://api.github.com/repos/psycopg/psycopg/git/tags/eb6b49723598d6ee3ff0b40f439e1e6454c35748",
+  "tagger": {
+    "name": "Daniele Varrazzo",
+    "email": "daniele.varrazzo@gmail.com",
+    "date": "2026-02-18T12:12:21Z"
+  },
+  "object": {
+    "sha": "1a8f65a371da3c691111cd4a81141f2cb698eafa",
+    "type": "commit",
+    "url": "https://api.github.com/repos/psycopg/psycopg/git/commits/1a8f65a371da3c691111cd4a81141f2cb698eafa"
+  },
+  "tag": "3.3.3",
+  "message": "psycopg 3.3.3 released\n\n- Retain `Error.pgconn` when raising a single exception for multiple connection\n  attempt errors (:ticket:`#1246`).\n- Return a proper error when server sends ``ErrorResponse`` for a ``Sync`` after\n  a ``Parse`` (:ticket:`#1260`).\n-----BEGIN PGP SIGNATURE-----\n\niQFPBAABCgA5FiEEitYJlWzxiZQY4ZqFYBO9Ovz5V94FAmmVrKUbHGRhbmllbGUu\ndmFycmF6em9AZ21haWwuY29tAAoJEGATvTr8+VfeldwH/jTlnf0vZdcsVN1nUz60\neFdN4q7bYrURyr5eE7HFMTbnfh8EqcAtQiWmhbGe6MqdGjEz5TFd2Ga61tCocVu/\nB5+bwTwitRDsYNbSIKfMuh/peAaMrjLr7dQi/nBlW2rp44+SF1Cwc3k5tswJgQuW\nHCxI7MHJkxKXk8rCnpq+FvHlzmitGe6SDiUIuFRstKvPiZNEwKoO0sdi/21RQHcw\nSgTnmtjhZYklaCow+jNqPRFyGMHLUGmsyFiLmoLODt/C/xU6Ax9mdjwTIU5R6qcr\nje2pZiSCj67ule0/WRyhZ6d1mtTaEQgx0KLzgJCe1w/TpoSEwNolZyWt9NDrrIC5\nB5I=\n=uaEg\n-----END PGP SIGNATURE-----\n",
+  "verification": {
+    "verified": true,
+    "reason": "valid",
+    "signature": "-----BEGIN PGP SIGNATURE-----\n\niQFPBAABCgA5FiEEitYJlWzxiZQY4ZqFYBO9Ovz5V94FAmmVrKUbHGRhbmllbGUu\ndmFycmF6em9AZ21haWwuY29tAAoJEGATvTr8+VfeldwH/jTlnf0vZdcsVN1nUz60\neFdN4q7bYrURyr5eE7HFMTbnfh8EqcAtQiWmhbGe6MqdGjEz5TFd2Ga61tCocVu/\nB5+bwTwitRDsYNbSIKfMuh/peAaMrjLr7dQi/nBlW2rp44+SF1Cwc3k5tswJgQuW\nHCxI7MHJkxKXk8rCnpq+FvHlzmitGe6SDiUIuFRstKvPiZNEwKoO0sdi/21RQHcw\nSgTnmtjhZYklaCow+jNqPRFyGMHLUGmsyFiLmoLODt/C/xU6Ax9mdjwTIU5R6qcr\nje2pZiSCj67ule0/WRyhZ6d1mtTaEQgx0KLzgJCe1w/TpoSEwNolZyWt9NDrrIC5\nB5I=\n=uaEg\n-----END PGP SIGNATURE-----\n",
+    "payload": "object 1a8f65a371da3c691111cd4a81141f2cb698eafa\ntype commit\ntag 3.3.3\ntagger Daniele Varrazzo <daniele.varrazzo@gmail.com> 1771416741 +0100\n\npsycopg 3.3.3 released\n\n- Retain `Error.pgconn` when raising a single exception for multiple connection\n  attempt errors (:ticket:`#1246`).\n- Return a proper error when server sends ``ErrorResponse`` for a ``Sync`` after\n  a ``Parse`` (:ticket:`#1260`).\n",
+    "verified_at": "2026-02-18T18:07:40Z"
+  }
+}

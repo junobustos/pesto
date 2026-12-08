@@ -1,0 +1,55 @@
+{
+  "image": "sha256:070cbe0e40af796ba7df75694dacb2160c5ad9397d73b44b313c8251c60197d1",
+  "actual_file_checks": [
+    {
+      "name": "dnspython",
+      "version": "2.9.0",
+      "wheel_sha256": "9a4aedb833c3c1b49214d04d44d3032ab7a9135f7c1d29a549b4ff78fd82fda9",
+      "hashed_files_checked": 164,
+      "mismatched_or_missing": []
+    },
+    {
+      "name": "fastmcp-slim",
+      "version": "3.4.10",
+      "wheel_sha256": "f388941db8bdf38999e6c9d2536c4cd59a6571908d851cee2d10ee59f4e53532",
+      "hashed_files_checked": 273,
+      "mismatched_or_missing": []
+    },
+    {
+      "name": "loguru",
+      "version": "0.7.3",
+      "wheel_sha256": "31a33c10c8e1e10422bfd431aeb5d351c7cf7fa671e3c4df004162264b28220c",
+      "hashed_files_checked": 23,
+      "mismatched_or_missing": []
+    },
+    {
+      "name": "py-key-value-aio",
+      "version": "0.4.4",
+      "wheel_sha256": "18e17564ecae61b987f909fc2cd41ee2012c84b4b1dcb8c055cf8b4bc1bf3f5d",
+      "hashed_files_checked": 118,
+      "mismatched_or_missing": []
+    },
+    {
+      "name": "tokenizers",
+      "version": "0.23.3",
+      "wheel_sha256": "ec82e80e65a862275b97c3d90b7a523df8d9519ee48aeb4e9625b2cc909274e0",
+      "hashed_files_checked": 30,
+      "mismatched_or_missing": []
+    }
+  ],
+  "setuptools_metadata": [
+    "/app/.venv/lib/python3.13/site-packages/setuptools-82.0.1.dist-info"
+  ],
+  "setuptools_files": [
+    "/app/.venv/lib/python3.13/site-packages/setuptools",
+    "/app/.venv/lib/python3.13/site-packages/setuptools-82.0.1.dist-info"
+  ],
+  "all_setuptools_paths": [
+    "/app/.venv/lib/python3.13/site-packages/setuptools",
+    "/app/.venv/lib/python3.13/site-packages/setuptools-82.0.1.dist-info",
+    "/app/.venv/lib/python3.13/site-packages/cffi/setuptools_ext.py",
+    "/app/.venv/lib/python3.13/site-packages/setuptools/tests/test_setuptools.py",
+    "/app/.venv/lib/python3.13/site-packages/setuptools/config/setuptools.schema.json",
+    "/app/.venv/lib/python3.13/site-packages/setuptools/_vendor/wheel/_setuptools_logging.py"
+  ]
+}

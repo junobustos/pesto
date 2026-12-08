@@ -1,0 +1,7 @@
+# Use native Ollama for Apple Silicon acceleration or an existing model server.
+services:
+  ollama:
+    profiles: [container-model]
+  server:
+    environment:
+      PESTO_LLM_BASE_URL: ${PESTO_LLM_BASE_URL:-http://host.docker.internal:11434/v1}

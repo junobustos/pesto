@@ -1,0 +1,79 @@
+name: pesto
+
+services:
+  init:
+    image: pesto:local
+    build: .
+    command: ["python", "scripts/init_secrets.py"]
+    volumes:
+      - secrets:/run/pesto
+    network_mode: none
+    restart: "no"
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: pesto
+      POSTGRES_DB: pesto
+      POSTGRES_PASSWORD_FILE: /run/pesto/postgres_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - secrets:/run/pesto:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pesto -d pesto"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:0.34.0
+    volumes:
+      - ollama_models:/root/.ollama
+    restart: unless-stopped
+
+  server:
+    image: pesto:local
+    build: .
+    ports:
+      - "127.0.0.1:${PESTO_PORT:-8080}:8080"
+    environment:
+      PESTO_DATABASE_PASSWORD_FILE: /run/pesto/postgres_password
+      PESTO_DB_HOST: postgres
+      PESTO_LLM_PROVIDER: ${PESTO_LLM_PROVIDER:-local}
+      PESTO_LLM_BASE_URL: ${PESTO_LLM_BASE_URL:-http://ollama:11434/v1}
+      PESTO_LLM_MODEL: ${PESTO_LLM_MODEL:-qwen2.5:7b}
+      PESTO_LLM_API_KEY: ${PESTO_LLM_API_KEY:-}
+      PESTO_LLM_TIMEOUT: ${PESTO_LLM_TIMEOUT:-300}
+      PESTO_RF_CONCURRENCY: ${PESTO_RF_CONCURRENCY:-1}
+      PESTO_MAX_AGENTS_PER_NAMESPACE: ${PESTO_MAX_AGENTS_PER_NAMESPACE:-32}
+      PESTO_MAX_ACTIVE_KEYS_PER_TENANT: ${PESTO_MAX_ACTIVE_KEYS_PER_TENANT:-64}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      PESTO_PLAYGROUND: "1"
+      PESTO_API_DOCS: "1"
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+    volumes:
+      - secrets:/run/pesto:ro
+      - embedding_models:/home/pesto/.cache/huggingface
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      start_period: 180s
+      retries: 20
+    stop_grace_period: 40s
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  secrets:
+  embedding_models:
+  ollama_models:

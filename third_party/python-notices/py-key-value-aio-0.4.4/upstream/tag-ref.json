@@ -1,0 +1,10 @@
+{
+  "ref": "refs/tags/0.4.4",
+  "node_id": "REF_kwDOP1WgOK9yZWZzL3RhZ3MvMC40LjQ",
+  "url": "https://api.github.com/repos/strawgate/py-key-value/git/refs/tags/0.4.4",
+  "object": {
+    "sha": "ec9dfd6c18205aa1880f46842677f27d7275cbc7",
+    "type": "commit",
+    "url": "https://api.github.com/repos/strawgate/py-key-value/git/commits/ec9dfd6c18205aa1880f46842677f27d7275cbc7"
+  }
+}

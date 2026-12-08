@@ -1,0 +1,133 @@
+[
+  {
+    "location": "<scratch>/pesto-native-sources-20261109/postgresql-18.0.tar.bz2",
+    "origin_manifest": "<scratch>/pesto-native-sources-20261109/provenance.json",
+    "storage": "sidecar",
+    "path": "postgresql-18.0.tar.bz2",
+    "url": "https://ftp.postgresql.org/pub/source/v18.0/postgresql-18.0.tar.bz2",
+    "final_url": "https://ftp.postgresql.org/pub/source/v18.0/postgresql-18.0.tar.bz2",
+    "head_size": 22412570,
+    "size": 22412570,
+    "sha256": "0d5b903b1e5fe361bca7aa9507519933773eb34266b1357c4e7780fdee6d6078",
+    "expected_sha256": "0d5b903b1e5fe361bca7aa9507519933773eb34266b1357c4e7780fdee6d6078"
+  },
+  {
+    "location": "<scratch>/pesto-native-sources-20261109/openssl-3.5.4.tar.gz",
+    "origin_manifest": "<scratch>/pesto-native-sources-20261109/provenance.json",
+    "storage": "sidecar",
+    "path": "openssl-3.5.4.tar.gz",
+    "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.4/openssl-3.5.4.tar.gz",
+    "final_url": "https://release-assets.githubusercontent.com/github-production-release-asset/7634677/d4e5e3e9-2c33-4831-9d3c-f95fa2c3f2b6",
+    "head_size": 53190367,
+    "size": 53190367,
+    "sha256": "967311f84955316969bdb1d8d4b983718ef42338639c621ec4c34fddef355e99",
+    "expected_sha256": "967311f84955316969bdb1d8d4b983718ef42338639c621ec4c34fddef355e99"
+  },
+  {
+    "location": "<scratch>/pesto-native-sources-20261109/gcc-8.5.0-28.el8_10.alma.1.src.rpm",
+    "origin_manifest": "<scratch>/pesto-native-sources-20261109/provenance.json",
+    "storage": "sidecar",
+    "path": "gcc-8.5.0-28.el8_10.alma.1.src.rpm",
+    "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/gcc-8.5.0-28.el8_10.alma.1.src.rpm",
+    "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/gcc-8.5.0-28.el8_10.alma.1.src.rpm",
+    "head_size": 65715094,
+    "size": 65715094,
+    "sha256": "c94dbbd2cd6d5d01a5a6822ea18f8ce34942c25a80e17b4682d547d5e652dbd0",
+    "expected_sha256": null
+  },
+  {
+    "location": "<scratch>/pesto-native-sources-20261109/openssl-1.1.1k-14.el8_6.src.rpm",
+    "origin_manifest": "<scratch>/pesto-native-sources-20261109/provenance.json",
+    "storage": "sidecar",
+    "path": "openssl-1.1.1k-14.el8_6.src.rpm",
+    "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/openssl-1.1.1k-14.el8_6.src.rpm",
+    "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/openssl-1.1.1k-14.el8_6.src.rpm",
+    "head_size": 7740308,
+    "size": 7740308,
+    "sha256": "4c20157f4078c098ee7c97351ea1d6b6fca6928f31c8c38854e59b4ab72ed237",
+    "expected_sha256": null
+  },
+  {
+    "location": "<scratch>/pesto-native-sources-20261109/krb5-1.18.2-32.el8_10.src.rpm",
+    "origin_manifest": "<scratch>/pesto-native-sources-20261109/provenance.json",
+    "storage": "sidecar",
+    "path": "krb5-1.18.2-32.el8_10.src.rpm",
+    "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/krb5-1.18.2-32.el8_10.src.rpm",
+    "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/krb5-1.18.2-32.el8_10.src.rpm",
+    "head_size": 10399341,
+    "size": 10399341,
+    "sha256": "4f9591ca0a56d6a5558930d8054cd78ba9c621d44a139d8de65915fb974d6b28",
+    "expected_sha256": null
+  },
+  {
+    "location": "<scratch>/pesto-native-sources-20261109/e2fsprogs-1.45.6-7.el8_10.src.rpm",
+    "origin_manifest": "<scratch>/pesto-native-sources-20261109/provenance.json",
+    "storage": "sidecar",
+    "path": "e2fsprogs-1.45.6-7.el8_10.src.rpm",
+    "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/e2fsprogs-1.45.6-7.el8_10.src.rpm",
+    "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/e2fsprogs-1.45.6-7.el8_10.src.rpm",
+    "head_size": 5680481,
+    "size": 5680481,
+    "sha256": "7042d97c138a6b6c8d5a9282bf9bb736f8d377d4055fe0da2e0d3f459141b2a0",
+    "expected_sha256": null
+  },
+  {
+    "location": "<scratch>/pesto-native-sources-20261109/libselinux-2.9-10.el8_10.src.rpm",
+    "origin_manifest": "<scratch>/pesto-native-sources-20261109/provenance.json",
+    "storage": "sidecar",
+    "path": "libselinux-2.9-10.el8_10.src.rpm",
+    "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/libselinux-2.9-10.el8_10.src.rpm",
+    "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/libselinux-2.9-10.el8_10.src.rpm",
+    "head_size": 354050,
+    "size": 354050,
+    "sha256": "bcf2b0353adbeca02876292e91087aa2bf6b625b821b1c4201811d1c4cac3bba",
+    "expected_sha256": null
+  },
+  {
+    "location": "<scratch>/pesto-native-sources-20261109/keyutils-1.5.10-9.el8.src.rpm",
+    "origin_manifest": "<scratch>/pesto-native-sources-20261109/provenance.json",
+    "storage": "sidecar",
+    "path": "keyutils-1.5.10-9.el8.src.rpm",
+    "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/keyutils-1.5.10-9.el8.src.rpm",
+    "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/keyutils-1.5.10-9.el8.src.rpm",
+    "head_size": 102531,
+    "size": 102531,
+    "sha256": "13fec652f642858757755b64195189abef7c0ff8025e9807ddba467e4ad8fbb6",
+    "expected_sha256": null
+  },
+  {
+    "location": "<scratch>/pesto-native-sources-20261109/cyrus-sasl-2.1.27-6.el8_5.src.rpm",
+    "origin_manifest": "<scratch>/pesto-native-sources-20261109/provenance.json",
+    "storage": "sidecar",
+    "path": "cyrus-sasl-2.1.27-6.el8_5.src.rpm",
+    "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/cyrus-sasl-2.1.27-6.el8_5.src.rpm",
+    "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/cyrus-sasl-2.1.27-6.el8_5.src.rpm",
+    "head_size": 4031617,
+    "size": 4031617,
+    "sha256": "f388fd13b3b10aec374f61bc1753b19ae019b0ab4937bf9bd9cbdf0f445c079a",
+    "expected_sha256": null
+  },
+  {
+    "location": "<scratch>/pesto-native-sources-20261109/pcre2-10.32-3.el8_6.src.rpm",
+    "origin_manifest": "<scratch>/pesto-native-sources-20261109/provenance.json",
+    "storage": "sidecar",
+    "path": "pcre2-10.32-3.el8_6.src.rpm",
+    "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/pcre2-10.32-3.el8_6.src.rpm",
+    "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/pcre2-10.32-3.el8_6.src.rpm",
+    "head_size": 1670705,
+    "size": 1670705,
+    "sha256": "c995278b025eaa5598ceb2117a5710338210839fa5bca2a3b4a279e8afd25cb9",
+    "expected_sha256": null
+  },
+  {
+    "location": "third_party/native-notices/publisher-build-evidence-20261109/libxcrypt-4.1.1-6.el8.src.rpm",
+    "origin_manifest": "third_party/native-notices/publisher-build-evidence-20261109/provenance.json",
+    "storage": "publisher",
+    "path": "libxcrypt-4.1.1-6.el8.src.rpm",
+    "size": 228407,
+    "sha256": "3c492b21903329f611e7945134ed851beb2f8a38a2909109fb94c5fa20ae08bb",
+    "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/libxcrypt-4.1.1-6.el8.src.rpm",
+    "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/libxcrypt-4.1.1-6.el8.src.rpm",
+    "expected_sha256": null
+  }
+]

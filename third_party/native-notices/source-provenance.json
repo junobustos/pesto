@@ -1,0 +1,38 @@
+[
+  {
+    "name": "psycopg",
+    "version": "3.3.3",
+    "metadata_url": "https://pypi.org/pypi/psycopg/3.3.3/json",
+    "metadata_sha256": "c1e8b7a1d4fb38a9e28521b62837f8314e30b74f28e9eab16dd2c8b9da3a03ad",
+    "artifact_url": "https://files.pythonhosted.org/packages/d3/b6/379d0a960f8f435ec78720462fd94c4863e7a31237cf81bf76d0af5883bf/psycopg-3.3.3.tar.gz",
+    "path": "third_party/native-notices/sources/psycopg-3.3.3.tar.gz",
+    "size": 165624,
+    "sha256": "5e9a47458b3c1583326513b2556a2a9473a1001a56c9efe9e587245b43148dd9",
+    "purpose": "Exact PyPI release source candidate; not a verified complete corresponding source for the compiled psycopg-binary wheel or its bundled dependencies."
+  },
+  {
+    "source_artifact_sha256": "5e9a47458b3c1583326513b2556a2a9473a1001a56c9efe9e587245b43148dd9",
+    "member": "psycopg-3.3.3/LICENSE.txt",
+    "path": "third_party/native-notices/sources/psycopg-3.3.3/LICENSE.txt",
+    "size": 7652,
+    "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
+  },
+  {
+    "name": "psycopg-c",
+    "version": "3.3.3",
+    "metadata_url": "https://pypi.org/pypi/psycopg-c/3.3.3/json",
+    "metadata_sha256": "949ab698fb9fcfad6b0633824ce75897c74990778dbfa8a07a8a5dfc8de4ed27",
+    "artifact_url": "https://files.pythonhosted.org/packages/cb/a0/8feb0ca8c7c20a8b9ac4d46b335ddd57e48e593b714262f006880f34fee5/psycopg_c-3.3.3.tar.gz",
+    "path": "third_party/native-notices/sources/psycopg_c-3.3.3.tar.gz",
+    "size": 631965,
+    "sha256": "86ef6f4424348247828e83fb0882c9f8acb33e64d0a5ce66c1b4a5107ee73edd",
+    "purpose": "Exact PyPI release source candidate; not a verified complete corresponding source for the compiled psycopg-binary wheel or its bundled dependencies."
+  },
+  {
+    "source_artifact_sha256": "86ef6f4424348247828e83fb0882c9f8acb33e64d0a5ce66c1b4a5107ee73edd",
+    "member": "psycopg_c-3.3.3/LICENSE.txt",
+    "path": "third_party/native-notices/sources/psycopg_c-3.3.3/LICENSE.txt",
+    "size": 7652,
+    "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
+  }
+]

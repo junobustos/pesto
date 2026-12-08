@@ -1,0 +1,537 @@
+#!/bin/sh
+# Host installer. Starts the Pesto server with plain Docker and prints
+# the URL and admin key for clients. Safe to rerun: an existing working key
+# is kept. sudo is used only after a prompt on /dev/tty.
+# v0.1.0 is a macOS preview: macOS does not install Docker, and other systems
+# stop with a message before anything is downloaded.
+set -eu
+
+# v0.1.0 is a pre-release, and GitHub's "latest" skips pre-releases, so the
+# installers pin the tag. Set PESTO_RELEASE_TAG to install another release.
+PESTO_RELEASE_TAG="${PESTO_RELEASE_TAG:-v0.1.0}"
+export PESTO_RELEASE_TAG
+
+case "$(uname -s)" in
+  Linux|Darwin) ;;
+  *)
+    echo "Pesto v0.1.0 is a macOS preview. This installer does not support $(uname -s)." >&2
+    exit 1
+    ;;
+esac
+
+confirm() {
+  printf '%s [y/N] ' "$1" >/dev/tty
+  read -r answer </dev/tty || return 1
+  case "$answer" in
+    y|Y|yes|YES) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# macOS never uses sudo. /usr/local/bin is used only when it already exists
+# and is writable. Otherwise the commands go in ~/.local/bin. A rerun updates
+# every writable copy so an older install is not left first on PATH.
+NEED_ZSH_PATH=0
+INSTALLED_BIN_DIR=""
+
+bin_dir_on_path() {
+  case ":${PATH}:" in
+    *":$1:"*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+install_macos_bin() {
+  src="$1"
+  name="$2"
+  homebin="$HOME/.local/bin"
+  system_bin="${PESTO_SYSTEM_BIN:-/usr/local/bin}"
+  if [ -d "$system_bin" ] && [ -w "$system_bin" ]; then
+    install -m 0755 "$src" "$system_bin/$name"
+    INSTALLED_BIN_DIR="$system_bin"
+  else
+    mkdir -p "$homebin"
+    install -m 0755 "$src" "$homebin/$name"
+    INSTALLED_BIN_DIR="$homebin"
+    if ! bin_dir_on_path "$homebin"; then
+      NEED_ZSH_PATH=1
+    fi
+  fi
+  if [ "$homebin" != "$INSTALLED_BIN_DIR" ] && [ -e "$homebin/$name" ] && [ -w "$homebin" ]; then
+    install -m 0755 "$src" "$homebin/$name"
+  fi
+  if [ "$system_bin" != "$INSTALLED_BIN_DIR" ] && [ -e "$system_bin/$name" ] && [ -w "$system_bin" ]; then
+    install -m 0755 "$src" "$system_bin/$name"
+  fi
+}
+
+install_on_path() {
+  src="$1"
+  name="$2"
+  # The desktop app has no password prompt. It never uses sudo.
+  if [ "${PESTO_HOST_FROM_APP:-}" = "1" ] || [ "$(uname -s)" = "Darwin" ]; then
+    install_macos_bin "$src" "$name"
+    return 0
+  fi
+  if [ -w /usr/local/bin ]; then
+    install -m 0755 "$src" "/usr/local/bin/$name"
+  else
+    echo "Copying $name to /usr/local/bin. sudo may ask for your password."
+    sudo install -m 0755 "$src" "/usr/local/bin/$name"
+  fi
+}
+
+print_zsh_path_line() {
+  if [ "${NEED_ZSH_PATH:-0}" -eq 1 ]; then
+    echo "Add this line to ~/.zshrc: export PATH=\"\$HOME/.local/bin:\$PATH\""
+  fi
+}
+
+if [ -n "${PESTO_HOST_PLACE_ONLY:-}" ]; then
+  install_on_path "$PESTO_HOST_PLACE_ONLY" "${PESTO_HOST_PLACE_NAME:?}"
+  print_zsh_path_line
+  exit 0
+fi
+
+if [ "${PESTO_HOST_DRY_RUN:-}" = "1" ]; then
+  echo "dry-run: os=$(uname -s)"
+  if command -v docker >/dev/null 2>&1; then
+    if docker info >/dev/null 2>&1; then
+      echo "dry-run: docker is available"
+    else
+      echo "dry-run: docker is installed but not running"
+    fi
+  else
+    echo "dry-run: docker is not installed"
+  fi
+  if [ "$(uname -s)" = "Darwin" ]; then
+    echo "dry-run: would install the host with Docker Compose and would not install Docker"
+    echo "Docker Desktop for Mac: https://docs.docker.com/desktop/setup/install/mac-install/"
+    if [ -d "${PESTO_SYSTEM_BIN:-/usr/local/bin}" ] && [ -w "${PESTO_SYSTEM_BIN:-/usr/local/bin}" ]; then
+      echo "dry-run: would install pesto and pesto-host in ${PESTO_SYSTEM_BIN:-/usr/local/bin}"
+    else
+      echo "dry-run: would install pesto and pesto-host in $HOME/.local/bin"
+      case ":${PATH}:" in
+        *":$HOME/.local/bin:"*) ;;
+        *) echo "Add this line to ~/.zshrc: export PATH=\"\$HOME/.local/bin:\$PATH\"" ;;
+      esac
+    fi
+  else
+    echo "dry-run: would install the Linux host with Docker Compose"
+  fi
+  exit 0
+fi
+
+if [ "$(uname -s)" != "Darwin" ]; then
+  echo "Pesto v0.1.0 is a macOS preview. The release has no Linux build, so this installer stops here instead of downloading files that do not exist." >&2
+  echo "You can still run the server from a source checkout with Docker Compose: docker compose up --build" >&2
+  exit 1
+fi
+
+case "$(uname -s)" in
+  Linux)
+    if ! command -v docker >/dev/null 2>&1; then
+      if [ "${PESTO_HOST_FROM_APP:-}" = "1" ]; then
+        echo "Docker is not installed. Install Docker, start it, then try again." >&2
+        exit 1
+      fi
+      echo "Docker is not installed. Install it with: sudo apt install docker.io docker-compose-v2 docker-buildx"
+      echo "Then run: sudo usermod -aG docker $USER"
+      echo "Then log out and back in and rerun this installer. Or connect another computer to an existing host."
+      if confirm "Run that apt install now? It uses sudo."; then
+        sudo apt-get update
+        sudo apt-get install -y docker.io docker-compose-v2 docker-buildx
+      else
+        exit 1
+      fi
+    fi
+
+    info_err="$(docker info >/dev/null 2>&1 || docker info 2>&1 || true)"
+    if ! docker info >/dev/null 2>&1; then
+      if [ "${PESTO_HOST_FROM_APP:-}" = "1" ]; then
+        echo "Docker is not running. Start Docker, then try again." >&2
+        exit 1
+      fi
+      case "$info_err" in
+        *[Pp]ermission\ denied*)
+          echo "Pesto can't use Docker yet. Run: sudo usermod -aG docker $USER, then log out and back in."
+          ;;
+        *)
+          echo "Docker isn't running. Run: sudo systemctl enable --now docker"
+          ;;
+      esac
+      exit 1
+    fi
+
+    if ! docker compose version >/dev/null 2>&1; then
+      if [ "${PESTO_HOST_FROM_APP:-}" = "1" ]; then
+        echo "Docker is missing Compose. Reinstall Docker, then try again." >&2
+        exit 1
+      fi
+      echo "Install Docker Compose: sudo apt install docker-compose-v2"
+      exit 1
+    fi
+    ;;
+  Darwin)
+    if ! command -v docker >/dev/null 2>&1; then
+      if [ "${PESTO_HOST_FROM_APP:-}" = "1" ]; then
+        echo "Docker is not installed. Install Docker, start it, then try again." >&2
+        exit 1
+      fi
+      echo "Docker is not installed. This installer does not install Docker on macOS." >&2
+      echo "Install Docker Desktop: https://docs.docker.com/desktop/setup/install/mac-install/" >&2
+      echo "Colima and OrbStack also work once the docker command is on PATH and the engine is running." >&2
+      exit 1
+    fi
+    if ! docker info >/dev/null 2>&1; then
+      if [ "${PESTO_HOST_FROM_APP:-}" = "1" ]; then
+        echo "Docker is not running. Start Docker, then try again." >&2
+        exit 1
+      fi
+      echo "Docker is installed but not running. Start Docker Desktop, Colima, or OrbStack, then rerun this installer." >&2
+      exit 1
+    fi
+    if ! docker compose version >/dev/null 2>&1; then
+      if [ "${PESTO_HOST_FROM_APP:-}" = "1" ]; then
+        echo "Docker is missing Compose. Reinstall Docker, then try again." >&2
+        exit 1
+      fi
+      echo "Docker Compose is not available. It is included with Docker Desktop, Colima, and OrbStack." >&2
+      exit 1
+    fi
+    ;;
+esac
+
+bytes="$(docker info --format '{{.MemTotal}}')"
+model="qwen2.5:7b"
+timeout="300"
+if [ "$bytes" -lt 10737418240 ]; then
+  model="qwen2.5:3b"
+  timeout="600"
+  echo "Docker has under 10 GiB of memory. Using $model."
+fi
+
+ROOT="${PESTO_HOST_DIR:-$HOME/.local/share/pesto/host}"
+WORK="${TMPDIR:-/tmp}/pesto-host-install"
+mkdir -p "$WORK" "$ROOT"
+# Same fetch helper as scripts/release_fetch.sh.
+pesto_token() {
+  if [ -n "${GITHUB_TOKEN:-}" ]; then
+    printf '%s' "$GITHUB_TOKEN"
+    return 0
+  fi
+  if [ -n "${GH_TOKEN:-}" ]; then
+    printf '%s' "$GH_TOKEN"
+    return 0
+  fi
+  if command -v gh >/dev/null 2>&1; then
+    gh auth token 2>/dev/null || true
+  fi
+}
+pesto_asset_id() {
+  # POSIX awk only. GitHub puts "id" before "name" in each object, and also
+  # the other way around in compact JSON. "node_id" must not count as "id".
+  awk -v want="$1" '
+    function field_id(s,    i, chunk, num) {
+      i = 1
+      while (match(substr(s, i), /"id"[[:space:]]*:[[:space:]]*[0-9]+/)) {
+        if (i + RSTART - 2 < 1 || substr(s, i + RSTART - 2, 1) !~ /[A-Za-z0-9_]/) {
+          chunk = substr(s, i + RSTART - 1, RLENGTH)
+          gsub(/[^0-9]/, "", chunk)
+          return chunk
+        }
+        i = i + RSTART + RLENGTH
+      }
+      return ""
+    }
+    function field_name(s,    chunk) {
+      if (!match(s, /"name"[[:space:]]*:[[:space:]]*"[^"]*"/)) return ""
+      chunk = substr(s, RSTART, RLENGTH)
+      sub(/^"name"[[:space:]]*:[[:space:]]*"/, "", chunk)
+      sub(/"$/, "", chunk)
+      return chunk
+    }
+    BEGIN { RS = "{"; found = 0 }
+    {
+      id = field_id($0)
+      fname = field_name($0)
+      if (fname == want && id != "") {
+        print id
+        found = 1
+        exit
+      }
+    }
+    END {
+      if (!found) exit 1
+    }
+  '
+}
+pesto_fail_http() {
+  code="$1"
+  case "$code" in
+    401)
+      echo "GitHub rejected the token (401). Create a fine-grained token with Contents: Read-only for junobustos/pesto, then set GITHUB_TOKEN." >&2
+      ;;
+    404)
+      echo "GitHub returned 404. That release or file was not found. Check PESTO_RELEASE_TAG and PESTO_REPO (default junobustos/pesto)." >&2
+      ;;
+    000|"")
+      echo "Could not reach GitHub." >&2
+      ;;
+    *)
+      echo "GitHub returned HTTP ${code}." >&2
+      ;;
+  esac
+  exit 1
+}
+
+# Authenticated curl. The token stays in a mode 0600 config file, not in argv.
+# umask is changed only in the mktemp subshell so later extracts stay readable.
+pesto_curl_auth() {
+  auth_dest="$1"
+  shift
+  auth_token="$(pesto_token || true)"
+  if [ -z "$auth_token" ]; then
+    echo "GITHUB_TOKEN is not set. Create a fine-grained token with Contents: Read-only, then export GITHUB_TOKEN." >&2
+    exit 1
+  fi
+  auth_cfg="$(umask 077; mktemp)"
+  printf '%s\n' "header = \"Authorization: Bearer ${auth_token}\"" > "$auth_cfg"
+  # -L follows the asset host. curl does not send this header to that other host.
+  auth_code="$(curl --config "$auth_cfg" -sS -L -o "$auth_dest" -w '%{http_code}' "$@" || true)"
+  rm -f "$auth_cfg"
+  case "$auth_code" in
+    200) return 0 ;;
+    *) pesto_fail_http "$auth_code" ;;
+  esac
+}
+
+pesto_download() {
+  name="$1"
+  dest="$2"
+  # CI can point this at a tarball already fetched for the commit under test.
+  # Normal installs leave it unset and download from GitHub.
+  if [ -n "${PESTO_LOCAL_ASSETS:-}" ]; then
+    cp "${PESTO_LOCAL_ASSETS}/$name" "$dest"
+    return 0
+  fi
+  repo="${PESTO_REPO:-junobustos/pesto}"
+  token="$(pesto_token || true)"
+  if [ -n "$token" ]; then
+    if [ -n "${PESTO_RELEASE_TAG:-}" ]; then
+      api="https://api.github.com/repos/${repo}/releases/tags/${PESTO_RELEASE_TAG}"
+    else
+      api="https://api.github.com/repos/${repo}/releases/latest"
+    fi
+    meta="$(mktemp)"
+    pesto_curl_auth "$meta" -H "Accept: application/vnd.github+json" "$api"
+    id="$(pesto_asset_id "$name" < "$meta")" || id=""
+    rm -f "$meta"
+    if [ -z "$id" ]; then
+      echo "The release did not include ${name}. The token can read the repository, but this release has no such asset." >&2
+      exit 1
+    fi
+    pesto_curl_auth "$dest" -H "Accept: application/octet-stream" \
+      "https://api.github.com/repos/${repo}/releases/assets/${id}"
+    return 0
+  fi
+  if [ -n "${PESTO_RELEASE_TAG:-}" ]; then
+    url="https://github.com/${repo}/releases/download/${PESTO_RELEASE_TAG}/${name}"
+  else
+    url="https://github.com/${repo}/releases/latest/download/${name}"
+  fi
+  code="$(curl -sS -L -o "$dest" -w '%{http_code}' "$url" || true)"
+  case "$code" in
+    200) return 0 ;;
+    401|404)
+      pesto_fail_http "$code"
+      ;;
+    *)
+      echo "Download failed (HTTP ${code}). If the repository is private, set GITHUB_TOKEN to a fine-grained read-only token." >&2
+      exit 1
+      ;;
+  esac
+}
+fetch() {
+  pesto_download "$1" "$WORK/$1"
+}
+check_sum() {
+  name="$1"
+  (
+    cd "$WORK"
+    line="$(grep "  ${name}\$" SHA256SUMS || true)"
+    if [ -z "$line" ]; then
+      echo "No checksum for $name" >&2
+      exit 1
+    fi
+    if command -v sha256sum >/dev/null 2>&1; then
+      printf '%s\n' "$line" | sha256sum -c -
+    else
+      printf '%s\n' "$line" | shasum -a 256 -c -
+    fi
+  )
+}
+# /usr/local/bin is on PATH for a new Ubuntu login. ~/.local/bin is not,
+# until the next login. sudo is used only when that directory is not writable.
+# macOS placement is install_on_path above: it never uses sudo.
+case "$(uname -s)" in
+  Darwin) CLI_ASSET="pesto-cli-macos-universal" ;;
+  *) CLI_ASSET="pesto-cli-linux-x86_64" ;;
+esac
+fetch SHA256SUMS
+fetch pesto-source.tar.gz
+if [ "${PESTO_HOST_SKIP_CLI:-}" != "1" ]; then
+  fetch "$CLI_ASSET"
+fi
+check_sum pesto-source.tar.gz
+if [ "${PESTO_HOST_SKIP_CLI:-}" != "1" ]; then
+  check_sum "$CLI_ASSET"
+fi
+# A private-repo install used to inherit umask 077. The image copies these
+# modes as root, and the container user pesto (uid 10001) could not read them.
+umask 022
+rm -rf "$ROOT/src"
+mkdir -p "$ROOT/src"
+tar -xzf "$WORK/pesto-source.tar.gz" -C "$ROOT/src"
+chmod -R u=rwX,go=rX "$ROOT/src"
+
+install_on_path "$ROOT/src/scripts/pesto-host.sh" pesto-host
+if [ "${PESTO_HOST_SKIP_CLI:-}" != "1" ]; then
+  install_on_path "$WORK/$CLI_ASSET" pesto
+fi
+
+# The desktop app always sets pesto-host. Another name is only for a
+# disposable test of this script, and it cannot smuggle extra arguments.
+COMPOSE_PROJECT="${PESTO_COMPOSE_PROJECT:-pesto-host}"
+case "$COMPOSE_PROJECT" in
+  ""|-*|*[!A-Za-z0-9_-]*)
+    echo "Invalid compose project." >&2
+    exit 1
+    ;;
+esac
+
+export PESTO_PORT=18080
+export PESTO_LLM_PROVIDER=local
+export PESTO_LLM_BASE_URL=http://ollama:11434/v1
+export PESTO_LLM_MODEL="$model"
+export PESTO_LLM_TIMEOUT="$timeout"
+export PESTO_RF_CONCURRENCY=1
+unset PESTO_LLM_API_KEY || true
+unset GEMINI_API_KEY || true
+
+echo "Starting the host. The first build can take several minutes."
+docker compose -p "$COMPOSE_PROJECT" -f "$ROOT/src/docker-compose.yml" up --build -d
+
+host_ready() {
+  if [ "$(uname -s)" = "Darwin" ] && ! command -v python3 >/dev/null 2>&1; then
+    body="$(curl -fsS --max-time 3 http://127.0.0.1:18080/health 2>/dev/null || true)"
+    printf '%s' "$body" | grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'
+    return
+  fi
+  python3 -c 'import json,urllib.request,sys
+try:
+    body=urllib.request.urlopen("http://127.0.0.1:18080/health", timeout=3).read()
+except Exception:
+    sys.exit(1)
+sys.exit(0 if json.loads(body).get("status")=="ok" else 1)'
+}
+i=0
+while [ "$i" -lt 180 ]; do
+  if host_ready; then
+    break
+  fi
+  i=$((i + 1))
+  sleep 2
+done
+if [ "$i" -eq 180 ]; then
+  if [ "${PESTO_HOST_FROM_APP:-}" = "1" ]; then
+    echo "The host did not become ready. Try again." >&2
+  else
+    echo "The host did not become ready. Check docker compose -p ${COMPOSE_PROJECT} logs." >&2
+  fi
+  exit 1
+fi
+
+mkdir -p "$HOME/.config/pesto"
+chmod 700 "$HOME/.config/pesto"
+keyfile="$HOME/.config/pesto/host-api-key"
+reuse=0
+saved_key_works() {
+  if [ "$(uname -s)" = "Darwin" ] && ! command -v python3 >/dev/null 2>&1; then
+    key="$(tr -d '\r\n' < "$1")"
+    code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 -H "X-API-Key: ${key}" http://127.0.0.1:18080/tenant || true)"
+    [ "$code" = "200" ]
+    return
+  fi
+  python3 -c 'import pathlib,urllib.request,sys
+key=pathlib.Path(sys.argv[1]).read_text().strip()
+req=urllib.request.Request("http://127.0.0.1:18080/tenant", headers={"X-API-Key": key})
+try:
+    urllib.request.urlopen(req, timeout=5)
+except Exception:
+    sys.exit(1)
+' "$1"
+}
+if [ -f "$keyfile" ]; then
+  if saved_key_works "$keyfile"; then
+    reuse=1
+  fi
+fi
+
+if [ "$reuse" -eq 0 ]; then
+  created="$(docker compose -p "$COMPOSE_PROJECT" -f "$ROOT/src/docker-compose.yml" exec -T server python scripts/create_api_key.py local host --replace-label)"
+  key="$(printf '%s\n' "$created" | sed -n 's/^API Key: //p' | head -n 1)"
+  case "$key" in
+    lk_*) ;;
+    *) echo "Could not create the host key." >&2; exit 1 ;;
+  esac
+  (umask 077; printf '%s\n' "$key" > "$keyfile")
+  chmod 600 "$keyfile"
+  fresh=1
+else
+  fresh=0
+fi
+
+if [ "${PESTO_SKIP_MODEL:-}" = "1" ]; then
+  echo "Skipping the model download."
+else
+  echo "Pulling $model. The first download is large."
+  docker compose -p "$COMPOSE_PROJECT" -f "$ROOT/src/docker-compose.yml" exec -T ollama ollama pull "$model"
+fi
+
+echo
+echo "Pesto host is ready on this computer."
+echo "Local URL: http://127.0.0.1:18080"
+if [ "$fresh" -eq 1 ]; then
+  if [ "${PESTO_HOST_FROM_APP:-}" != "1" ]; then
+    echo "API key: $key"
+  fi
+  echo "The key is stored at $keyfile (mode 600)."
+else
+  echo "Using the saved host key at $keyfile (mode 600). It is not printed again."
+fi
+if [ "$(uname -s)" = "Darwin" ] || [ "${PESTO_HOST_FROM_APP:-}" = "1" ]; then
+  if [ "${PESTO_HOST_SKIP_CLI:-}" = "1" ]; then
+    echo "pesto-host is in ${INSTALLED_BIN_DIR}."
+  else
+    echo "pesto and pesto-host are in ${INSTALLED_BIN_DIR}."
+  fi
+  print_zsh_path_line
+else
+  echo "pesto and pesto-host are in /usr/local/bin, which is already on PATH."
+fi
+echo "First memory: pesto login http://127.0.0.1:18080"
+echo "Give clients that URL only from this machine. For other computers:"
+if [ "$(uname -s)" = "Darwin" ]; then
+  echo "Install Tailscale: https://tailscale.com/download/mac"
+  echo "Then open Tailscale and sign in."
+else
+  echo "  curl -fsSL https://tailscale.com/install.sh | sh"
+  echo "  sudo tailscale up"
+fi
+echo "Enable MagicDNS and HTTPS certificates in the Tailscale admin console."
+echo "  sudo tailscale serve --bg localhost:18080"
+echo "Or once: sudo tailscale set --operator=\$USER"
+echo "Then use the https://<this-computer>.<tailnet>.ts.net address. Do not use Tailscale Funnel."
+echo "Stop the host with: docker compose -p ${COMPOSE_PROJECT} stop"
+echo "That keeps its data. Adding down -v deletes the data."

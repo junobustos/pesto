@@ -1,0 +1,149 @@
+{
+  "scope": "Publisher-declared release archives and SBOM-named distro SRPMs; no rebuild, RPM signature verification or complete static closure",
+  "records": [
+    {
+      "path": "postgresql-18.0.tar.bz2.sha256",
+      "url": "https://ftp.postgresql.org/pub/source/v18.0/postgresql-18.0.tar.bz2.sha256",
+      "final_url": "https://ftp.postgresql.org/pub/source/v18.0/postgresql-18.0.tar.bz2.sha256",
+      "head_size": null,
+      "size": 90,
+      "sha256": "a9a74e11a3ae52f600e23f53d560e4876222ea20d00d1a59ad254dd34e52789e",
+      "expected_sha256": null
+    },
+    {
+      "path": "postgresql-18.0.tar.bz2",
+      "url": "https://ftp.postgresql.org/pub/source/v18.0/postgresql-18.0.tar.bz2",
+      "final_url": "https://ftp.postgresql.org/pub/source/v18.0/postgresql-18.0.tar.bz2",
+      "head_size": 22412570,
+      "size": 22412570,
+      "sha256": "0d5b903b1e5fe361bca7aa9507519933773eb34266b1357c4e7780fdee6d6078",
+      "expected_sha256": "0d5b903b1e5fe361bca7aa9507519933773eb34266b1357c4e7780fdee6d6078"
+    },
+    {
+      "path": "openssl-3.5.4.tar.gz.sha256",
+      "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.4/openssl-3.5.4.tar.gz.sha256",
+      "final_url": "https://release-assets.githubusercontent.com/github-production-release-asset/7634677/f55243c0-8e08-4b8c-a91f-7fe1918881b8",
+      "head_size": null,
+      "size": 87,
+      "sha256": "829e914001fbe78bee6d19051731555a97e9ce80dc293f5d97edd3e93f7c699d",
+      "expected_sha256": null
+    },
+    {
+      "path": "openssl-3.5.4.tar.gz",
+      "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.4/openssl-3.5.4.tar.gz",
+      "final_url": "https://release-assets.githubusercontent.com/github-production-release-asset/7634677/d4e5e3e9-2c33-4831-9d3c-f95fa2c3f2b6",
+      "head_size": 53190367,
+      "size": 53190367,
+      "sha256": "967311f84955316969bdb1d8d4b983718ef42338639c621ec4c34fddef355e99",
+      "expected_sha256": "967311f84955316969bdb1d8d4b983718ef42338639c621ec4c34fddef355e99"
+    },
+    {
+      "path": "gcc-8.5.0-28.el8_10.alma.1.src.rpm",
+      "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/gcc-8.5.0-28.el8_10.alma.1.src.rpm",
+      "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/gcc-8.5.0-28.el8_10.alma.1.src.rpm",
+      "head_size": 65715094,
+      "size": 65715094,
+      "sha256": "c94dbbd2cd6d5d01a5a6822ea18f8ce34942c25a80e17b4682d547d5e652dbd0",
+      "expected_sha256": null
+    },
+    {
+      "path": "openssl-1.1.1k-14.el8_6.src.rpm",
+      "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/openssl-1.1.1k-14.el8_6.src.rpm",
+      "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/openssl-1.1.1k-14.el8_6.src.rpm",
+      "head_size": 7740308,
+      "size": 7740308,
+      "sha256": "4c20157f4078c098ee7c97351ea1d6b6fca6928f31c8c38854e59b4ab72ed237",
+      "expected_sha256": null
+    },
+    {
+      "path": "almalinux-gcc/SPECS/gcc.spec",
+      "url": "https://git.almalinux.org/rpms/gcc/raw/commit/6988efa6f931cad0cd7b4c809c3cd612d7538369/SPECS/gcc.spec",
+      "final_url": "https://git.almalinux.org/rpms/gcc/raw/commit/6988efa6f931cad0cd7b4c809c3cd612d7538369/SPECS/gcc.spec",
+      "head_size": null,
+      "size": 134235,
+      "sha256": "38ac48c80d6ecf0715594bd92503679c0e006139ca0361bd58b4c14805e5690b",
+      "expected_sha256": null
+    },
+    {
+      "path": "almalinux-gcc/.gcc.metadata",
+      "url": "https://git.almalinux.org/rpms/gcc/raw/commit/6988efa6f931cad0cd7b4c809c3cd612d7538369/.gcc.metadata",
+      "final_url": "https://git.almalinux.org/rpms/gcc/raw/commit/6988efa6f931cad0cd7b4c809c3cd612d7538369/.gcc.metadata",
+      "head_size": null,
+      "size": 294,
+      "sha256": "76f8e872e2c92b3c4daa31ddf74bb8743dc6ab3a6db522fec83e3891e2e40026",
+      "expected_sha256": null
+    },
+    {
+      "path": "almalinux-gcc-tag-list.json",
+      "url": "https://git.almalinux.org/api/v1/repos/rpms/gcc/tags?limit=100&page=1",
+      "final_url": "https://git.almalinux.org/api/v1/repos/rpms/gcc/tags",
+      "head_size": null,
+      "size": 32646,
+      "sha256": "ba88e773cd78c9d64812cd531a4189d6d6c85444ce71c98ec157815c8df7ba17",
+      "expected_sha256": null
+    },
+    {
+      "path": "krb5-1.18.2-32.el8_10.src.rpm",
+      "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/krb5-1.18.2-32.el8_10.src.rpm",
+      "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/krb5-1.18.2-32.el8_10.src.rpm",
+      "head_size": 10399341,
+      "size": 10399341,
+      "sha256": "4f9591ca0a56d6a5558930d8054cd78ba9c621d44a139d8de65915fb974d6b28",
+      "expected_sha256": null
+    },
+    {
+      "path": "e2fsprogs-1.45.6-7.el8_10.src.rpm",
+      "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/e2fsprogs-1.45.6-7.el8_10.src.rpm",
+      "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/e2fsprogs-1.45.6-7.el8_10.src.rpm",
+      "head_size": 5680481,
+      "size": 5680481,
+      "sha256": "7042d97c138a6b6c8d5a9282bf9bb736f8d377d4055fe0da2e0d3f459141b2a0",
+      "expected_sha256": null
+    },
+    {
+      "path": "libselinux-2.9-10.el8_10.src.rpm",
+      "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/libselinux-2.9-10.el8_10.src.rpm",
+      "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/libselinux-2.9-10.el8_10.src.rpm",
+      "head_size": 354050,
+      "size": 354050,
+      "sha256": "bcf2b0353adbeca02876292e91087aa2bf6b625b821b1c4201811d1c4cac3bba",
+      "expected_sha256": null
+    },
+    {
+      "path": "keyutils-1.5.10-9.el8.src.rpm",
+      "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/keyutils-1.5.10-9.el8.src.rpm",
+      "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/keyutils-1.5.10-9.el8.src.rpm",
+      "head_size": 102531,
+      "size": 102531,
+      "sha256": "13fec652f642858757755b64195189abef7c0ff8025e9807ddba467e4ad8fbb6",
+      "expected_sha256": null
+    },
+    {
+      "path": "cyrus-sasl-2.1.27-6.el8_5.src.rpm",
+      "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/cyrus-sasl-2.1.27-6.el8_5.src.rpm",
+      "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/cyrus-sasl-2.1.27-6.el8_5.src.rpm",
+      "head_size": 4031617,
+      "size": 4031617,
+      "sha256": "f388fd13b3b10aec374f61bc1753b19ae019b0ab4937bf9bd9cbdf0f445c079a",
+      "expected_sha256": null
+    },
+    {
+      "path": "pcre2-10.32-3.el8_6.src.rpm",
+      "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/pcre2-10.32-3.el8_6.src.rpm",
+      "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/pcre2-10.32-3.el8_6.src.rpm",
+      "head_size": 1670705,
+      "size": 1670705,
+      "sha256": "c995278b025eaa5598ceb2117a5710338210839fa5bca2a3b4a279e8afd25cb9",
+      "expected_sha256": null
+    }
+  ],
+  "failures": [],
+  "bytes_saved": 171464416,
+  "bytes_transferred_this_run": 0,
+  "free_bytes_after": 6292537344,
+  "limits": {
+    "response_bytes": 134217728,
+    "total_bytes": 201326592,
+    "free_floor_bytes": 5368709120
+  }
+}

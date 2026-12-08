@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pesto setup</title><link rel="stylesheet" href="css/playground.css"></head>
+<body class="help-page"><main>
+<h1>Pesto setup</h1><p>Pesto stores and retrieves agent memories on your device.</p>
+<h2>Start and connect</h2>
+<pre>docker compose up --build -d
+docker compose exec ollama ollama pull qwen2.5:7b
+docker compose exec server python scripts/doctor.py
+docker compose exec server python scripts/create_api_key.py local playground</pre>
+<p>Paste the generated key into the <a href="index.html">playground</a>. That command creates a tenant-admin key, which may act as any agent. To give one agent its own key, add <code>--agent-id &lt;agent&gt;</code>. A bound key can only read and write as that agent. Keep keys private.</p>
+<h2>Connect an agent</h2>
+<p>Use <code>http://localhost:8080/mcp/</code> as the Streamable HTTP MCP endpoint. Set the <code>X-API-Key</code> header to your key in your client's private configuration. HTTP API documentation is at <a href="/docs">/docs</a>.</p>
+<h2>Data and models</h2>
+<p>Docker volumes retain your database and models between restarts. The default stack uses a local model. Changing the model endpoint or enabling Gemini sends text to that configured provider. Initial image and model downloads require internet.</p>
+<p>For native Ollama acceleration, offline setup, backup, restore, and upgrades, read the repository's <code>README.md</code>. Do not remove Docker volumes unless you intend to delete their contents.</p>
+</main></body></html>

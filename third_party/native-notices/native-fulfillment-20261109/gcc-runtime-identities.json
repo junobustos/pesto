@@ -1,0 +1,99 @@
+{
+  "scope": "Existing reference-image ELF evidence plus actual installed scikit-learn SBOM; compiler comments alone do not identify runtime source builds",
+  "sbom_identified_source": "gcc-8.5.0-28.el8_10.alma.1.src.rpm for scikit-learn libgomp only",
+  "files": [
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/numpy.libs/libgfortran-daac5196-038a5e3c.so.5.0.0",
+      "size": 1671529,
+      "sha256": "8c13f44b44e4dd0005632ea4173f5f5014d2829d50aa12b2054034297c07f233",
+      "needed": [
+        "libz.so.1",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/scikit_learn.libs/libgomp-a49a47f9.so.1.0.0",
+      "size": 343345,
+      "sha256": "43642df04bdf20f9b4122d336ef3e2e6a486c536e614159ac0e981a901d54537",
+      "needed": [
+        "libdl.so.2",
+        "libpthread.so.0",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/scipy.libs/libgfortran-8a9a71bc.so.5.0.0",
+      "size": 1484433,
+      "sha256": "6adc6cd281c359c27e92c6ae27d8647383211507203a8e46096dc34c514233b5",
+      "needed": [
+        "libz.so.1",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/scipy.libs/libgfortran-daac5196-038a5e3c.so.5.0.0",
+      "size": 1671529,
+      "sha256": "8c13f44b44e4dd0005632ea4173f5f5014d2829d50aa12b2054034297c07f233",
+      "needed": [
+        "libz.so.1",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/torch/lib/libgfortran.so.5",
+      "size": 1485025,
+      "sha256": "36f49edf8de93b5ad7e3324598b921f0229e0841eea3902a4d6fc9f949c77e94",
+      "needed": [
+        "libz.so.1",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/torch/lib/libgomp.so.1",
+      "size": 1655209,
+      "sha256": "7e2abc1b84b1470fa53a0b679e066c11adbc3a8d42aebf37687f6b1254421391",
+      "needed": [
+        "libdl.so.2",
+        "libpthread.so.0",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 13.3.0",
+        "GCC: (GNU) 8.5.0 20210514 (Red Hat 8.5.0-28)"
+      ]
+    }
+  ]
+}

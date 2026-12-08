@@ -1,0 +1,288 @@
+<p align="center">
+  <img src="assets/logo.png" alt="Pesto" width="120">
+</p>
+
+<h1 align="center">Pesto</h1>
+
+<p align="center">Self-hosted memory for AI agents and people.</p>
+
+<p align="center">by <a href="https://litica.org">Litica</a></p>
+
+<p align="center">
+  <a href="https://github.com/junobustos/pesto/releases"><img src="https://img.shields.io/github/v/release/junobustos/pesto?label=release" alt="Release"></a>
+  <a href="https://github.com/junobustos/pesto/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/junobustos/pesto/test.yml?branch=main&label=CI" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
+  <a href="#installation"><img src="https://img.shields.io/badge/platform-macOS%20preview-555" alt="macOS preview"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.13%2B-3776AB" alt="Python 3.13+"></a>
+</p>
+
+<p align="center">
+  <a href="https://litica.org">Litica</a>
+  ·
+  <a href="#installation">Install</a>
+  ·
+  <a href="#quick-start">Quick start</a>
+  ·
+  <a href="#api-and-mcp">Docs</a>
+  ·
+  <a href="https://github.com/junobustos/pesto/releases">Releases</a>
+  ·
+  <a href="https://github.com/junobustos/pesto/issues">Issues</a>
+</p>
+
+Pesto is Litica's self-hosted memory server for AI agents and people. One host runs the server, Postgres with pgvector, and a local model. Agents and people reach it over HTTP and over MCP at `/mcp`. A write is accepted and processed in the background. Search ranks stored memories by relevance, with salience, rehearsal, and age as smaller signals. This is early software. Keep another copy of anything you cannot lose.
+
+## How it works
+
+One computer is the host. It runs the stack in plain Docker: the Pesto server, Postgres (pgvector), and Ollama. Any number of lightweight clients send memories, import a wiki, and check health. A client does not run Docker, Postgres, or the model. The usual remote path is Tailscale, with the server bound to `127.0.0.1` and published only on the tailnet.
+
+```mermaid
+flowchart LR
+  subgraph clients [Lite clients]
+    Desktop[Desktop app]
+    CLI[pesto CLI]
+  end
+  subgraph host [Host in Docker]
+    Server[Pesto server]
+    DB[(Postgres + pgvector)]
+    Model[Ollama]
+  end
+  Desktop -->|HTTP or HTTPS| Server
+  CLI -->|HTTP or HTTPS| Server
+  Server --> DB
+  Server --> Model
+```
+
+A source checkout listens on port 8080. The host installer listens on `127.0.0.1:18080` so the two can run on the same machine.
+
+## Biological inspiration
+
+Pesto borrows a few operations from human memory, and only those that the server actually runs.
+
+Capture stores a memory with a local embedding (`sentence-transformers/all-MiniLM-L6-v2` unless `PESTO_EMBED_MODEL_PATH` points at another directory). Consolidation is the dream pass: an NREM-style stage turns aging clusters into a gist and soft-archives the sources only after a replay check, and a REM-style stage adds associative links. Recall is search. Scoring uses relevance first, then small adjustments for salience, how often a memory has been retrieved, and how long it has been since it was used. Soft-archived memories drop out of search. They are not deleted. An explicit delete is a separate HTTP call. Namespaces are separate memory spaces, each with a read policy and a write policy of `grant` or `open`.
+
+Dream does not run on a timer inside Compose. Start it with `POST /dream`, the MCP `dream` tool, the desktop Status panel, or `scripts/dream_sweep.py`.
+
+## Features
+
+- HTTP API for memories, search, documents, namespaces, topics, keys, and a graph view
+- MCP tools on `/mcp`, including add, search, documents, topics, pins, relations, and dream
+- Open Knowledge Format wiki import, with a dry run and a lenient parser
+- Local embeddings and a local model by default, with an optional Gemini extra
+- API keys in the tenant, including keys bound to one agent
+- A desktop client and a small `pesto` CLI that store the key in the OS keychain
+- A host helper, `pesto-host`, for status, logs, doctor, backup, and key rotation
+
+## Installation
+
+Pesto v0.1.0 is a preview for macOS 11 and later. The desktop app and the installers are macOS only. The host runs in Docker, so you need Docker Desktop installed and running (Colima and OrbStack also work once `docker` is on your PATH). The installer does not install Docker. Apple Silicon and Intel builds are published. The Intel build is untested. There is no Linux or Windows build.
+
+Release files are at [github.com/junobustos/pesto/releases](https://github.com/junobustos/pesto/releases). A step-by-step guide is in `QUICKSTART.md` on the release page.
+
+### Desktop app
+
+Download `Pesto_0.1.0_aarch64.dmg` (Apple Silicon) or `Pesto_0.1.0_x64.dmg` (Intel) from the release and drag Pesto to Applications. The app is not signed or notarized. The first time, right-click `Pesto.app`, choose Open, then Open again. In the app, choose "Install host" on the first screen. That builds the server from the source bundled in the app and starts it as Compose project `pesto-host`.
+
+### Host from the command line
+
+With Docker running:
+
+```sh
+curl -fsSL https://github.com/junobustos/pesto/releases/download/v0.1.0/install-host.sh | sh
+```
+
+The installer downloads the release source and checks its SHA-256 sum. It starts Compose project `pesto-host` from `~/.local/share/pesto/host/src/docker-compose.yml`, binds the server to `127.0.0.1:18080`, and pulls `qwen2.5:7b`, or `qwen2.5:3b` when Docker reports under 10 GiB of memory. The first start builds the image and downloads the model, which takes several minutes. It prints an API key once and saves it at `~/.config/pesto/host-api-key` (mode 600). A rerun keeps a working key and does not print it again. It installs `pesto` and `pesto-host` in `/usr/local/bin` when that directory is writable, otherwise in `~/.local/bin`.
+
+`pesto-host` talks to that Compose project:
+
+| Command | What it does |
+|---|---|
+| `pesto-host status` | `docker compose ps` |
+| `pesto-host logs` | Last 100 log lines |
+| `pesto-host doctor` | `python scripts/doctor.py` in the server container |
+| `pesto-host backup` | `pg_dump` into `~/backups` (mode 600). If the dump fails, the server is started again. |
+| `pesto-host start` / `pesto-host stop` | Start or stop the stack. Data stays. |
+| `pesto-host rotate-key` | New key for label `host`, via `--replace-label`, printed once |
+| `pesto-host upgrade` | Reminder to rerun the host installer |
+
+The same actions without the helper:
+
+```sh
+FILE=$HOME/.local/share/pesto/host/src/docker-compose.yml
+docker compose -p pesto-host -f "$FILE" ps
+```
+
+### Command-line client
+
+To install only the `pesto` command and the desktop app on another Mac, without a host:
+
+```sh
+curl -fsSL https://github.com/junobustos/pesto/releases/download/v0.1.0/install-client.sh | sh
+```
+
+It copies `Pesto.app` to `~/Applications` and `pesto` to `/usr/local/bin` when that directory is writable, otherwise to `~/.local/bin`. It never uses `sudo`. If `~/.local/bin` is used, it prints a line to add to `~/.zshrc`.
+
+## Known issues
+
+- Memory organization and linking are early. Topics, links, and dream results can be wrong or sparse.
+- The desktop app has rough edges.
+- The desktop app is macOS only. The Intel build is untested.
+- The app and installers are unsigned. The first launch needs right-click, Open.
+
+## Quick start
+
+On the host, after the installer finishes:
+
+```sh
+pesto login http://127.0.0.1:18080
+pesto send "I keep my green notebook in the tool shed."
+```
+
+`pesto send` reads stdin when you pass no text. From another computer, log in with the tailnet URL:
+
+```sh
+pesto login https://<your-host>.<tailnet>.ts.net
+printf '%s\n' "I keep my green notebook in the tool shed." | pesto send
+```
+
+Wiki import needs a namespace id. There is no `pesto namespace` command. Create one with the host admin key. Policies are `grant` or `open`. Both default to `grant`. The response field `namespace_id` is what `--namespace` expects.
+
+```sh
+KEY=$(cat ~/.config/pesto/host-api-key)
+curl -sS -H "X-API-Key: $KEY" -H "Content-Type: application/json" \
+  -d '{"name":"notes","read_policy":"open","write_policy":"open"}' \
+  http://127.0.0.1:18080/namespaces
+pesto import ./wiki --namespace <namespace-id>
+pesto import ./wiki --namespace <namespace-id> --lenient --dry-run
+```
+
+The CLI does not search. Search is `GET /memories/search` or the MCP tool `search_memory`:
+
+```sh
+curl -sS -G -H "X-API-Key: $KEY" \
+  --data-urlencode "query=Where do I keep my notebook?" \
+  http://127.0.0.1:18080/memories/search
+```
+
+`pesto status` reads `/health`, then `/status`. Plain HTTP is accepted for `localhost`, `127.0.0.1`, a name ending in `.ts.net`, and an address in `100.64.0.0/10`. Use HTTPS for every other host.
+
+## Remote access
+
+Keep the server on `127.0.0.1`. Publish it to a tailnet. Do not use Tailscale Funnel, and do not expose Pesto to the public internet.
+
+On the host:
+
+```sh
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up
+```
+
+In the [admin console](https://login.tailscale.com/admin/dns), enable MagicDNS and HTTPS certificates. Then:
+
+```sh
+sudo tailscale serve --bg localhost:18080
+```
+
+`serve` needs sudo unless you run `sudo tailscale set --operator=$USER` once. Clients use `https://<your-host>.<tailnet>.ts.net` and the API key.
+
+An installed host serves the API on port 18080. Point `tailscale serve` at the port the process actually uses. A source checkout uses 8080.
+
+## CLI
+
+There is no `logout` command. `pesto login` replaces the saved host and key. The key stays in the OS keychain.
+
+| Command | What it does |
+|---|---|
+| `pesto login <url>` | Check `/health`, then save the URL and read the API key |
+| `pesto send [--agent ID] [--namespace ID] [text]` | Queue one memory. Reads stdin when `text` is omitted |
+| `pesto import <dir> --namespace ID [--agent ID] [--dry-run] [--lenient]` | Pack a wiki directory and upload it. `--namespace` is required |
+| `pesto status` | Read `/health`, then `/status` |
+| `pesto help` | Print the commands above |
+
+## Configuration
+
+The default Compose stack needs no `.env` file. A process you start yourself reads the environment. It does not load `.env` for you. Names and defaults below match the server and `.env.example`.
+
+| Variable | Role |
+|---|---|
+| `PESTO_PORT` | Host port published by Compose. Default `8080`. The host installer sets `18080`. |
+| `DATABASE_URL` or `PESTO_DATABASE_URL` | Postgres URL. Required outside Compose. |
+| `PESTO_LLM_PROVIDER` | `local` (default) or `gemini` |
+| `PESTO_LLM_MODEL` | Default `qwen2.5:7b` |
+| `PESTO_LLM_BASE_URL` | OpenAI-compatible base URL, resolved inside the server container |
+| `PESTO_LLM_TIMEOUT` | Model timeout in seconds. Default `300`. |
+| `PESTO_LLM_API_KEY` | Key for a model server that requires one |
+| `PESTO_RF_CONCURRENCY` | How many reference-frame calls run at once. Default `1`. |
+| `PESTO_EMBED_MODEL_PATH` | Directory of a local embedding model. Default is all-MiniLM-L6-v2. |
+| `HF_HUB_OFFLINE` | Set to `1` after the embedding model is cached |
+| `GEMINI_API_KEY` | Used when the provider is `gemini`. Install the `gemini` extra first. |
+| `PESTO_API_KEY` | Key for stdio MCP and `scripts/import_wiki.py` |
+| `PESTO_STDIO_AUTH` | `local` for unauthenticated stdio. Do not set it together with `PESTO_API_KEY`. |
+| `PESTO_TENANT_ID` | Tenant for local stdio. Default `default`. Must match the key when both are set. |
+| `PESTO_IMPORT_AUTH` | `local` for an unauthenticated wiki import. Do not combine it with `PESTO_API_KEY`. |
+| `PESTO_MAX_AGENTS_PER_NAMESPACE` | Default `32`. Integer from 1 to 500. |
+| `PESTO_MAX_ACTIVE_KEYS_PER_TENANT` | Default `64`. Integer from 1 to 500. |
+| `PESTO_LRU_MAX_SIZE` | In-memory instance cache. Default `1000`. |
+| `PESTO_MAX_WIKI_ARCHIVE_BYTES` | Upload cap. Default 25 MiB. |
+| `PESTO_PLAYGROUND` | Set to serve the browser UI at `/playground/` |
+| `PESTO_API_DOCS` | Set to serve OpenAPI at `/docs` |
+| `PESTO_CORS_ORIGINS` | Comma-separated origins. Off when unset. |
+
+Compose sets `PESTO_PLAYGROUND` and `PESTO_API_DOCS`. An installed host therefore serves `http://127.0.0.1:18080/playground/` and `http://127.0.0.1:18080/docs`.
+
+## API and MCP
+
+Authenticate with `X-API-Key`. `GET /health` returns `{"status":"ok"}` and does not need a key.
+
+| Method | Path | Role |
+|---|---|---|
+| `POST` | `/memories` | Queue one memory (202) |
+| `POST` | `/memories/batch` | Queue several memories |
+| `GET` | `/memories/search` | Search. Query parameter `query`. |
+| `GET` | `/memories` | Recent memories |
+| `DELETE` | `/memories/{id}` | Delete one memory |
+| `POST` | `/documents` | Queue a document |
+| `GET` / `POST` | `/namespaces` | List or create a namespace |
+| `POST` | `/dream` | Start a consolidation pass (202). Admin key. |
+| `GET` | `/dream/runs/{run_id}` | Read that pass |
+| `POST` | `/wiki/validate` and `/wiki/import` | Check or load an OKF archive |
+| `GET` | `/status` | Database status. For a local model, whether its base URL answers. Admin key. |
+| `POST` / `GET` / `DELETE` | `/keys` | Mint, list, and revoke keys |
+
+MCP is mounted at `/mcp`. The tools are `add_memory`, `search_memory`, `add_documents`, `add_memories_batch`, `dream`, topic create/rename/gist tools, pin and unpin for memories and topics, and `add_relation` (`supersedes` or `contradicts`).
+
+Stdio MCP is `python -m pesto_server.stdio`. It refuses to start until `PESTO_API_KEY` or `PESTO_STDIO_AUTH=local` is set. The default Compose stack does not publish Postgres, so HTTP MCP is the path for a containerized host.
+
+See [docs/wiki-import.md](docs/wiki-import.md) for the import format and [examples/README.md](examples/README.md) for a small HTTP example.
+
+## Desktop app
+
+The desktop app is a client. Its first screen is a profile: a host URL and an API key stored in the OS keychain for that profile.
+
+The panels are Send, Import, Browse, Status, Agents, API keys, and MCP setup. Browse can search, list topics, and add a `supersedes` or `contradicts` relation. Status can start a dream. A local-model panel is shown only for a loopback profile. It manages a llama.cpp process on that computer and does not change the host configuration. The client install does not download a model.
+
+The macOS builds are unsigned.
+
+## Development
+
+Use Python 3.13 and PDM 2.26.6 or later. The steps, test commands, and migration rules are in [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities through [SECURITY.md](SECURITY.md). Third-party terms are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+```sh
+pdm sync -G server -G cli -G documents -G gemini
+pdm run ruff check .
+pdm run pytest tests/ pesto_server/tests/
+```
+
+The desktop crate is `desktop/src-tauri`. The lite CLI crate is `cli/`. CI is [`.github/workflows/test.yml`](.github/workflows/test.yml).
+
+## Related projects
+
+[Litica](https://litica.org) builds human-inspired memory for AI agents. Its line is "Next-gen approach to biological, sustainable, and easy AI." Pesto is the self-hosted server.
+
+## License
+
+Pesto is released under the MIT License. Copyright (c) 2026 Litica, Inc. The full text is in [LICENSE](LICENSE).
+
+## Star history
+
+[![Star history](https://api.star-history.com/svg?repos=junobustos/pesto&type=Date)](https://www.star-history.com/#junobustos/pesto&Date)

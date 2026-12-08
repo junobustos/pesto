@@ -1,0 +1,74 @@
+{
+  "checks": [
+    {
+      "command": "python scripts/native_fulfillment_probe.py --image sha256:070cbe0e40af796ba7df75694dacb2160c5ad9397d73b44b313c8251c60197d1 --output <scratch>/pesto-native-replacement-20261109c --verify-existing",
+      "exit_code": 0
+    },
+    {
+      "scope": "read-only/network-disabled runtime versions and installed SBOM enumeration",
+      "exit_code": 0
+    },
+    {
+      "scope": "source acquisition verified-resume; 15 records, 171464416 bytes saved, 0 newly transferred, no acquisition failures",
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "<home>/.cache/pre-commit/repoemptkc9z/py_env-python3.13/bin/ruff",
+        "check",
+        "scripts/acquire_native_build_evidence.py",
+        "scripts/acquire_native_source_materials.py",
+        "scripts/native_fulfillment_probe.py",
+        "third_party/native-notices/native-fulfillment-20261109/test_acquisition.py"
+      ],
+      "exit_code": 0,
+      "output": "All checks passed!\n"
+    },
+    {
+      "command": [
+        "<home>/.cache/pre-commit/repoemptkc9z/py_env-python3.13/bin/ruff",
+        "format",
+        "--check",
+        "scripts/acquire_native_build_evidence.py",
+        "scripts/acquire_native_source_materials.py",
+        "scripts/native_fulfillment_probe.py",
+        "third_party/native-notices/native-fulfillment-20261109/test_acquisition.py"
+      ],
+      "exit_code": 0,
+      "output": "4 files already formatted\n"
+    },
+    {
+      "command": [
+        "python",
+        "third_party/native-notices/native-fulfillment-20261109/test_acquisition.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "output": "test_checksum_mismatch_removes_partial_output (__main__.AcquisitionTests.test_checksum_mismatch_removes_partial_output) ... ok\ntest_failed_download_still_counts_transfer_budget (__main__.AcquisitionTests.test_failed_download_still_counts_transfer_budget) ... ok\ntest_head_checks_disk_floor (__main__.AcquisitionTests.test_head_checks_disk_floor) ... ok\ntest_head_rejects_oversize_before_get (__main__.AcquisitionTests.test_head_rejects_oversize_before_get) ... ok\ntest_resume_rejects_wrong_request_identity (__main__.AcquisitionTests.test_resume_rejects_wrong_request_identity) ... ok\ntest_unsafe_paths_and_unindexed_files (__main__.AcquisitionTests.test_unsafe_paths_and_unindexed_files) ... ok\ntest_verified_resume_and_redirect_redaction (__main__.AcquisitionTests.test_verified_resume_and_redirect_redaction) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.004s\n\nOK\n"
+    },
+    {
+      "command": [
+        "python",
+        "scripts/check_release.py"
+      ],
+      "exit_code": 0,
+      "output": "Scanned 304 release source files; findings: 0\n"
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "--",
+        "scripts/acquire_native_build_evidence.py",
+        "scripts/acquire_native_source_materials.py",
+        "scripts/native_fulfillment_probe.py",
+        "third_party/native-notices/native-fulfillment-20261109/test_acquisition.py",
+        "third_party/native-notices/README.md"
+      ],
+      "exit_code": 0,
+      "output": ""
+    }
+  ],
+  "disk_free_bytes_after": 6346579968
+}

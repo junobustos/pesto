@@ -1,0 +1,10 @@
+{
+  "ref": "refs/tags/v2.9.0",
+  "node_id": "MDM6UmVmMjI2MTE1NTpyZWZzL3RhZ3MvdjIuOS4w",
+  "url": "https://api.github.com/repos/rthalley/dnspython/git/refs/tags/v2.9.0",
+  "object": {
+    "sha": "dfc838e79425ced75b857a9e23132e506201e7b9",
+    "type": "tag",
+    "url": "https://api.github.com/repos/rthalley/dnspython/git/tags/dfc838e79425ced75b857a9e23132e506201e7b9"
+  }
+}

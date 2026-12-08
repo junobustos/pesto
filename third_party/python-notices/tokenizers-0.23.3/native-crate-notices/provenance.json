@@ -1,0 +1,95 @@
+[
+  {
+    "name": "onig_sys",
+    "version": "69.9.3",
+    "url": "https://static.crates.io/crates/onig_sys/onig_sys-69.9.3.crate",
+    "sha256": "1e68317604e77e53b85896388e1a803c1d21b74c899ec9e5e1112db90735edd7",
+    "size": 657340,
+    "files": [
+      {
+        "member": "onig_sys-69.9.3/Cargo.toml",
+        "path": "third_party/python-notices/tokenizers-0.23.3/native-crate-notices/onig_sys-69.9.3/Cargo.toml",
+        "size": 1575,
+        "sha256": "7915b8ec54838f11c7c66d26dfebe3d106e1ce5d8032690a45a5efe909062b85"
+      },
+      {
+        "member": "onig_sys-69.9.3/LICENSE.md",
+        "path": "third_party/python-notices/tokenizers-0.23.3/native-crate-notices/onig_sys-69.9.3/LICENSE.md",
+        "size": 1511,
+        "sha256": "71f321038b088358004bee991635ac09e4c703bec467d3c30c06992c0595f189"
+      },
+      {
+        "member": "onig_sys-69.9.3/README.md",
+        "path": "third_party/python-notices/tokenizers-0.23.3/native-crate-notices/onig_sys-69.9.3/README.md",
+        "size": 4509,
+        "sha256": "1edabdd1d354dccef199b1b777caf3b59f4559009e6a66603a81aeddae65fb98"
+      },
+      {
+        "member": "onig_sys-69.9.3/oniguruma/COPYING",
+        "path": "third_party/python-notices/tokenizers-0.23.3/native-crate-notices/onig_sys-69.9.3/oniguruma/COPYING",
+        "size": 1340,
+        "sha256": "70ba5469ea0bab6e18a32d7009068f996503168d27be57747e08da34337ff26f"
+      },
+      {
+        "member": "onig_sys-69.9.3/oniguruma/README.md",
+        "path": "third_party/python-notices/tokenizers-0.23.3/native-crate-notices/onig_sys-69.9.3/oniguruma/README.md",
+        "size": 11019,
+        "sha256": "d8f9a4019f073dfb91dea6ac49b07674e5792c0c59d47d96a68d5ceee613547d"
+      }
+    ]
+  },
+  {
+    "name": "esaxx-rs",
+    "version": "0.1.10",
+    "url": "https://static.crates.io/crates/esaxx-rs/esaxx-rs-0.1.10.crate",
+    "sha256": "d817e038c30374a4bcb22f94d0a8a0e216958d4c3dcde369b1439fec4bdda6e6",
+    "size": 175210,
+    "files": [
+      {
+        "member": "esaxx-rs-0.1.10/Cargo.toml",
+        "path": "third_party/python-notices/tokenizers-0.23.3/native-crate-notices/esaxx-rs-0.1.10/Cargo.toml",
+        "size": 1106,
+        "sha256": "d22e806c40a1c18a69599142c6b30af5e40eb053e8f349f007dd06ccb6397d84"
+      },
+      {
+        "member": "esaxx-rs-0.1.10/LICENSE",
+        "path": "third_party/python-notices/tokenizers-0.23.3/native-crate-notices/esaxx-rs-0.1.10/LICENSE",
+        "size": 11357,
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      },
+      {
+        "member": "esaxx-rs-0.1.10/README.md",
+        "path": "third_party/python-notices/tokenizers-0.23.3/native-crate-notices/esaxx-rs-0.1.10/README.md",
+        "size": 854,
+        "sha256": "71554b1add1daf5415c249c54355ab7a95035f7edc184e283e218989edc25a2a"
+      }
+    ]
+  },
+  {
+    "name": "spm_precompiled",
+    "version": "0.1.4",
+    "url": "https://static.crates.io/crates/spm_precompiled/spm_precompiled-0.1.4.crate",
+    "sha256": "5851699c4033c63636f7ea4cf7b7c1f1bf06d0cc03cfb42e711de5a5c46cf326",
+    "size": 557527,
+    "files": [
+      {
+        "member": "spm_precompiled-0.1.4/Cargo.toml",
+        "path": "third_party/python-notices/tokenizers-0.23.3/native-crate-notices/spm_precompiled-0.1.4/Cargo.toml",
+        "size": 1353,
+        "sha256": "e00664af62b39caa318c2187e1d82791469fdbbdd3a44973f86d086ec8caa7c7"
+      },
+      {
+        "member": "spm_precompiled-0.1.4/LICENSE",
+        "path": "third_party/python-notices/tokenizers-0.23.3/native-crate-notices/spm_precompiled-0.1.4/LICENSE",
+        "size": 11357,
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      },
+      {
+        "member": "spm_precompiled-0.1.4/README.md",
+        "path": "third_party/python-notices/tokenizers-0.23.3/native-crate-notices/spm_precompiled-0.1.4/README.md",
+        "size": 709,
+        "sha256": "4da881a0952b3ae1f7c7a2946db037fc9005eb4bcf442b61b8204a53c733062d"
+      }
+    ]
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "ref": "refs/tags/3.3.3",
+  "node_id": "MDM6UmVmMjQ3Mzk5ODE2OnJlZnMvdGFncy8zLjMuMw==",
+  "url": "https://api.github.com/repos/psycopg/psycopg/git/refs/tags/3.3.3",
+  "object": {
+    "sha": "eb6b49723598d6ee3ff0b40f439e1e6454c35748",
+    "type": "tag",
+    "url": "https://api.github.com/repos/psycopg/psycopg/git/tags/eb6b49723598d6ee3ff0b40f439e1e6454c35748"
+  }
+}

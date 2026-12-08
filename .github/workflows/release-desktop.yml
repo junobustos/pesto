@@ -1,0 +1,129 @@
+name: Release desktop
+
+# Manual only. The v0.1.0 preview assets were built by hand (see the release
+# notes), so a tag push must not start a second, competing release build.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "22"
+      - name: Install Tauri prerequisites
+        run: >-
+          sudo apt-get update && sudo apt-get install -y
+          libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev
+          libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+          libdbus-1-dev pkg-config
+      - name: Use current stable Rust
+        run: rustup update stable && rustup default stable
+      - name: Test the lite client
+        run: cargo test --locked --manifest-path cli/Cargo.toml
+      - name: Build the Linux client binary
+        run: cargo build --release --locked --manifest-path cli/Cargo.toml
+      - name: Build Debian and AppImage packages
+        working-directory: desktop
+        run: npx --yes @tauri-apps/cli@2.12.6 build --bundles deb,appimage --ci
+      - name: Pack the host source
+        run: |
+          mkdir -p dist-linux
+          git archive --format=tar.gz --output dist-linux/pesto-source.tar.gz \
+            HEAD Dockerfile .dockerignore docker-compose.yml pyproject.toml \
+            pdm.lock README.md LICENSE THIRD_PARTY_NOTICES.md alembic.ini \
+            src pesto_server migrations scripts third_party
+      - name: Stage Linux files
+        run: |
+          cp cli/target/release/pesto dist-linux/pesto-cli-linux-x86_64
+          cp desktop/src-tauri/target/release/bundle/deb/*.deb dist-linux/Pesto-linux-x86_64.deb
+          cp desktop/src-tauri/target/release/bundle/appimage/*.AppImage dist-linux/Pesto-linux-x86_64.AppImage
+          cp scripts/install-client.sh scripts/install-host.sh scripts/install-host.ps1 dist-linux/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pesto-linux
+          path: dist-linux/
+
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "22"
+      - name: Use current stable Rust
+        run: rustup update stable && rustup default stable && rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Test the lite client
+        run: cargo test --locked --manifest-path cli/Cargo.toml
+      - name: Build the universal client binary
+        run: |
+          cargo build --release --locked --manifest-path cli/Cargo.toml --target aarch64-apple-darwin
+          cargo build --release --locked --manifest-path cli/Cargo.toml --target x86_64-apple-darwin
+          mkdir -p dist-macos
+          lipo -create \
+            cli/target/aarch64-apple-darwin/release/pesto \
+            cli/target/x86_64-apple-darwin/release/pesto \
+            -output dist-macos/pesto-cli-macos-universal
+      - name: Build the unsigned universal disk image
+        working-directory: desktop
+        run: npx --yes @tauri-apps/cli@2.12.6 build --target universal-apple-darwin --bundles dmg --no-sign --ci
+      - name: Stage the disk image
+        run: cp desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg dist-macos/Pesto-macos-universal.dmg
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pesto-macos
+          path: dist-macos/
+
+  publish:
+    needs: [linux, macos]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          path: parts
+      - name: Checksum the release files
+        run: |
+          mkdir -p dist
+          find parts -type f -exec cp {} dist/ \;
+          cd dist
+          sha256sum \
+            install-client.sh \
+            install-host.sh \
+            install-host.ps1 \
+            pesto-source.tar.gz \
+            pesto-cli-linux-x86_64 \
+            pesto-cli-macos-universal \
+            Pesto-linux-x86_64.AppImage \
+            Pesto-linux-x86_64.deb \
+            Pesto-macos-universal.dmg \
+            > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pesto-release
+          path: dist/
+          if-no-files-found: error
+      - name: Attach the files to the GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          notes="Lite client for Linux and macOS, and a Docker Compose host for Linux, macOS, and Windows."
+          # v1.2.3 is a normal release so /releases/latest can see it.
+          # Any other tag, including previews, is a prerelease.
+          if printf '%s' "$GITHUB_REF_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "Pesto $GITHUB_REF_NAME" --notes "$notes"
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --prerelease --title "Pesto $GITHUB_REF_NAME" --notes "$notes"
+          fi

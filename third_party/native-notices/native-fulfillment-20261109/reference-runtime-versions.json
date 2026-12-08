@@ -1,0 +1,22 @@
+{
+  "implementation": "binary",
+  "libpq_version": 180000,
+  "openssl": [
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/libcrypto-fabc29ad.so.3",
+      "version": "OpenSSL 3.5.4 30 Sep 2025"
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/libcrypto-3dc39733.so.1.1.1k",
+      "version": "OpenSSL 1.1.1k  FIPS 25 Mar 2021"
+    }
+  ],
+  "installed_sbom_files": {
+    "numpy": [],
+    "scipy": [],
+    "torch": [],
+    "scikit_learn": [
+      "scikit_learn-1.8.0.dist-info/sboms/auditwheel.cdx.json"
+    ]
+  }
+}

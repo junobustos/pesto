@@ -1,0 +1,17 @@
+name: Bug report
+description: Report a reproducible Pesto problem. Never include secrets or private memories.
+body:
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Pesto version, OS, architecture, Docker version, and local model.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps and expected result
+      description: Use synthetic data. Include redacted errors only.
+    validations:
+      required: true

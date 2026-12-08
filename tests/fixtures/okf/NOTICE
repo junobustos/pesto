@@ -1,0 +1,13 @@
+The Markdown files under finance/ are shortened excerpts of the examples in
+the Open Knowledge Format specification, version 0.3, commit
+527e81aff55992be21507e97004286789126f88c:
+
+https://github.com/open-knowledge-format/open-knowledge-format/blob/527e81aff55992be21507e97004286789126f88c/SPEC.md
+
+That repository is licensed under the Apache License, Version 2.0.
+http://www.apache.org/licenses/LICENSE-2.0
+
+The excerpts were shortened and a missing-link example was left unresolved.
+The files under references/attesters/ use paths named in the specification
+and contain original stub text, not upstream attester source.
+Pesto's own code is under the MIT License and is not relicensed by these excerpts.

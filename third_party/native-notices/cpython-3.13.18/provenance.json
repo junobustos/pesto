@@ -1,0 +1,77 @@
+{
+  "image_id": "sha256:070cbe0e40af796ba7df75694dacb2160c5ad9397d73b44b313c8251c60197d1",
+  "architecture": "arm64",
+  "python_version": "3.13.18",
+  "python_source_url": "https://www.python.org/ftp/python/3.13.18/Python-3.13.18.tar.xz",
+  "python_source_sha256_from_image_environment": "abb0102e6d4ae027509bcb82327d9dd85515b44a3ba8ad538cfc5e9847029f68",
+  "source_downloaded_or_signature_verified": false,
+  "gpg_key_from_image_environment": "7169605F62C751356D054A26A821E680E5FA6305",
+  "installed_license_path": "/usr/local/lib/python3.13/LICENSE.txt",
+  "license_sha256": "78b12c3a81360b357002334f0e70ea0e92eebf7a9b358805c03c48484945f3bb",
+  "license_url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/LICENSE",
+  "upstream_license_matches_installed": true,
+  "reference_rootfs_layers": [
+    "sha256:04e61ff9ed2c84e88795bf7562d69d0980188e2bb6d6152d6fe721383e10db9e",
+    "sha256:c8c33587c60cc1dd8d7b2cdba9a74e29190fdf1bae201ef39a7a4847d618d602",
+    "sha256:d16ce3ec0751594884f0f0576157ae498426695d87797ebaede9e2197faa282d",
+    "sha256:ca8a921086fad0ab07ba836693c942565d4837aaeab719b659cd1e4db9dae57c",
+    "sha256:d51e0c03a79429a66d9a432bea574699b560298c5d5d5211fa176d67f2c056a6",
+    "sha256:e066557c6b92743beb60d3325bc0e45daae5df0bc0d950219bc962e7cebfda11",
+    "sha256:5b3f4d9c157ef70507386e74730d6a83c2d80dbb559dd7f892495cd176ba8b36",
+    "sha256:25afc33662fa48152f65082bb30c15c86685ab84fc95529aca33b06da115c664",
+    "sha256:4b9258ce34a1816cc3f844b46149057157dd5cf7ccd18501bd7b0b076c035bf5",
+    "sha256:5e657a72bdcfa04d02b993bb05899a51f6fa25d29b33212f008ad8b4c2ee12e8",
+    "sha256:cdea70073e2f496d73f5ef2d0e7923ce71264d8e3f4d7c207d318881551921b3",
+    "sha256:c673a3d6b3ae27620cb07474bde8a879898ce8f1a6764ecf182249ce66e1da5c"
+  ],
+  "local_mutable_base_image_id": "sha256:d49c1ff87eb98eac346fc250f52925f726eb913c43a92854246dd03c9692ad67",
+  "local_mutable_base_repo_digests": [
+    "python@sha256:d49c1ff87eb98eac346fc250f52925f726eb913c43a92854246dd03c9692ad67"
+  ],
+  "local_mutable_base_layers": [
+    "sha256:3be22cd0fa54745db14ce1e1deb645d45e7b3e81fee5bc65421c2e64282266dd",
+    "sha256:bd6d9c423c5f2af26a7b6a232337aceff56e4a79143c53c7589ddb53fec66313",
+    "sha256:db9ba8618b16c94de6ce324e6ec83627aab6d0efbe2d9d528ac5a45b7198f58f",
+    "sha256:6823586e205c14beeb9d8366a2d081510fe1eae250cf7d311d57b33cb9282c60"
+  ],
+  "local_base_layers_match_reference_prefix": false,
+  "build_history": [
+    {
+      "Comment": "buildkit.dockerfile.v0",
+      "CreatedAt": "2026-11-08T23:24:06-06:00",
+      "CreatedBy": "ENV PATH=/app/.venv/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin PYTHONPATH=/app/src:/app PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 HF_HOME=/home/pesto/.cache/huggingface HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 ANONYMIZED_TELEMETRY=false",
+      "CreatedSince": "9 hours ago",
+      "ID": "<missing>",
+      "Size": "0B"
+    },
+    {
+      "Comment": "buildkit.dockerfile.v0",
+      "CreatedAt": "2026-11-05T02:11:28-06:00",
+      "CreatedBy": "RUN /bin/sh -c set -eux;   savedAptMark=\"$(apt-mark showmanual)\";  apt-get update;  apt-get install -y --no-install-recommends   dpkg-dev   g++   gcc   gnupg   libbluetooth-dev   libbz2-dev   libc6-dev   libdb-dev   libffi-dev   libgdbm-dev   liblzma-dev   libncursesw5-dev   libreadline-dev   libsqlite3-dev   libssl-dev   make   tk-dev   uuid-dev   wget   xz-utils   zlib1g-dev  ;   wget -O python.tar.xz \"https://www.python.org/ftp/python/${PYTHON_VERSION%%[a-z]*}/Python-$PYTHON_VERSION.tar.xz\";  echo \"$PYTHON_SHA256 *python.tar.xz\" | sha256sum -c -;  wget -O python.tar.xz.asc \"https://www.python.org/ftp/python/${PYTHON_VERSION%%[a-z]*}/Python-$PYTHON_VERSION.tar.xz.asc\";  GNUPGHOME=\"$(mktemp -d)\"; export GNUPGHOME;  gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys \"$GPG_KEY\";  gpg --batch --verify python.tar.xz.asc python.tar.xz;  gpgconf --kill all;  rm -rf \"$GNUPGHOME\" python.tar.xz.asc;  mkdir -p /usr/src/python;  tar --extract --directory /usr/src/python --strip-components=1 --file python.tar.xz;  rm python.tar.xz;   cd /usr/src/python;  gnuArch=\"$(dpkg-architecture --query DEB_BUILD_GNU_TYPE)\";  ./configure   --build=\"$gnuArch\"   --enable-loadable-sqlite-extensions   --enable-optimizations   --enable-option-checking=fatal   --enable-shared   $(test \"${gnuArch%%-*}\" != 'riscv64' && echo '--with-lto')   --with-ensurepip  ;  nproc=\"$(nproc)\";  EXTRA_CFLAGS=\"$(dpkg-buildflags --get CFLAGS)\";  LDFLAGS=\"$(dpkg-buildflags --get LDFLAGS)\";  LDFLAGS=\"${LDFLAGS:-} -Wl,--strip-all\";  arch=\"$(dpkg --print-architecture)\"; arch=\"${arch##*-}\";  case \"$arch\" in   amd64|arm64)    EXTRA_CFLAGS=\"${EXTRA_CFLAGS:-} -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer\";    ;;   i386)    ;;   *)    EXTRA_CFLAGS=\"${EXTRA_CFLAGS:-} -fno-omit-frame-pointer\";    ;;  esac;  make -j \"$nproc\"   \"EXTRA_CFLAGS=${EXTRA_CFLAGS:-}\"   \"LDFLAGS=${LDFLAGS:-}\"  ;  rm python;  make -j \"$nproc\"   \"EXTRA_CFLAGS=${EXTRA_CFLAGS:-}\"   \"LDFLAGS=${LDFLAGS:-} -Wl,-rpath='\\$\\$ORIGIN/../lib'\"   python  ;  make install;   cd /;  rm -rf /usr/src/python;   find /usr/local -depth   \\(    \\( -type d -a \\( -name test -o -name tests -o -name idle_test \\) \\)    -o \\( -type f -a \\( -name '*.pyc' -o -name '*.pyo' -o -name 'libpython*.a' \\) \\)   \\) -exec rm -rf '{}' +  ;   ldconfig;   apt-mark auto '.*' > /dev/null;  apt-mark manual $savedAptMark;  find /usr/local -type f -executable -not \\( -name '*tkinter*' \\) -exec ldd '{}' ';'   | awk '/=>/ { so = $(NF-1); if (index(so, \"/usr/local/\") == 1) { next }; gsub(\"^/(usr/)?\", \"\", so); printf \"*%s\\n\", so }'   | sort -u   | xargs -rt dpkg-query --search   | awk 'sub(\":$\", \"\", $1) { print $1 }'   | sort -u   | xargs -r apt-mark manual  ;  apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false;  apt-get dist-clean;   export PYTHONDONTWRITEBYTECODE=1;  python3 --version;  pip3 --version # buildkit",
+      "CreatedSince": "4 days ago",
+      "ID": "<missing>",
+      "Size": "43.8MB"
+    },
+    {
+      "Comment": "buildkit.dockerfile.v0",
+      "CreatedAt": "2026-11-05T01:57:16-06:00",
+      "CreatedBy": "ENV PYTHON_SHA256=abb0102e6d4ae027509bcb82327d9dd85515b44a3ba8ad538cfc5e9847029f68",
+      "CreatedSince": "4 days ago",
+      "ID": "<missing>",
+      "Size": "0B"
+    },
+    {
+      "Comment": "buildkit.dockerfile.v0",
+      "CreatedAt": "2026-11-05T01:57:16-06:00",
+      "CreatedBy": "ENV PYTHON_VERSION=3.13.18",
+      "CreatedSince": "4 days ago",
+      "ID": "<missing>",
+      "Size": "0B"
+    }
+  ],
+  "limitations": [
+    "Image history is local evidence, not a signed upstream build attestation.",
+    "The current python:3.13-slim tag does not identify the base used for the reference image: its layer prefix differs.",
+    "The source hash is recorded from the image; no CPython source archive or GPG signature was downloaded or verified."
+  ]
+}

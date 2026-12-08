@@ -1,0 +1,47 @@
+[
+  {
+    "name": "dnspython",
+    "version": "2.9.0",
+    "wheel_sha256": "9a4aedb833c3c1b49214d04d44d3032ab7a9135f7c1d29a549b4ff78fd82fda9",
+    "installed_record_path": "<scratch>/pesto-license-evidence-20261109/final-verified-bundle/files/app/.venv/lib/python3.13/site-packages/dnspython-2.9.0.dist-info/RECORD",
+    "installed_record_sha256": "1b55b7da5dc84c4c6492a8369151ae574686ff4251143ec752ca66be077cafd9",
+    "hashed_wheel_entries": 164,
+    "mismatched_entries": []
+  },
+  {
+    "name": "fastmcp-slim",
+    "version": "3.4.10",
+    "wheel_sha256": "f388941db8bdf38999e6c9d2536c4cd59a6571908d851cee2d10ee59f4e53532",
+    "installed_record_path": "<scratch>/pesto-license-evidence-20261109/final-verified-bundle/files/app/.venv/lib/python3.13/site-packages/fastmcp_slim-3.4.10.dist-info/RECORD",
+    "installed_record_sha256": "23c0b26246345fceb0fd5f65cbde2bc777e4d09e8f2a16f4beb1e189a3f07e9a",
+    "hashed_wheel_entries": 273,
+    "mismatched_entries": []
+  },
+  {
+    "name": "loguru",
+    "version": "0.7.3",
+    "wheel_sha256": "31a33c10c8e1e10422bfd431aeb5d351c7cf7fa671e3c4df004162264b28220c",
+    "installed_record_path": "<scratch>/pesto-license-evidence-20261109/final-verified-bundle/files/app/.venv/lib/python3.13/site-packages/loguru-0.7.3.dist-info/RECORD",
+    "installed_record_sha256": "f4a4c55cae189543d5a62cd61a2baf3e1ecfae56cded96ca3e6e86d84fbf8a5f",
+    "hashed_wheel_entries": 23,
+    "mismatched_entries": []
+  },
+  {
+    "name": "py-key-value-aio",
+    "version": "0.4.4",
+    "wheel_sha256": "18e17564ecae61b987f909fc2cd41ee2012c84b4b1dcb8c055cf8b4bc1bf3f5d",
+    "installed_record_path": "<scratch>/pesto-license-evidence-20261109/final-verified-bundle/files/app/.venv/lib/python3.13/site-packages/py_key_value_aio-0.4.4.dist-info/RECORD",
+    "installed_record_sha256": "a62cfb3638c88d20f3e015438d773be28664ed1e2a9ff3de3ef4939b3b3d75ee",
+    "hashed_wheel_entries": 118,
+    "mismatched_entries": []
+  },
+  {
+    "name": "tokenizers",
+    "version": "0.23.3",
+    "wheel_sha256": "ec82e80e65a862275b97c3d90b7a523df8d9519ee48aeb4e9625b2cc909274e0",
+    "installed_record_path": "<scratch>/pesto-license-evidence-20261109/final-verified-bundle/files/app/.venv/lib/python3.13/site-packages/tokenizers-0.23.3.dist-info/RECORD",
+    "installed_record_sha256": "434d435740f74a9709b103dc5bd8f57affbe7604be1c2c2b2e3c1594af781cda",
+    "hashed_wheel_entries": 30,
+    "mismatched_entries": []
+  }
+]

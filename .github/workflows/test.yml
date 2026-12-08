@@ -1,0 +1,240 @@
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    # Avoid changing the test host during ubuntu-latest migrations.
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: pesto_test
+          POSTGRES_PASSWORD: ephemeral-ci-only
+          POSTGRES_DB: pesto_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pesto_test -d pesto_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pdm-project/setup-pdm@v4
+        with:
+          python-version: "3.13"
+          version: "2.26.6"
+          cache: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: pdm sync -G server -G cli -G documents -G gemini
+      - run: pdm run ruff check . && pdm run ruff format --check .
+      - run: node --test tests/playground/*.test.cjs
+      - name: Unit and embedding regression tests
+        run: pdm run pytest tests/ pesto_server/tests/
+      - name: Disposable database integration tests
+        run: pdm run test-integration
+        env:
+          DATABASE_URL: postgresql://pesto_test:ephemeral-ci-only@localhost:5432/pesto_test
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Reject private files and symlinks in release source
+        run: python3 scripts/check_release.py --paths-only
+      - name: Scan all repository history
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro"
+          ghcr.io/gitleaks/gitleaks:v8.30.1
+          git /repo --log-opts=--all --redact --config /repo/.gitleaks.toml
+
+  image:
+    # Avoid changing the image-build host during ubuntu-latest migrations.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Prepare disposable runner disk space
+        run: bash .github/scripts/prepare_image_disk.sh
+      - name: Build release container without publishing
+        run: docker build --progress=plain -t pesto:ci .
+      - name: Verify image imports without network access
+        run: >-
+          docker run --rm --network none
+          -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1
+          pesto:ci python -c
+          "import pesto_server.app; import pesto_core.embed.local_client; print('Offline image imports passed')"
+      - name: Scan built image and generate SBOM without publishing
+        # Only this disposable hosted runner's build cache is removed.
+        # Reports are evidence to review, not an assertion of release readiness.
+        env:
+          TRIVY_IMAGE: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+        run: |
+          docker builder prune --all --force
+          # Raw image configuration and scan snippets must never be artifacts.
+          umask 077
+          raw_reports=$(mktemp -d "$RUNNER_TEMP/pesto-image-raw.XXXXXX")
+          docker image inspect pesto:ci > "$raw_reports/image-inspect.json"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$raw_reports:/reports" -v trivy-cache:/root/.cache/trivy \
+            "$TRIVY_IMAGE" image --image-src docker --timeout 15m \
+            --scanners vuln,secret,license --format json --exit-code 0 \
+            --output /reports/security-and-licenses.json pesto:ci
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$raw_reports:/reports" -v trivy-cache:/root/.cache/trivy \
+            "$TRIVY_IMAGE" image --image-src docker --timeout 15m \
+            --format cyclonedx --output /reports/sbom.cdx.json pesto:ci
+          python3 .github/scripts/sanitize_image_reports.py "$raw_reports" image-reports
+      - name: Preserve image review evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pesto-image-review
+          path: |
+            image-reports/image-summary.json
+            image-reports/security-and-licenses.sanitized.json
+            image-reports/sbom.sanitized.cdx.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Report disk and image usage
+        if: always()
+        run: |
+          df -h / /var/lib/docker
+          docker system df
+          if docker image inspect pesto:ci > /dev/null 2>&1; then
+            docker image inspect pesto:ci --format 'Image bytes: {{.Size}}'
+          fi
+
+  client:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Test the lite client
+        run: |
+          rustup update stable
+          rustup default stable
+          cargo test --locked --manifest-path cli/Cargo.toml
+
+  macos-host-installer:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Shellcheck the host installer and dry-run it
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/shellcheck.tar.xz" \
+            https://github.com/koalaman/shellcheck/releases/download/v0.10.0/shellcheck-v0.10.0.darwin.aarch64.tar.xz
+          tar -xJf "$RUNNER_TEMP/shellcheck.tar.xz" -C "$RUNNER_TEMP"
+          install -m 0755 "$RUNNER_TEMP/shellcheck-v0.10.0/shellcheck" "$RUNNER_TEMP/shellcheck"
+          "$RUNNER_TEMP/shellcheck" -s sh scripts/install-host.sh scripts/pesto-host.sh
+          PESTO_HOST_DRY_RUN=1 sh scripts/install-host.sh
+
+  windows-host-installer:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Analyze the PowerShell host installer
+        shell: pwsh
+        run: |
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $results = foreach ($path in @(
+              'scripts/install-host.ps1',
+              'scripts/pesto-host.ps1'
+          )) {
+            Invoke-ScriptAnalyzer -Path $path -Severity Warning
+          }
+          if ($results) {
+            $results | Format-Table -AutoSize | Out-String | Write-Output
+            exit 1
+          }
+          & ./scripts/install-host.ps1 -DryRun
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+  macos-client-fetch:
+    # macOS 11 has neither a current GitHub CLI nor a Python we should require.
+    # This runner is newer, but the PATH contains only POSIX tools.
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check that the v0.1.0 release exists
+        id: release
+        run: |
+          if curl -fsSIL -o /dev/null https://github.com/junobustos/pesto/releases/download/v0.1.0/SHA256SUMS; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "The v0.1.0 release is not published yet. Skipping the download check."
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Download one release asset without python3 or gh
+        if: steps.release.outputs.exists == 'true'
+        env:
+          PESTO_RELEASE_TAG: v0.1.0
+        run: |
+          bindir="${RUNNER_TEMP}/posix-bin"
+          mkdir -p "$bindir"
+          ln -s /bin/sh "$bindir/sh"
+          ln -s /usr/bin/curl "$bindir/curl"
+          ln -s /usr/bin/awk "$bindir/awk"
+          ln -s /usr/bin/sed "$bindir/sed"
+          ln -s /usr/bin/grep "$bindir/grep"
+          ln -s /usr/bin/shasum "$bindir/shasum"
+          ln -s /usr/bin/mktemp "$bindir/mktemp"
+          ln -s /bin/rm "$bindir/rm"
+          ln -s /bin/chmod "$bindir/chmod"
+          export PATH="$bindir"
+          if command -v python3 || command -v gh || command -v python; then
+            echo "python or gh is still on PATH" >&2
+            exit 1
+          fi
+          . scripts/release_fetch.sh
+          pesto_download SHA256SUMS "${RUNNER_TEMP}/SHA256SUMS"
+          grep install-client.sh "${RUNNER_TEMP}/SHA256SUMS"
+          grep Pesto_0.1.0_aarch64.dmg "${RUNNER_TEMP}/SHA256SUMS"
+      - name: Place the CLI on PATH, including a missing directory and a zsh fallback
+        run: |
+          src="${RUNNER_TEMP}/pesto-src"
+          printf '#!/bin/sh\necho pesto-cli\n' > "$src"
+          chmod 755 "$src"
+          home="${RUNNER_TEMP}/client-home"
+          bin="${RUNNER_TEMP}/usr-local-bin"
+          mkdir -p "$home"
+          HOME="$home" PESTO_CLI_DIR="$bin" PESTO_CLIENT_PLACE_ONLY="$src" \
+            sh scripts/install-client.sh
+          test -x "$bin/pesto"
+          parent="${RUNNER_TEMP}/missing-parent"
+          mkdir -p "$parent"
+          HOME="$home" PESTO_CLI_DIR="$parent/bin" PESTO_CLIENT_PLACE_ONLY="$src" \
+            sh scripts/install-client.sh
+          test -x "$parent/bin/pesto"
+          locked="${RUNNER_TEMP}/locked"
+          mkdir -p "$locked"
+          chmod 555 "$locked"
+          fake="${RUNNER_TEMP}/fake-bin"
+          mkdir -p "$fake"
+          printf '%s\n' '#!/bin/sh' 'exit 1' > "$fake/sudo"
+          chmod 755 "$fake/sudo"
+          home2="${RUNNER_TEMP}/fallback-home"
+          mkdir -p "$home2"
+          PATH="$fake:$PATH" HOME="$home2" PESTO_CLI_DIR="$locked" \
+            PESTO_CLIENT_PLACE_ONLY="$src" \
+            sh scripts/install-client.sh > "${RUNNER_TEMP}/place.out"
+          test -x "$home2/.local/bin/pesto"
+          grep 'export PATH="$HOME/.local/bin:$PATH"' "${RUNNER_TEMP}/place.out"
+          grep zshrc "${RUNNER_TEMP}/place.out"

@@ -1,0 +1,267 @@
+//! Lite Pesto client. It talks to a host and stores the API key in the OS keychain.
+use pesto::{
+    config_path, health_is_pesto, help_text, http_namespace_create, http_namespace_list,
+    http_search, load_config, memory_body, nonempty_agent, normalize_url, pack_wiki,
+    parse_namespace_args, parse_search_args, save_config, valid_key, ClientConfig,
+    NamespaceCommand, KEYCHAIN_ACCOUNT, KEYCHAIN_SERVICE,
+};
+use reqwest::blocking::{multipart, Client};
+use reqwest::StatusCode;
+use std::io::{self, Read};
+use std::path::Path;
+use std::time::Duration;
+
+fn main() {
+    let mut args = std::env::args().skip(1);
+    let command = args.next().unwrap_or_else(|| "help".into());
+    let result = match command.as_str() {
+        "login" => login(args),
+        "send" => send(args),
+        "search" => search(args),
+        "namespace" => namespace(args),
+        "import" => import(args),
+        "status" => status(),
+        "version" | "--version" | "-V" => {
+            println!("pesto {}", env!("CARGO_PKG_VERSION"));
+            Ok(())
+        }
+        "help" | "--help" | "-h" => {
+            print_help();
+            Ok(())
+        }
+        other => Err(format!("Unknown command {other}. Run pesto help.")),
+    };
+    if let Err(error) = result {
+        eprintln!("{error}");
+        std::process::exit(1);
+    }
+}
+
+fn print_help() {
+    println!("{}", help_text());
+}
+
+fn client() -> Result<Client, String> {
+    Client::builder()
+        .timeout(Duration::from_secs(120))
+        .connect_timeout(Duration::from_secs(10))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|_| "Cannot prepare the HTTP client".into())
+}
+
+fn login(mut args: impl Iterator<Item = String>) -> Result<(), String> {
+    let url = normalize_url(&args.next().ok_or("Usage: pesto login <url>")?)?;
+    let http = client()?;
+    let health = http
+        .get(format!("{url}/health"))
+        .send()
+        .map_err(|_| "Cannot reach the host. Check the URL and Tailscale.".to_string())?;
+    let health_body = health
+        .text()
+        .map_err(|_| "The host did not return a health response")?;
+    if !health_is_pesto(&health_body) {
+        return Err("That URL did not respond as a Pesto host".into());
+    }
+    let key = read_key()?;
+    if !valid_key(&key) {
+        return Err("Enter a Pesto API key".into());
+    }
+    let tenant = http
+        .get(format!("{url}/tenant"))
+        .header("X-API-Key", &key)
+        .send()
+        .map_err(|_| "Cannot check the API key with the host")?;
+    if tenant.status() == StatusCode::UNAUTHORIZED {
+        return Err("The host rejected that API key".into());
+    }
+    if !tenant.status().is_success() {
+        return Err(format!("The host returned {}", tenant.status()));
+    }
+    save_config(&config_path(), &ClientConfig { base_url: url })?;
+    keyring::Entry::new(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT)
+        .and_then(|entry| entry.set_password(&key))
+        .map_err(|_| {
+            "OS keychain is unavailable. On Linux, start a Secret Service such as GNOME Keyring."
+                .to_string()
+        })?;
+    println!("Saved the host. The API key is in the OS keychain.");
+    Ok(())
+}
+
+fn read_key() -> Result<String, String> {
+    if std::io::IsTerminal::is_terminal(&io::stdin()) {
+        return rpassword::prompt_password("API key: ")
+            .map_err(|_| "Cannot read the API key".into());
+    }
+    let mut line = String::new();
+    io::stdin()
+        .read_line(&mut line)
+        .map_err(|_| "Cannot read the API key")?;
+    Ok(line.trim().to_string())
+}
+
+fn saved() -> Result<(ClientConfig, String), String> {
+    let config = load_config(&config_path())?;
+    let key = keyring::Entry::new(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT)
+        .and_then(|entry| entry.get_password())
+        .map_err(|_| "OS keychain is unavailable. Run pesto login again.".to_string())?;
+    if !valid_key(&key) {
+        return Err("The saved API key is invalid. Run pesto login again.".into());
+    }
+    Ok((config, key))
+}
+
+fn search(args: impl Iterator<Item = String>) -> Result<(), String> {
+    let request = parse_search_args(args)?;
+    let (config, key) = saved()?;
+    println!("{}", http_search(&config.base_url, &key, &request)?);
+    Ok(())
+}
+
+fn namespace(args: impl Iterator<Item = String>) -> Result<(), String> {
+    let command = parse_namespace_args(args)?;
+    let (config, key) = saved()?;
+    let text = match command {
+        NamespaceCommand::List => http_namespace_list(&config.base_url, &key)?,
+        NamespaceCommand::Create(create) => http_namespace_create(&config.base_url, &key, &create)?,
+    };
+    println!("{text}");
+    Ok(())
+}
+
+fn send(args: impl Iterator<Item = String>) -> Result<(), String> {
+    let (agent, namespace, words) = split_flags(args)?;
+    let (config, key) = saved()?;
+    let content = if words.is_empty() {
+        let mut buffer = String::new();
+        io::stdin()
+            .read_to_string(&mut buffer)
+            .map_err(|_| "Cannot read the memory from stdin")?;
+        buffer
+    } else {
+        words.join(" ")
+    };
+    let body = memory_body(&content, agent.as_deref(), namespace.as_deref())?;
+    let response = client()?
+        .post(format!("{}/memories", config.base_url))
+        .header("X-API-Key", key)
+        .json(&body)
+        .send()
+        .map_err(|_| "Cannot send the memory to the host")?;
+    if response.status() == StatusCode::ACCEPTED {
+        println!("Sent. The host queued the memory.");
+        Ok(())
+    } else {
+        Err(format!("The host returned {}", response.status()))
+    }
+}
+
+fn import(args: impl Iterator<Item = String>) -> Result<(), String> {
+    let mut args = args.peekable();
+    let directory = args
+        .next()
+        .filter(|value| !value.starts_with("--"))
+        .ok_or("Usage: pesto import <wiki-dir> --namespace ID")?;
+    let (agent, namespace, extra) = split_flags(args)?;
+    if !extra.is_empty() {
+        return Err("Unexpected import arguments".into());
+    }
+    let namespace = namespace.ok_or("Pass --namespace ID")?;
+    let dry_run = std::env::args().any(|arg| arg == "--dry-run");
+    let lenient = std::env::args().any(|arg| arg == "--lenient");
+    let (config, key) = saved()?;
+    let bytes = pack_wiki(Path::new(&directory))?;
+    let part = multipart::Part::bytes(bytes)
+        .file_name("wiki.tar.gz")
+        .mime_str("application/gzip")
+        .map_err(|_| "Cannot prepare the wiki upload")?;
+    let mut form = multipart::Form::new()
+        .part("archive", part)
+        .text("namespace_id", namespace)
+        .text("lenient", if lenient { "true" } else { "false" })
+        .text("dry_run", if dry_run { "true" } else { "false" });
+    if let Some(agent) = nonempty_agent(agent.as_deref()) {
+        form = form.text("agent_id", agent);
+    }
+    let response = client()?
+        .post(format!("{}/wiki/import", config.base_url))
+        .header("X-API-Key", key)
+        .multipart(form)
+        .send()
+        .map_err(|_| "Cannot upload the wiki to the host")?;
+    let status = response.status();
+    let body = response.text().unwrap_or_default();
+    if status.is_success() {
+        println!("{}", redact_keys(&body));
+        Ok(())
+    } else {
+        Err(format!("The host returned {status}"))
+    }
+}
+
+fn status() -> Result<(), String> {
+    let (config, key) = saved()?;
+    let http = client()?;
+    let health = http
+        .get(format!("{}/health", config.base_url))
+        .send()
+        .map_err(|_| "Cannot reach the host".to_string())?;
+    let health_body = health.text().unwrap_or_default();
+    if !health_is_pesto(&health_body) {
+        return Err("The host health check did not look like Pesto".into());
+    }
+    println!("Host {} is up.", config.base_url);
+    let service = http
+        .get(format!("{}/status", config.base_url))
+        .header("X-API-Key", &key)
+        .send()
+        .map_err(|_| "Cannot read host status")?;
+    match service.status() {
+        StatusCode::OK => {
+            println!("{}", redact_keys(&service.text().unwrap_or_default()));
+            Ok(())
+        }
+        StatusCode::FORBIDDEN => {
+            println!("This key cannot read service status. The host is still reachable.");
+            Ok(())
+        }
+        other => Err(format!("The host returned {other}")),
+    }
+}
+
+fn redact_keys(body: &str) -> String {
+    body.split_whitespace()
+        .map(|word| {
+            if word.contains("lk_") {
+                "[redacted]"
+            } else {
+                word
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+type Flags = (Option<String>, Option<String>, Vec<String>);
+
+fn split_flags(args: impl Iterator<Item = String>) -> Result<Flags, String> {
+    let mut agent = None;
+    let mut namespace = None;
+    let mut words = Vec::new();
+    let mut args = args.peekable();
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--agent" => {
+                agent = Some(args.next().ok_or("Pass an agent id after --agent")?);
+            }
+            "--namespace" => {
+                namespace = Some(args.next().ok_or("Pass a namespace id after --namespace")?);
+            }
+            "--dry-run" | "--lenient" => {}
+            other if other.starts_with("--") => return Err(format!("Unknown option {other}")),
+            other => words.push(other.to_string()),
+        }
+    }
+    Ok((agent, namespace, words))
+}

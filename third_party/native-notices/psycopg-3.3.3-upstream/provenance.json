@@ -1,0 +1,42 @@
+[
+  {
+    "url": "https://raw.githubusercontent.com/psycopg/psycopg/1a8f65a371da3c691111cd4a81141f2cb698eafa/tools/ci/build_libpq.sh",
+    "tag": "3.3.3",
+    "commit": "1a8f65a371da3c691111cd4a81141f2cb698eafa",
+    "path": "third_party/native-notices/psycopg-3.3.3-upstream/tools/ci/build_libpq.sh",
+    "size": 7119,
+    "sha256": "c66cc2fbea0e54d7a6ce9abbd0029662e7f7779b8e96ae3ea88f1b93bdb6ccc7"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/psycopg/psycopg/1a8f65a371da3c691111cd4a81141f2cb698eafa/tools/ci/copy_to_binary.py",
+    "tag": "3.3.3",
+    "commit": "1a8f65a371da3c691111cd4a81141f2cb698eafa",
+    "path": "third_party/native-notices/psycopg-3.3.3-upstream/tools/ci/copy_to_binary.py",
+    "size": 1389,
+    "sha256": "522dcd9abd006606f8aa12ac8bf4cf3db15841618aa0bdca4b773525d07e9eb3"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/psycopg/psycopg/1a8f65a371da3c691111cd4a81141f2cb698eafa/tools/ci/wheel_linux_before_all.sh",
+    "tag": "3.3.3",
+    "commit": "1a8f65a371da3c691111cd4a81141f2cb698eafa",
+    "path": "third_party/native-notices/psycopg-3.3.3-upstream/tools/ci/wheel_linux_before_all.sh",
+    "size": 1415,
+    "sha256": "239552169c742123b245a6a1143740eef78720e495b2f4b1c765c4cbb2eb1b86"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/psycopg/psycopg/1a8f65a371da3c691111cd4a81141f2cb698eafa/tools/ci/strip_wheel.sh",
+    "tag": "3.3.3",
+    "commit": "1a8f65a371da3c691111cd4a81141f2cb698eafa",
+    "path": "third_party/native-notices/psycopg-3.3.3-upstream/tools/ci/strip_wheel.sh",
+    "size": 1183,
+    "sha256": "2453beca664ec8d0fb3b1645ff9e97031b55608b0bca98d47b733775ac933aab"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/psycopg/psycopg/1a8f65a371da3c691111cd4a81141f2cb698eafa/psycopg_c/README-binary.rst",
+    "tag": "3.3.3",
+    "commit": "1a8f65a371da3c691111cd4a81141f2cb698eafa",
+    "path": "third_party/native-notices/psycopg-3.3.3-upstream/psycopg_c/README-binary.rst",
+    "size": 1105,
+    "sha256": "a33b405bc96112e14e3152f0ece510df37415ddbae166dcc0c07ee13f63cc4ef"
+  }
+]

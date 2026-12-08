@@ -1,0 +1,80 @@
+name: Desktop
+on:
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - 'pesto_server/routes/wiki.py'
+      - 'pesto_server/routes/dream.py'
+      - 'pesto_server/routes/status.py'
+      - '.github/workflows/desktop.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - 'pesto_server/routes/wiki.py'
+      - 'pesto_server/routes/dream.py'
+      - 'pesto_server/routes/status.py'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+      - name: Install Tauri prerequisites
+        run: >-
+          sudo apt-get update && sudo apt-get install -y
+          libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev
+          libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+          libdbus-1-dev pkg-config
+      - name: Test Rust and desktop JavaScript
+        run: |
+          cargo test --locked --manifest-path desktop/src-tauri/Cargo.toml
+          cargo clippy --locked --manifest-path desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
+          node --test desktop/tests/*.test.cjs
+      - uses: pdm-project/setup-pdm@544d7237314ee09c256785bd360f6b30add38b37 # v4
+        with:
+          python-version: "3.13"
+          version: "2.26.6"
+          cache: false
+      - name: Install server dependencies for desktop smoke test
+        run: pdm sync -G server
+      - name: Exercise desktop IPC against a disposable server
+        run: pdm run python desktop/tests/e2e_smoke.py
+      - name: Build Debian and AppImage packages
+        working-directory: desktop
+        run: npx --yes @tauri-apps/cli@2.12.6 build --bundles deb,appimage --ci
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pesto-desktop-linux
+          path: |
+            desktop/src-tauri/target/release/bundle/deb/*.deb
+            desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+      - name: Install universal Rust targets
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Build unsigned universal disk image
+        working-directory: desktop
+        run: npx --yes @tauri-apps/cli@2.12.6 build --target universal-apple-darwin --bundles dmg --no-sign --ci
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pesto-desktop-macos
+          path: desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error

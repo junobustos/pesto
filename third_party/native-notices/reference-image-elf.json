@@ -1,0 +1,988 @@
+{
+  "scope": [
+    "numpy.libs/*.so*",
+    "scipy.libs/*.so*",
+    "scikit_learn.libs/*.so*",
+    "torch/lib/*.so*",
+    "psycopg_binary.libs/*.so*",
+    "psycopg_binary/*.so*",
+    "tokenizers/*.so*",
+    "cryptography/hazmat/bindings/*.so*",
+    "pillow.libs/*.so*"
+  ],
+  "files": [
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/cryptography/hazmat/bindings/_rust.abi3.so",
+      "size": 13533808,
+      "sha256": "62bcd2062548a2e0815fa4253a7a19d24ac96bfcaa98570dd323cf3cc94e0c03",
+      "needed": [
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-13)",
+        "rustc version 1.97.1 (8bab26f4f 2026-07-14)",
+        "clang version 22.1.0-rc2"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/numpy.libs/libgfortran-daac5196-038a5e3c.so.5.0.0",
+      "size": 1671529,
+      "sha256": "8c13f44b44e4dd0005632ea4173f5f5014d2829d50aa12b2054034297c07f233",
+      "needed": [
+        "libz.so.1",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/numpy.libs/libscipy_openblas64_-7220728c.so",
+      "size": 28699769,
+      "sha256": "c938cf8481a5858e8d5efea804106275d7d5e7878a161a5d90f05b6121ef4583",
+      "needed": [
+        "libm.so.6",
+        "libpthread.so.0",
+        "libgfortran-daac5196-038a5e3c.so.5.0.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 10.2.1 20210130 (Red Hat 10.2.1-11)",
+        "clang version 21.1.6 (https://github.com/llvm/llvm-project.git a832a5222e489298337fbb5876f8dcaf072c5cca)",
+        "GCC: (GNU) 4.8.5 20150623 (Red Hat 4.8.5-44)",
+        "Linker: LLD 21.1.6 (https://github.com/llvm/llvm-project.git a832a5222e489298337fbb5876f8dcaf072c5cca)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/libXau-7926f62a.so.6.0.0",
+      "size": 134585,
+      "sha256": "53d2e589ef6bc08f5ad0d68ffe6cbd6195c6aff861a7a71a4866ca419271d318",
+      "needed": [
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/libavif-ba04b566.so.16.4.2",
+      "size": 3480033,
+      "sha256": "f509aa23e4724214afcd24dfac5e5b3c8853ea34564f4dd8d5e142b8093613f8",
+      "needed": [
+        "libdl.so.2",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-11)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/libbrotlicommon-f79e5820.so.1.2.0",
+      "size": 330489,
+      "sha256": "b0c19b13d87a51badb12fde55ced07aaea63a1c53e17e3d383563fc27b541600",
+      "needed": [
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-11)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/libbrotlidec-53ab751a.so.1.2.0",
+      "size": 395777,
+      "sha256": "2fe90af47ae040a87fa5ea86eb3b7fe79776a945c7a805c5ad04a6d4a37fc8b0",
+      "needed": [
+        "libm.so.6",
+        "libbrotlicommon-f79e5820.so.1.2.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-11)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/libfreetype-6d43b1fe.so.6.20.6",
+      "size": 1319065,
+      "sha256": "2199d7712872109686ed67f98e42f8156111db5322160aeb316eec2cd68ce4d5",
+      "needed": [
+        "libpng16-76a95936.so.16.58.0",
+        "libz.so.1",
+        "libm.so.6",
+        "libharfbuzz-38f28207.so.0.61450.0",
+        "libbrotlidec-53ab751a.so.1.2.0",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-11)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/libharfbuzz-38f28207.so.0.61450.0",
+      "size": 1722049,
+      "sha256": "cbe26ec74aed11c614fe8ced52693a7bbf6a044c05426a36e21096a9ff46297b",
+      "needed": [
+        "libm.so.6",
+        "libfreetype-6d43b1fe.so.6.20.6",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-11)",
+        "GCC: (GNU) 8.5.0 20210514 (Red Hat 8.5.0-29)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/libjpeg-80045241.so.62.4.0",
+      "size": 859465,
+      "sha256": "668f819ff49df3b7c0fe73af54c97d171e9635ffeede98fb1307c919b85e3cfa",
+      "needed": [
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-11)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/liblcms2-4345ab8b.so.2.0.19",
+      "size": 537345,
+      "sha256": "f6fabe17c7391e4defccf3b7c033ea50168af851f8edac894ebd440ad3bf161d",
+      "needed": [
+        "libm.so.6",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-11)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/liblzma-dcd007de.so.5.8.4",
+      "size": 333577,
+      "sha256": "f56a2abaa7e3a67102ae39369f4334f38d71de621352e5ca3ac5a8fcc8da155d",
+      "needed": [
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-11)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/libopenjp2-4495a901.so.2.5.4",
+      "size": 599761,
+      "sha256": "1af46ffb196413dd58caa1fb719927e26458111d5b0b11cd4cde76d6d84bf4b7",
+      "needed": [
+        "libm.so.6",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-11)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/libpng16-76a95936.so.16.58.0",
+      "size": 402593,
+      "sha256": "59704b6198b73e0ed789861cde58085090fce38f9759bf5dd5dbc1fa16e0c8cb",
+      "needed": [
+        "libz.so.1",
+        "libm.so.6",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-11)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/libsharpyuv-5dac68d0.so.0.1.2",
+      "size": 264961,
+      "sha256": "d29d52f026e8b7d23571a2fff3623564c2bff4e18d38d42a0ec6b28ce780d31a",
+      "needed": [
+        "libm.so.6",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-11)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/libtiff-0c352bdc.so.6.3.0",
+      "size": 859089,
+      "sha256": "330f0eaa7a5d2fa06985d6e472e47fc4fc9e2513188dcbec1e47fcc36a4db0a8",
+      "needed": [
+        "libzstd-79fd2b21.so.1.5.7",
+        "liblzma-dcd007de.so.5.8.4",
+        "libjpeg-80045241.so.62.4.0",
+        "libz.so.1",
+        "libm.so.6",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-11)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/libwebp-bac0fc6b.so.7.2.0",
+      "size": 790265,
+      "sha256": "54e7e6e1e79491eed84e4ec1ae9bfdff4704a636ae8cb7953352346d3a3510d8",
+      "needed": [
+        "libsharpyuv-5dac68d0.so.0.1.2",
+        "libm.so.6",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-11)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/libwebpdemux-b0a60f8c.so.2.0.17",
+      "size": 396465,
+      "sha256": "c677c619ef13944e0a1eb9fc5fb19a01ad17afac4db0a74c7cf38037dd27f6b7",
+      "needed": [
+        "libwebp-bac0fc6b.so.7.2.0",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-11)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/libwebpmux-fec2c160.so.3.1.2",
+      "size": 397729,
+      "sha256": "2b2c4a94e49b23e5931dd283638977e1654f5c09b4da58d77cddf29cfc2a7e2a",
+      "needed": [
+        "libm.so.6",
+        "libwebp-bac0fc6b.so.7.2.0",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-11)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/libxcb-cbbede0a.so.1.1.0",
+      "size": 412897,
+      "sha256": "61144ceaca75baab603c58e8c31c122e2deabd1b4c92aad92b16d33ec4487815",
+      "needed": [
+        "libXau-7926f62a.so.6.0.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-11)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/pillow.libs/libzstd-79fd2b21.so.1.5.7",
+      "size": 860113,
+      "sha256": "b46e933af3b39347d33e8343ae48666fe0ce74b14574760f92149cf6dcc1bfd8",
+      "needed": [
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-11)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/libcom_err-6d8d18aa.so.2.1",
+      "size": 132169,
+      "sha256": "b335a27b7304dfd71b7539777c47d5600930ab63f7c5f47cbb5a12257d60aaae",
+      "needed": [
+        "libpthread.so.0",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/libcrypt-258f54d5.so.1.1.0",
+      "size": 198433,
+      "sha256": "980d4781ae9ad8d1b2f60be52cfbbf176d32cc62ecf888920f347e9957636ee2",
+      "needed": [
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/libcrypto-3dc39733.so.1.1.1k",
+      "size": 2945609,
+      "sha256": "fe2a26a4f1f74c03c4b00e01f39a581b3b4bc44b7744b0ca135deae7a065cb23",
+      "needed": [
+        "libz.so.1",
+        "libdl.so.2",
+        "libpthread.so.0",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/libcrypto-fabc29ad.so.3",
+      "size": 6133521,
+      "sha256": "b2ce605f915db5d52b85a4e68b8338aafbb15036c9ee443498bca42c2754f3a2",
+      "needed": [
+        "libz.so.1",
+        "libdl.so.2",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-7)",
+        "GCC: (GNU) 8.5.0 20210514 (Red Hat 8.5.0-26)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/libgssapi_krb5-fe951f80.so.2.2",
+      "size": 468689,
+      "sha256": "513c2431c6b26a45789c9c7e4a4bce1ec80e58567b6e789ec912c5ed00bb7b9a",
+      "needed": [
+        "libkrb5-26ef5d84.so.3.3",
+        "libk5crypto-84470bb3.so.3.1",
+        "libcom_err-6d8d18aa.so.2.1",
+        "libkrb5support-875e89dc.so.0.1",
+        "libdl.so.2",
+        "libkeyutils-fe6e95a9.so.1.6",
+        "libcrypto-3dc39733.so.1.1.1k",
+        "libresolv.so.2",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/libk5crypto-84470bb3.so.3.1",
+      "size": 265777,
+      "sha256": "bb7c8bcf4f305e06a8930c10f556becbab0adf361adf0cc24cd6c120a0a6b0ca",
+      "needed": [
+        "libkrb5support-875e89dc.so.0.1",
+        "libkeyutils-fe6e95a9.so.1.6",
+        "libcrypto-3dc39733.so.1.1.1k",
+        "libresolv.so.2",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/libkeyutils-fe6e95a9.so.1.6",
+      "size": 132697,
+      "sha256": "0d2a628040cf8f759447db3556701af6aa4b5b3e36a7a55d07a944c52ce33d22",
+      "needed": [
+        "libdl.so.2",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/libkrb5-26ef5d84.so.3.3",
+      "size": 1133585,
+      "sha256": "cce407cf465fc10e07c914f6b9d252ec1bc87337f27edeb147ddf82605cb0925",
+      "needed": [
+        "libk5crypto-84470bb3.so.3.1",
+        "libcom_err-6d8d18aa.so.2.1",
+        "libkrb5support-875e89dc.so.0.1",
+        "libkeyutils-fe6e95a9.so.1.6",
+        "libcrypto-3dc39733.so.1.1.1k",
+        "libresolv.so.2",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/libkrb5support-875e89dc.so.0.1",
+      "size": 199833,
+      "sha256": "6e9d0ea0fb5de04085062e357cb0263e1834878340d52f1a427cfbff2d7a4df9",
+      "needed": [
+        "libkeyutils-fe6e95a9.so.1.6",
+        "libcrypto-3dc39733.so.1.1.1k",
+        "libresolv.so.2",
+        "libselinux-5700a1fd.so.1",
+        "libdl.so.2",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/liblber-1b1f70b4.so.2.0.200",
+      "size": 265745,
+      "sha256": "f391d692c492dd6b15e770ce30fbadf01bdbf3166cb0ca872d03a3d989e50cd6",
+      "needed": [
+        "libresolv.so.2",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-7)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/libldap-e766b6da.so.2.0.200",
+      "size": 672553,
+      "sha256": "02d167984a8f8148cdfdce1e4fbd678274cacabeb0e0bb389d5f76de29849cc5",
+      "needed": [
+        "liblber-1b1f70b4.so.2.0.200",
+        "libresolv.so.2",
+        "libsasl2-076b3c1f.so.3.0.0",
+        "libssl-ade8e7c2.so.3",
+        "libcrypto-fabc29ad.so.3",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-7)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/libpcre2-8-8701a61e.so.0.7.1",
+      "size": 592849,
+      "sha256": "8f1645c7955deb69cc005acb6235b2c44561189aefb1ad2c23376c5876930cf9",
+      "needed": [
+        "libpthread.so.0",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/libpq-a31dfdb3.so.5.18",
+      "size": 661793,
+      "sha256": "161e0951555ea292d981e3a8456a0c3d0f3c6dbf88243fa00ff9b63d74b8bd0f",
+      "needed": [
+        "libssl-ade8e7c2.so.3",
+        "libcrypto-fabc29ad.so.3",
+        "libgssapi_krb5-fe951f80.so.2.2",
+        "libm.so.6",
+        "libldap-e766b6da.so.2.0.200",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-7)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/libsasl2-076b3c1f.so.3.0.0",
+      "size": 265761,
+      "sha256": "4e4ec55bf66c72705ac0c03b770dc02ed07c27987c5b714e92cdb5c79ede29c0",
+      "needed": [
+        "libdl.so.2",
+        "libresolv.so.2",
+        "libcrypt-258f54d5.so.1.1.0",
+        "libgssapi_krb5-fe951f80.so.2.2",
+        "libkrb5-26ef5d84.so.3.3",
+        "libk5crypto-84470bb3.so.3.1",
+        "libcom_err-6d8d18aa.so.2.1",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/libselinux-5700a1fd.so.1",
+      "size": 334337,
+      "sha256": "a4aae2d10e750e60bc52df140b9c8b82edc24936974ba7a81e4029aa61114ced",
+      "needed": [
+        "libpcre2-8-8701a61e.so.0.7.1",
+        "libdl.so.2",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary.libs/libssl-ade8e7c2.so.3",
+      "size": 1270185,
+      "sha256": "4a10cb1a1d67dfd73c8337e1cedeceb705b16c6d29e1e16332371ccc574b83eb",
+      "needed": [
+        "libcrypto-fabc29ad.so.3",
+        "libz.so.1",
+        "libdl.so.2",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-7)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary/_psycopg.cpython-313-aarch64-linux-gnu.so",
+      "size": 857569,
+      "sha256": "81028b82731f4a62915ebde58de7048c6a598866715711c0c156f0e9ad5ce860",
+      "needed": [
+        "libpq-a31dfdb3.so.5.18",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN/../psycopg_binary.libs"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-10)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary/pq.cpython-313-aarch64-linux-gnu.so",
+      "size": 530001,
+      "sha256": "71ec4d0e195bc151d817e000b24897813383308273ae7c22c90c7b5459982397",
+      "needed": [
+        "libpq-a31dfdb3.so.5.18",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN/../psycopg_binary.libs"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 14.2.1 20250110 (Red Hat 14.2.1-10)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/scikit_learn.libs/libgomp-a49a47f9.so.1.0.0",
+      "size": 343345,
+      "sha256": "43642df04bdf20f9b4122d336ef3e2e6a486c536e614159ac0e981a901d54537",
+      "needed": [
+        "libdl.so.2",
+        "libpthread.so.0",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/scipy.libs/libgfortran-8a9a71bc.so.5.0.0",
+      "size": 1484433,
+      "sha256": "6adc6cd281c359c27e92c6ae27d8647383211507203a8e46096dc34c514233b5",
+      "needed": [
+        "libz.so.1",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/scipy.libs/libgfortran-daac5196-038a5e3c.so.5.0.0",
+      "size": 1671529,
+      "sha256": "8c13f44b44e4dd0005632ea4173f5f5014d2829d50aa12b2054034297c07f233",
+      "needed": [
+        "libz.so.1",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/scipy.libs/libscipy_openblas-c5a9b014.so",
+      "size": 24847545,
+      "sha256": "66e8705e410b8c683702a5659f0fbfa59033332ef9a54d5502d8467a88877be0",
+      "needed": [
+        "libm.so.6",
+        "libpthread.so.0",
+        "libgfortran-daac5196-038a5e3c.so.5.0.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 10.2.1 20210130 (Red Hat 10.2.1-11)",
+        "GCC: (GNU) 4.8.5 20150623 (Red Hat 4.8.5-44)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/tokenizers/tokenizers.abi3.so",
+      "size": 11130232,
+      "sha256": "eb4d4fab7a667086711cfc6b7f0fba6c0275c2059da0f07d52c917bfa854a20d",
+      "needed": [
+        "libstdc++.so.6",
+        "libgcc_s.so.1",
+        "libpthread.so.0",
+        "libm.so.6",
+        "libdl.so.2",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [],
+      "compiler_comments": [
+        "GCC: (GNU) 10.2.1 20210130 (Red Hat 10.2.1-11)",
+        "rustc version 1.99.0 (b940084d7 2026-09-28)",
+        "clang version 23.1.0git",
+        "GCC: (GNU) 4.8.5 20150623 (Red Hat 4.8.5-44)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/torch/lib/libaoti_custom_ops.so",
+      "size": 449520,
+      "sha256": "bc4ef15797d04a05051880591ff9d60bb58c509f05124d08b6cf457668977d81",
+      "needed": [
+        "libtorch.so",
+        "libtorch_cpu.so",
+        "libc10.so",
+        "libstdc++.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 13.3.1 20240611 (Red Hat 13.3.1-2)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/torch/lib/libarm_compute.so",
+      "size": 17850377,
+      "sha256": "db7012d7cd455078a260d75cc3fd47bbde72086c235b4ddf824f313e9d860f45",
+      "needed": [
+        "libdl.so.2",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgomp.so.1",
+        "libgcc_s.so.1",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 13.3.1 20240611 (Red Hat 13.3.1-2)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/torch/lib/libarm_compute_graph.so",
+      "size": 1310273,
+      "sha256": "c13e3b7d7e9fba243b3f6e7c3df9e3ad62a9703ad1763a8f8402d99c04d980b0",
+      "needed": [
+        "libdl.so.2",
+        "libarm_compute.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgomp.so.1",
+        "libgcc_s.so.1",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 13.3.1 20240611 (Red Hat 13.3.1-2)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/torch/lib/libbackend_with_compiler.so",
+      "size": 340664,
+      "sha256": "12c890c1dfa940eb08e2e2c9aa6eb09b987a35a76ca413c304f93cb988bc5504",
+      "needed": [
+        "libtorch.so",
+        "libtorch_cpu.so",
+        "libc10.so",
+        "libstdc++.so.6",
+        "libgcc_s.so.1",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 13.3.1 20240611 (Red Hat 13.3.1-2)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/torch/lib/libc10.so",
+      "size": 1643448,
+      "sha256": "e3e10e88061f686c0849683145d27d0b4802107698bdee19b6b19f6691339211",
+      "needed": [
+        "libdl.so.2",
+        "libpthread.so.0",
+        "librt.so.1",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 13.3.1 20240611 (Red Hat 13.3.1-2)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/torch/lib/libgfortran.so.5",
+      "size": 1485025,
+      "sha256": "36f49edf8de93b5ad7e3324598b921f0229e0841eea3902a4d6fc9f949c77e94",
+      "needed": [
+        "libz.so.1",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": []
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/torch/lib/libgomp.so.1",
+      "size": 1655209,
+      "sha256": "7e2abc1b84b1470fa53a0b679e066c11adbc3a8d42aebf37687f6b1254421391",
+      "needed": [
+        "libdl.so.2",
+        "libpthread.so.0",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 13.3.0",
+        "GCC: (GNU) 8.5.0 20210514 (Red Hat 8.5.0-28)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/torch/lib/libjitbackend_test.so",
+      "size": 333784,
+      "sha256": "3bc56027b5ca0d0807bee9be14fbe0aaf0e6e571f439b2408cc793765c34c89b",
+      "needed": [
+        "libtorch.so",
+        "libtorch_cpu.so",
+        "libc10.so",
+        "libstdc++.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 13.3.1 20240611 (Red Hat 13.3.1-2)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/torch/lib/libopenblas-24fd393f.so.0",
+      "size": 23617009,
+      "sha256": "11b29501710c0a6a1bc4bdc8efff12550248abd605829227a1aa970224eede6c",
+      "needed": [
+        "libm.so.6",
+        "libpthread.so.0",
+        "libgfortran.so.5",
+        "libgomp.so.1",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 13.3.1 20240611 (Red Hat 13.3.1-2)",
+        "GCC: (GNU) 8.5.0 20210514 (Red Hat 8.5.0-28)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/torch/lib/libshm.so",
+      "size": 211576,
+      "sha256": "4d5488a39a721154927d3535bf8344253a474da14fba9d1fd85eb2d5bf125cc7",
+      "needed": [
+        "libtorch_cpu.so",
+        "librt.so.1",
+        "libc10.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 13.3.1 20240611 (Red Hat 13.3.1-2)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/torch/lib/libtorch.so",
+      "size": 206768,
+      "sha256": "2c33ab315ff2afe5aaa1fcf54eb448b667baad2eab641e4829a027be167ead0f",
+      "needed": [
+        "libtorch_cpu.so",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 13.3.1 20240611 (Red Hat 13.3.1-2)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/torch/lib/libtorch_cpu.so",
+      "size": 255800841,
+      "sha256": "d9529119ac18ba154521854dc8da477c25c9a34c3265c95e40086a593d741926",
+      "needed": [
+        "libopenblas-24fd393f.so.0",
+        "librt.so.1",
+        "libgcc_s.so.1",
+        "libdl.so.2",
+        "libm.so.6",
+        "libgomp.so.1",
+        "libpthread.so.0",
+        "libarm_compute.so",
+        "libarm_compute_graph.so",
+        "libc10.so",
+        "libstdc++.so.6",
+        "libc.so.6",
+        "ld-linux-aarch64.so.1"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 13.3.1 20240611 (Red Hat 13.3.1-2)",
+        "GCC: (GNU) 8.5.0 20210514 (Red Hat 8.5.0-28)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/torch/lib/libtorch_global_deps.so",
+      "size": 201072,
+      "sha256": "188dfe4f3260496f17c7280c5c2c26c810ee6c889b115af30d4cf79e5e34bfe5",
+      "needed": [
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 13.3.1 20240611 (Red Hat 13.3.1-2)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/torch/lib/libtorch_python.so",
+      "size": 28435080,
+      "sha256": "54090f34256adf14f5a55f1778e56c7acc5568f7b9303fa88dea6d430f552f4f",
+      "needed": [
+        "libtorch.so",
+        "libshm.so",
+        "libtorch_cpu.so",
+        "libc10.so",
+        "libstdc++.so.6",
+        "libgcc_s.so.1",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 13.3.1 20240611 (Red Hat 13.3.1-2)",
+        "GCC: (GNU) 8.5.0 20210514 (Red Hat 8.5.0-28)"
+      ]
+    },
+    {
+      "path": "/app/.venv/lib/python3.13/site-packages/torch/lib/libtorchbind_test.so",
+      "size": 913264,
+      "sha256": "709888721767c88761b75d4f192dac89df8de346d305e5a3291d37c9066ff28c",
+      "needed": [
+        "libtorch.so",
+        "libtorch_cpu.so",
+        "libc10.so",
+        "libstdc++.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "rpath_or_runpath": [
+        "$ORIGIN"
+      ],
+      "compiler_comments": [
+        "GCC: (GNU) 13.3.1 20240611 (Red Hat 13.3.1-2)"
+      ]
+    }
+  ]
+}

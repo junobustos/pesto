@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pesto</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="helpers.js"></script>
+  <script defer src="words.js"></script>
+  <script defer src="send.js"></script>
+  <script defer src="api.js"></script>
+  <script defer src="local-model.js"></script>
+  <script defer src="vendor/cytoscape.min.js"></script>
+  <script defer src="graph-host.js"></script>
+  <script defer src="graph.js"></script>
+  <script defer src="model-panel.js"></script>
+  <script defer src="settle.js"></script>
+  <script defer src="home.js"></script>
+  <script defer src="space.js"></script>
+  <script defer src="dream.js"></script>
+  <script defer src="agents.js"></script>
+  <script defer src="settings.js"></script>
+  <script defer src="host.js"></script>
+  <script defer src="ask.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="first-run" class="first-run">
+    <section class="connect-card">
+      <img class="brand-mark" src="pesto-icon.png" alt="">
+      <div class="eyebrow">PESTO · BY LITICA</div>
+      <h1>Connect to your host</h1>
+      <p>Your memory stays on a computer you choose.</p>
+      <div class="steps" id="steps">
+        <span class="on">1 · Connect</span>
+        <span>2 · First space</span>
+        <span>3 · First memory</span>
+        <span>4 · Search</span>
+      </div>
+      <div id="connect-message" class="message" role="status" hidden></div>
+      <div id="step-connect">
+        <div class="choices">
+          <button id="mode-local" class="choice on" type="button" aria-pressed="true"><strong>This computer</strong><span>Install the host here, or connect if it is already running.</span></button>
+          <button id="mode-other" class="choice" type="button" aria-pressed="false"><strong>Another computer</strong><span>Paste its address.</span></button>
+        </div>
+        <div id="local-panel">
+          <p id="local-status" class="muted" role="status">Looking for a host on this computer.</p>
+          <div id="local-actions" class="local-actions">
+            <button id="local-connect" class="primary" type="button" hidden>Connect</button>
+            <button id="install-host" class="primary" type="button" hidden>Install host</button>
+            <button id="start-fresh" class="link" type="button" hidden>Start fresh</button>
+            <p id="install-status" class="muted" role="status"></p>
+          </div>
+        </div>
+        <div id="connect-address-wrap" hidden>
+          <label for="connect-url">Address</label>
+          <input id="connect-url" type="url" placeholder="https://host.example.ts.net" autocomplete="off">
+        </div>
+        <div id="connect-key-wrap" hidden>
+          <label for="connect-key">Key</label>
+          <input id="connect-key" type="password" autocomplete="off" placeholder="Paste the key from that computer">
+          <p class="faint">A key is the password for this app. The host shows it once, when it is created.</p>
+        </div>
+        <div id="connect-http-wrap" hidden>
+          <label class="check"><input id="connect-http" type="checkbox"> I understand this HTTP connection is unencrypted</label>
+        </div>
+        <details id="setup-panel" class="setup">
+          <summary>Certificate</summary>
+          <p class="muted">Optional. Use this when the host uses a certificate this computer does not already trust.</p>
+          <label for="connect-ca">Certificate</label>
+          <div class="inline"><input id="connect-ca" readonly placeholder="System trust store"><button id="choose-connect-ca" class="quiet" type="button">Choose</button></div>
+        </details>
+        <div id="connect-other-actions" class="card-actions" hidden><span></span><button id="connect-go" class="primary" type="button">Continue</button></div>
+      </div>
+      <div id="step-space" hidden>
+        <h2>Name a space</h2>
+        <p class="muted">A space is a separate place for memories.</p>
+        <label for="first-space-name">Name</label>
+        <input id="first-space-name" maxlength="120" placeholder="Example: Launch">
+        <div class="card-actions"><button id="first-space-back" class="link" type="button">Back</button><button id="first-space-go" class="primary" type="button">Continue</button></div>
+      </div>
+      <div id="step-memory" hidden>
+        <h2>Save a memory</h2>
+        <p class="muted">It is saved on the host and may take a moment to appear.</p>
+        <label for="first-memory-text">Memory</label>
+        <textarea id="first-memory-text" rows="4" placeholder="Write one memory"></textarea>
+        <div class="card-actions"><button id="first-memory-back" class="link" type="button">Back</button><button id="first-memory-go" class="primary" type="button">Save</button></div>
+      </div>
+      <div id="step-search" hidden>
+        <h2>Search</h2>
+        <p class="muted">The memory you just saved is the search. A match is a sentence, not a score.</p>
+        <label for="first-search-query">Search</label>
+        <input id="first-search-query">
+        <div id="first-search-result"></div>
+        <div class="card-actions"><button id="first-search-go" class="quiet" type="button">Search</button><button id="first-done" class="primary" type="button">Go to your memory</button></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <aside class="sidebar">
+      <div class="brand"><img src="pesto-icon.png" alt=""><div><strong>Pesto</strong><div class="by">by Litica</div></div></div>
+      <div class="host"><span id="host-dot" class="dot"></span><div><strong id="host-name">Host</strong><span id="host-state">Working</span></div></div>
+      <div class="nav-scroll">
+        <button id="nav-home" class="nav-btn active" type="button">Home</button>
+        <div class="nav-head">
+          <div class="nav-label">SPACES</div>
+          <button id="sidebar-new-space" class="plus" type="button" aria-label="New space">+</button>
+        </div>
+        <form id="sidebar-new-space-form" class="sidebar-space-form" hidden>
+          <input id="sidebar-new-space-name" maxlength="120" placeholder="Name the space" aria-label="Space name" required>
+        </form>
+        <div id="space-list" class="space-list"></div>
+        <button id="nav-dreaming" class="nav-btn" type="button">Dreaming</button>
+        <button id="nav-agents" class="nav-btn" type="button">Agents</button>
+      </div>
+      <div class="sidebar-foot"><button id="nav-settings" class="nav-btn" type="button">Settings</button></div>
+    </aside>
+    <main class="main">
+      <div id="message" class="message" role="status" hidden></div>
+
+      <section id="page-home">
+        <div class="eyebrow">HOME</div>
+        <div class="page-head"><div><h1>Your memory</h1><p id="home-host" class="muted">Search everything, or open one space.</p></div><button id="new-space-btn" class="primary" type="button">New space</button></div>
+        <form id="new-space-form" class="inline" hidden><input id="new-space-name" maxlength="120" placeholder="Name the space" required><button class="primary" type="submit">Create space</button></form>
+        <div class="search-row"><input id="home-query" placeholder="Search every space, or write a memory"><button id="home-search" class="dark" type="button">Search</button><button id="home-save" class="primary" type="button">Save</button></div>
+        <p class="faint">Save keeps this in Only you. Open a space to keep it there.</p>
+        <div id="home-results"></div>
+        <div class="stack">
+          <section class="panel">
+            <div class="panel-head"><h2>Spaces</h2><button id="spaces-plus" class="plus" type="button" aria-label="New space">+</button></div>
+            <form id="spaces-plus-form" class="inline" hidden><input id="spaces-plus-name" maxlength="120" placeholder="Name the space" aria-label="Space name" required></form>
+            <div id="home-spaces"></div>
+          </section>
+          <section class="panel"><h2>Recent</h2><div id="home-recent"></div></section>
+        </div>
+      </section>
+
+      <section id="page-space" hidden>
+        <div class="page-head">
+          <div><div id="space-kicker" class="eyebrow">SPACE</div><h1 id="space-title">Space</h1><p id="space-count" class="muted"></p></div>
+          <div class="toolbar">
+            <div class="switch" role="tablist"><button id="view-list" class="active" type="button">List</button><button id="view-map" type="button">Map</button></div>
+            <button id="remove-space" class="quiet" type="button">Remove space</button>
+          </div>
+        </div>
+        <div class="composer"><textarea id="memory-text" rows="2" placeholder="Write a memory"></textarea><button id="memory-save" class="primary" type="button">Save</button></div>
+        <p id="save-note" class="faint" hidden></p>
+        <div class="search-row"><input id="memory-query" placeholder="Search this space"><button id="memory-search" class="dark" type="button">Search</button><button id="memory-clear" class="quiet" type="button">Clear</button></div>
+        <p id="search-count" class="faint"></p>
+        <div id="memory-results" class="panel"></div>
+        <div id="map-wrap" hidden>
+          <div class="map-tools">
+            <button id="map-more" class="quiet" type="button" aria-pressed="false">More detail</button>
+            <label for="map-spacing">Spacing</label>
+            <input id="map-spacing" type="range" min="0.6" max="2" step="0.1" value="1">
+            <button id="map-arrange" class="quiet" type="button">Arrange again</button>
+          </div>
+          <div class="map-layout">
+            <div>
+              <div id="map-canvas"></div>
+              <p id="map-empty" class="muted" hidden>This space has no memories yet.</p>
+              <div class="legend"><span><i class="swatch memory"></i>Memory</span><span><i class="swatch summary"></i>Summary</span><span><i class="swatch detail"></i>Shared detail</span></div>
+            </div>
+            <aside id="map-inspector" class="inspector"><p class="muted">Select a memory.</p></aside>
+          </div>
+        </div>
+        <details id="import-notes" class="advanced">
+          <summary>Import notes</summary>
+          <p class="muted">A wiki is a folder of notes. Choosing a folder imports it into this space. The folder itself is not changed.</p>
+          <div class="inline"><button id="wiki-folder-btn" class="primary" type="button">Choose folder</button><span id="wiki-folder-label" class="muted">No folder selected</span></div>
+          <label class="check"><input id="wiki-lenient" type="checkbox"> Allow notes that are not perfectly formatted</label>
+          <p id="wiki-progress" class="muted" role="status" hidden></p>
+          <div id="wiki-skipped"></div>
+          <p id="wiki-summary"></p>
+        </details>
+      </section>
+
+      <section id="page-dreaming" hidden>
+        <div class="eyebrow">DREAMING</div>
+        <div class="page-head">
+          <div><h1 id="dream-title">Dreaming</h1><p class="muted">Dreaming writes short summaries and finds connections you did not write yourself. Original notes stay saved. They leave search once a summary replaces them.</p></div>
+          <button id="dream-start" class="primary" type="button">Dream now</button>
+          <button id="rebuild-notes" class="quiet" type="button">Refresh notes</button>
+        </div>
+        <label for="dream-space">Which space</label>
+        <select id="dream-space"></select>
+        <p id="dream-admin" class="muted" hidden>Dreaming needs a key that can manage everything.</p>
+        <section class="panel" id="dream-banner"><h2 id="dream-headline">No dream has been started for this space.</h2><p id="dream-detail" class="muted"></p><p id="dream-replaced" class="muted"></p><p id="dream-kept" class="muted"></p><p id="dream-note" class="muted"></p><p id="dream-set-aside" class="muted"></p><p id="rebuild-status" class="muted"></p></section>
+        <div class="two">
+          <section class="panel"><h2>Summaries</h2><p class="faint">Related memories folded into a shorter note.</p><div id="dream-summaries"></div></section>
+          <section class="panel"><h2>New connections</h2><p class="faint">Links the dream added between memories.</p><div id="dream-connections"></div></section>
+        </div>
+        <div id="dream-history"></div>
+      </section>
+
+      <section id="page-agents" hidden>
+        <div class="eyebrow">AGENTS AND KEYS</div>
+        <div class="page-head"><div><h1>Who can use this</h1><p class="muted">An agent is an app or assistant. A key lets it connect. A new key is shown once.</p></div></div>
+        <div class="two">
+          <section class="panel" id="agent-list"></section>
+          <form id="agent-form" class="panel">
+            <h2>New agent</h2>
+            <label for="agent-name">Name</label>
+            <input id="agent-name" maxlength="255" placeholder="Example: Meeting notes" required>
+            <fieldset><legend>Which spaces</legend><div id="agent-spaces" class="checks"></div></fieldset>
+            <fieldset><legend>What they can do</legend>
+              <label class="check"><input id="agent-can-add" type="checkbox" checked> Add memories</label>
+              <label class="check"><input id="agent-can-search" type="checkbox" checked> Search</label>
+            </fieldset>
+            <button class="primary" type="submit">Create agent and key</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="page-settings" hidden>
+        <div class="page-head">
+          <div><div class="eyebrow">SETTINGS</div><h1 id="settings-title">Host</h1><p class="muted">The host stores your memory.</p></div>
+          <div class="toolbar"><button id="check-health" class="quiet" type="button">Check again</button><button id="disconnect-btn" class="quiet" type="button">Disconnect</button></div>
+        </div>
+        <div class="two">
+          <section class="panel"><h2>Health</h2><div id="health-list"></div></section>
+          <div>
+            <section class="panel">
+              <h2>Connect an app</h2>
+              <p class="muted">Give the app this address, then a key from Agents.</p>
+              <div id="mcp-address" class="address"></div>
+              <button id="copy-address" class="quiet" type="button">Copy address</button>
+            </section>
+            <section class="panel">
+              <h2>About</h2>
+              <p>Pesto is made by Litica.</p>
+              <p><a href="https://litica.org">litica.org</a></p>
+            </section>
+          </div>
+        </div>
+        <details class="advanced">
+          <summary>Advanced</summary>
+          <p class="muted">Certificates, unencrypted connections, and a model on this computer. Stdio is the unusual path.</p>
+          <h3>Connect to a different host</h3>
+          <div class="choices">
+            <button id="settings-mode-local" class="choice on" type="button">This computer</button>
+            <button id="settings-mode-other" class="choice" type="button">Another computer</button>
+          </div>
+          <p id="settings-local-status" class="muted" hidden></p>
+          <button id="settings-install-host" class="primary" type="button" hidden>Install host</button>
+          <button id="settings-start-fresh" class="link" type="button" hidden>Start fresh on this computer</button>
+          <div id="settings-address-wrap" hidden>
+            <label for="settings-url">Address</label>
+            <input id="settings-url" type="url" placeholder="https://host.example.ts.net" autocomplete="off">
+          </div>
+          <label for="settings-key">Key <span class="faint">leave blank to use the saved key</span></label>
+          <input id="settings-key" type="password" autocomplete="off">
+          <label class="check"><input id="allow-http" type="checkbox"> I understand this HTTP connection is unencrypted</label>
+          <label for="profile-ca">Certificate</label>
+          <div class="inline"><input id="profile-ca" readonly placeholder="System trust store"><button id="choose-ca" class="quiet" type="button">Choose</button></div>
+          <button id="settings-connect" class="primary" type="button">Connect</button>
+          <div class="actions"><button id="forget-key-btn" class="link" type="button">Forget key</button><button id="delete-profile-btn" class="danger-link" type="button">Delete this host</button></div>
+          <h3>Configuration snippet</h3>
+          <label for="snippet-kind">Kind</label>
+          <select id="snippet-kind"><option value="http">HTTP</option><option value="stdio">Stdio with a key</option><option value="local">Stdio on this computer</option><option value="env">Environment variables</option></select>
+          <pre id="snippet" class="code-block"></pre>
+          <button id="copy-snippet" class="quiet" type="button">Copy snippet</button>
+          <div id="model-tab">
+            <h3>Model on this computer</h3>
+            <p class="muted">Manage llama.cpp on this computer. This does not change the host or restart it.</p>
+            <label for="model-method">Installation method</label>
+            <select id="model-method"><option>auto</option><option>release</option><option>apt</option><option>brew</option><option>source</option></select>
+            <button id="model-install" class="quiet" type="button">Install llama.cpp</button>
+            <label for="model-path">GGUF model file</label>
+            <div class="inline"><input id="model-path" readonly><button id="model-choose" class="quiet" type="button">Choose file</button></div>
+            <label for="model-url">Or download from an HTTPS address</label>
+            <input id="model-url" type="url" autocomplete="off">
+            <label for="model-sha">SHA-256 <span class="faint">optional</span></label>
+            <input id="model-sha" autocomplete="off">
+            <button id="model-fetch" class="quiet" type="button">Download model</button>
+            <div class="stack">
+              <div><label for="model-alias">Alias</label><input id="model-alias"></div>
+              <div><label for="model-port">Port</label><input id="model-port" type="number" min="1" max="65535" value="8081"></div>
+            </div>
+            <div class="stack">
+              <div><label for="model-ctx">Context</label><input id="model-ctx" type="number" min="128" value="4096"></div>
+              <div><label for="model-threads">Threads</label><input id="model-threads" type="number" min="1" placeholder="Default"></div>
+            </div>
+            <div class="actions"><button id="model-start" class="primary" type="button">Start</button><button id="model-stop" class="quiet" type="button">Stop</button><button id="model-status" class="quiet" type="button">Refresh status</button></div>
+            <p id="model-status-output" role="status"></p>
+            <p id="model-progress" role="status"></p>
+            <pre id="model-output" class="code-block"></pre>
+            <label class="check"><input id="model-docker" type="checkbox"> Docker settings</label>
+            <div class="actions"><button id="model-env" class="quiet" type="button">Show settings</button><button id="model-copy" class="quiet" type="button">Copy settings</button></div>
+            <pre id="model-env-output" class="code-block"></pre>
+          </div>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="key-dialog">
+    <form method="dialog" class="dialog">
+      <div class="eyebrow">SHOWN ONCE</div>
+      <h2>Your new key</h2>
+      <p class="muted">Copy it now. Pesto cannot show it again. It is the password for the agent you just created.</p>
+      <textarea id="new-key" readonly rows="3" spellcheck="false"></textarea>
+      <div class="actions"><button id="copy-new-key" class="primary" type="button">Copy key</button><button id="save-new-key" class="quiet" type="button">Save to file</button><button id="close-key" class="quiet" type="submit">Done</button></div>
+    </form>
+  </dialog>
+  <dialog id="confirm-dialog">
+    <form method="dialog" class="dialog">
+      <p id="confirm-copy"></p>
+      <div class="card-actions"><button id="confirm-cancel" class="quiet" type="submit" value="cancel">Cancel</button><button id="confirm-accept" class="primary" type="submit" value="ok">Remove space</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

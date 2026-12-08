@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "artifacts": [
+    {
+      "name": "dnspython",
+      "version": "2.9.0",
+      "metadata_url": "https://pypi.org/pypi/dnspython/2.9.0/json",
+      "metadata_sha256": "538bf69e3dffc0b9f0011ed2d1846b7b9370584d74e484b2f9e70706e94e2df3",
+      "artifact_url": "https://files.pythonhosted.org/packages/ef/4a/50822184bd67cc6493f0fb6a880749158fcd31ab3fa07409acfd91f9fc85/dnspython-2.9.0.tar.gz",
+      "filename": "dnspython-2.9.0.tar.gz",
+      "size": 423560,
+      "sha256": "b44dc6b18f07a8b1c56676a19fbfdb5209415b046a9cece286baafa87ff3f7f1",
+      "files": []
+    },
+    {
+      "name": "dnspython",
+      "version": "2.9.0",
+      "metadata_url": "https://pypi.org/pypi/dnspython/2.9.0/json",
+      "metadata_sha256": "538bf69e3dffc0b9f0011ed2d1846b7b9370584d74e484b2f9e70706e94e2df3",
+      "artifact_url": "https://files.pythonhosted.org/packages/10/02/cdcc9b7c051786a103c3b09e1003a82fa0c66bcb91ffbdabcfbf7b4163b9/dnspython-2.9.0-py3-none-any.whl",
+      "filename": "dnspython-2.9.0-py3-none-any.whl",
+      "size": 354822,
+      "sha256": "9a4aedb833c3c1b49214d04d44d3032ab7a9135f7c1d29a549b4ff78fd82fda9",
+      "files": []
+    },
+    {
+      "name": "fastmcp-slim",
+      "version": "3.4.10",
+      "metadata_url": "https://pypi.org/pypi/fastmcp-slim/3.4.10/json",
+      "metadata_sha256": "6fd38ee1842d19c10c09f780479f467bdb9c581031ddb2426278c8c3b9d3232c",
+      "artifact_url": "https://files.pythonhosted.org/packages/98/3b/28be7f0963fee1c848e78898d801e1232dd2e05b6e37026c400a788caa9a/fastmcp_slim-3.4.10.tar.gz",
+      "filename": "fastmcp_slim-3.4.10.tar.gz",
+      "size": 610326,
+      "sha256": "d80ae606ead8dfefa1f21b009929824210ea87eb4b422653a1be8dca61797ccd",
+      "files": []
+    },
+    {
+      "name": "fastmcp-slim",
+      "version": "3.4.10",
+      "metadata_url": "https://pypi.org/pypi/fastmcp-slim/3.4.10/json",
+      "metadata_sha256": "6fd38ee1842d19c10c09f780479f467bdb9c581031ddb2426278c8c3b9d3232c",
+      "artifact_url": "https://files.pythonhosted.org/packages/7c/28/1e0681b524191ee170f40e8e800fd3785084e12806fc46675c70d7f8fa43/fastmcp_slim-3.4.10-py3-none-any.whl",
+      "filename": "fastmcp_slim-3.4.10-py3-none-any.whl",
+      "size": 785895,
+      "sha256": "f388941db8bdf38999e6c9d2536c4cd59a6571908d851cee2d10ee59f4e53532",
+      "files": []
+    },
+    {
+      "name": "loguru",
+      "version": "0.7.3",
+      "metadata_url": "https://pypi.org/pypi/loguru/0.7.3/json",
+      "metadata_sha256": "ee7b27c01867c9a870e3f432f1fce5a5c3baaccacd0d66e347b733e81f5b2045",
+      "artifact_url": "https://files.pythonhosted.org/packages/3a/05/a1dae3dffd1116099471c643b8924f5aa6524411dc6c63fdae648c4f1aca/loguru-0.7.3.tar.gz",
+      "filename": "loguru-0.7.3.tar.gz",
+      "size": 63559,
+      "sha256": "19480589e77d47b8d85b2c827ad95d49bf31b0dcde16593892eb51dd18706eb6",
+      "files": []
+    },
+    {
+      "name": "loguru",
+      "version": "0.7.3",
+      "metadata_url": "https://pypi.org/pypi/loguru/0.7.3/json",
+      "metadata_sha256": "ee7b27c01867c9a870e3f432f1fce5a5c3baaccacd0d66e347b733e81f5b2045",
+      "artifact_url": "https://files.pythonhosted.org/packages/0c/29/0348de65b8cc732daa3e33e67806420b2ae89bdce2b04af740289c5c6c8c/loguru-0.7.3-py3-none-any.whl",
+      "filename": "loguru-0.7.3-py3-none-any.whl",
+      "size": 61595,
+      "sha256": "31a33c10c8e1e10422bfd431aeb5d351c7cf7fa671e3c4df004162264b28220c",
+      "files": []
+    },
+    {
+      "name": "py-key-value-aio",
+      "version": "0.4.4",
+      "metadata_url": "https://pypi.org/pypi/py-key-value-aio/0.4.4/json",
+      "metadata_sha256": "12184787a5435e9ceb5625eeba39b7d5e66788217a05c323d4aabff2a35ccb61",
+      "artifact_url": "https://files.pythonhosted.org/packages/04/3c/0397c072a38d4bc580994b42e0c90c5f44f679303489e4376289534735e5/py_key_value_aio-0.4.4.tar.gz",
+      "filename": "py_key_value_aio-0.4.4.tar.gz",
+      "size": 92300,
+      "sha256": "e3012e6243ed7cc09bb05457bd4d03b1ba5c2b1ca8700096b3927db79ffbbe55",
+      "files": []
+    },
+    {
+      "name": "py-key-value-aio",
+      "version": "0.4.4",
+      "metadata_url": "https://pypi.org/pypi/py-key-value-aio/0.4.4/json",
+      "metadata_sha256": "12184787a5435e9ceb5625eeba39b7d5e66788217a05c323d4aabff2a35ccb61",
+      "artifact_url": "https://files.pythonhosted.org/packages/32/69/f1b537ee70b7def42d63124a539ed3026a11a3ffc3086947a1ca6e861868/py_key_value_aio-0.4.4-py3-none-any.whl",
+      "filename": "py_key_value_aio-0.4.4-py3-none-any.whl",
+      "size": 152291,
+      "sha256": "18e17564ecae61b987f909fc2cd41ee2012c84b4b1dcb8c055cf8b4bc1bf3f5d",
+      "files": []
+    },
+    {
+      "name": "tokenizers",
+      "version": "0.23.3",
+      "metadata_url": "https://pypi.org/pypi/tokenizers/0.23.3/json",
+      "metadata_sha256": "c08480d45857e1c4d1174f000a98e74f542a875d07130d19b9c500090214487e",
+      "artifact_url": "https://files.pythonhosted.org/packages/e0/7c/2cabb2174e772636683008f2c5621949b645da7d303c596589e84516a184/tokenizers-0.23.3.tar.gz",
+      "filename": "tokenizers-0.23.3.tar.gz",
+      "size": 385286,
+      "sha256": "cded33237c77caeef62944d32aa9a7ef42bdce2b3497e18d137e072a8c4be438",
+      "files": [
+        {
+          "member": "tokenizers-0.23.3/bindings/python/Cargo.lock",
+          "path": "third_party/python-notices/tokenizers-0.23.3/sdist/tokenizers-0.23.3/bindings/python/Cargo.lock",
+          "size": 36178,
+          "sha256": "afcedf7f2ebe008b068d7afd25e77f7d9d8e433c24153bc35a1eb5611083ee5b"
+        },
+        {
+          "member": "tokenizers-0.23.3/bindings/python/Cargo.toml",
+          "path": "third_party/python-notices/tokenizers-0.23.3/sdist/tokenizers-0.23.3/bindings/python/Cargo.toml",
+          "size": 1181,
+          "sha256": "73742bbc57f890b2765fa5d9c02341f14f01d38f5c294781c404aad183a3f4ca"
+        },
+        {
+          "member": "tokenizers-0.23.3/tokenizers/Cargo.toml",
+          "path": "third_party/python-notices/tokenizers-0.23.3/sdist/tokenizers-0.23.3/tokenizers/Cargo.toml",
+          "size": 2763,
+          "sha256": "89a917cebfbbad09833ab156b4e4f265935e565524483736be7cf62fbd85803b"
+        },
+        {
+          "member": "tokenizers-0.23.3/tokenizers/LICENSE",
+          "path": "third_party/python-notices/tokenizers-0.23.3/sdist/tokenizers-0.23.3/tokenizers/LICENSE",
+          "size": 11357,
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "name": "tokenizers",
+      "version": "0.23.3",
+      "metadata_url": "https://pypi.org/pypi/tokenizers/0.23.3/json",
+      "metadata_sha256": "c08480d45857e1c4d1174f000a98e74f542a875d07130d19b9c500090214487e",
+      "artifact_url": "https://files.pythonhosted.org/packages/15/fc/ae987741829b1cd547668c4c94be732ae3eefd1d74344e64c3d2ca714acd/tokenizers-0.23.3-cp310-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+      "filename": "tokenizers-0.23.3-cp310-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+      "size": 3519944,
+      "sha256": "ec82e80e65a862275b97c3d90b7a523df8d9519ee48aeb4e9625b2cc909274e0",
+      "files": []
+    }
+  ]
+}

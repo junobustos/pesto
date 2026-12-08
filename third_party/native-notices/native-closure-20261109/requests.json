@@ -1,0 +1,92 @@
+[
+  {
+    "label": "numpy-pyproject",
+    "url": "https://raw.githubusercontent.com/numpy/numpy/v2.4.4/pyproject.toml",
+    "free_before": 6012407808,
+    "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1032)>",
+    "status": null
+  },
+  {
+    "label": "numpy-wheel-workflow",
+    "url": "https://raw.githubusercontent.com/numpy/numpy/v2.4.4/.github/workflows/wheels.yml",
+    "free_before": 6012399616,
+    "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1032)>",
+    "status": null
+  },
+  {
+    "label": "scipy-pyproject",
+    "url": "https://raw.githubusercontent.com/scipy/scipy/v1.17.1/pyproject.toml",
+    "free_before": 6012399616,
+    "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1032)>",
+    "status": null
+  },
+  {
+    "label": "torch-build-wheel",
+    "url": "https://raw.githubusercontent.com/pytorch/pytorch/v2.10.0/.ci/manywheel/build_cpu.sh",
+    "free_before": 6012399616,
+    "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1032)>",
+    "status": null
+  },
+  {
+    "label": "torch-tree",
+    "url": "https://api.github.com/repos/pytorch/pytorch/git/trees/v2.10.0?recursive=1",
+    "free_before": 6012399616,
+    "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1032)>",
+    "status": null
+  },
+  {
+    "label": "numpy-pyproject",
+    "url": "https://raw.githubusercontent.com/numpy/numpy/v2.4.4/pyproject.toml",
+    "free_before": 6011924480,
+    "status": 200,
+    "bytes": 9743,
+    "sha256": "8cc7e035ee4f512eb5833db405f16097d59bb01adc0c8c6fd239ce3baf05d655"
+  },
+  {
+    "label": "scipy-pyproject",
+    "url": "https://raw.githubusercontent.com/scipy/scipy/v1.17.1/pyproject.toml",
+    "free_before": 6011912192,
+    "status": 200,
+    "bytes": 6911,
+    "sha256": "55b0331bc590b6b3b5780ce16d53580ad1e2f0f12f7d390fe130d9fce66af3d9"
+  },
+  {
+    "label": "torch-build-wheel",
+    "url": "https://raw.githubusercontent.com/pytorch/pytorch/v2.10.0/.ci/manywheel/build_cpu.sh",
+    "free_before": 6011904000,
+    "status": 200,
+    "bytes": 3406,
+    "sha256": "e06bc2417054b013b44cbc417952155e394a43f9eec11fb673b90c256cdbd5e7"
+  },
+  {
+    "label": "numpy-wheel-workflow",
+    "url": "https://raw.githubusercontent.com/numpy/numpy/v2.4.4/.github/workflows/wheels.yml",
+    "free_before": 5990690816,
+    "status": 200,
+    "bytes": 4370,
+    "sha256": "01aa28fd5a3906035b267b8ef82559f72c166104675eb778ea0a3e0610d608a9"
+  },
+  {
+    "label": "scipy-before-build",
+    "url": "https://raw.githubusercontent.com/scipy/scipy/v1.17.1/tools/wheels/cibw_before_build.sh",
+    "free_before": 5990662144,
+    "error": "HTTP Error 404: Not Found",
+    "status": 404
+  },
+  {
+    "label": "torch-build-common",
+    "url": "https://raw.githubusercontent.com/pytorch/pytorch/v2.10.0/.ci/manywheel/build_common.sh",
+    "free_before": 5990420480,
+    "status": 200,
+    "bytes": 16622,
+    "sha256": "27d71a70e1a4788dc2bbf8f69b7a542249abe2980b11840e7626636c030217cd"
+  },
+  {
+    "label": "torch-docker-common",
+    "url": "https://raw.githubusercontent.com/pytorch/pytorch/v2.10.0/.ci/docker/common/install_openblas.sh",
+    "free_before": 5990191104,
+    "status": 200,
+    "bytes": 529,
+    "sha256": "8c1aa8da315a22de77344402f2567f08a9999dfad39dc942052b82aedbf007d6"
+  }
+]

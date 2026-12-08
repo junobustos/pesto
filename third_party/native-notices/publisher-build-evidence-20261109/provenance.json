@@ -1,0 +1,107 @@
+{
+  "scope": "primary publisher and installed SBOM evidence; unsigned HTTPS retrieval, not authenticated RPM provenance",
+  "records": [
+    {
+      "path": "installed/psycopg_binary-3.3.3.dist-info/sboms/auditwheel.cdx.json",
+      "size": 6327,
+      "sha256": "a288be6d61b425bb55d8ca82f0880ae2fe33ed4e873017c18a0dcf5b7b4c7a50",
+      "image_id": "sha256:070cbe0e40af796ba7df75694dacb2160c5ad9397d73b44b313c8251c60197d1",
+      "image_path": "/app/.venv/lib/python3.13/site-packages/psycopg_binary-3.3.3.dist-info/sboms/auditwheel.cdx.json"
+    },
+    {
+      "path": "installed/scikit_learn-1.8.0.dist-info/sboms/auditwheel.cdx.json",
+      "size": 1488,
+      "sha256": "14175ccf6f8cab05bc3b066b9fbc66629f473a87a165b13943225e77ca5eaf6c",
+      "image_id": "sha256:070cbe0e40af796ba7df75694dacb2160c5ad9397d73b44b313c8251c60197d1",
+      "image_path": "/app/.venv/lib/python3.13/site-packages/scikit_learn-1.8.0.dist-info/sboms/auditwheel.cdx.json"
+    },
+    {
+      "path": "pypi-psycopg-binary.json",
+      "size": 51783,
+      "sha256": "7fb820311554faadc0373d56b432195cbaa749965ad5b6cd1a7739a5c2e4f918",
+      "url": "https://pypi.org/pypi/psycopg-binary/3.3.3/json",
+      "final_url": "https://pypi.org/pypi/psycopg-binary/3.3.3/json",
+      "expected_sha256": null
+    },
+    {
+      "path": "psycopg_binary-3.3.3-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "size": 6737315,
+      "sha256": "ae07a3114313dd91fce686cab2f4c44af094398519af0e0f854bc707e1aeedf1",
+      "url": "https://files.pythonhosted.org/packages/11/49/5309473b9803b207682095201d8708bbc7842ddf3f192488a69204e36455/psycopg_binary-3.3.3-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "final_url": "https://files.pythonhosted.org/packages/11/49/5309473b9803b207682095201d8708bbc7842ddf3f192488a69204e36455/psycopg_binary-3.3.3-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+      "expected_sha256": "ae07a3114313dd91fce686cab2f4c44af094398519af0e0f854bc707e1aeedf1"
+    },
+    {
+      "path": "psycopg-publisher/.github/workflows/packages-bin.yml",
+      "size": 8914,
+      "sha256": "601f0ac0a35f681f276d7bebc4c4d8bbe91d3bfbb7d4d2274450546bb70f6b25",
+      "url": "https://raw.githubusercontent.com/psycopg/psycopg/1a8f65a371da3c691111cd4a81141f2cb698eafa/.github/workflows/packages-bin.yml",
+      "final_url": "https://raw.githubusercontent.com/psycopg/psycopg/1a8f65a371da3c691111cd4a81141f2cb698eafa/.github/workflows/packages-bin.yml",
+      "expected_sha256": null
+    },
+    {
+      "path": "psycopg-publisher/.github/workflows/build-and-cache-libpq.yml",
+      "size": 5245,
+      "sha256": "0e98b5e80baa852c36d348b75cc3c6f5a87939bcd7b366c2067699a5cf544a5b",
+      "url": "https://raw.githubusercontent.com/psycopg/psycopg/1a8f65a371da3c691111cd4a81141f2cb698eafa/.github/workflows/build-and-cache-libpq.yml",
+      "final_url": "https://raw.githubusercontent.com/psycopg/psycopg/1a8f65a371da3c691111cd4a81141f2cb698eafa/.github/workflows/build-and-cache-libpq.yml",
+      "expected_sha256": null
+    },
+    {
+      "path": "psycopg-publisher/run-22139268435-metadata.json",
+      "size": 11957,
+      "sha256": "327c4cad723d686b4f6e2689c198c7e013468ac6576cb589b3fac010d20059f1",
+      "url": "https://api.github.com/repos/psycopg/psycopg/actions/runs/22139268435",
+      "final_url": "https://api.github.com/repos/psycopg/psycopg/actions/runs/22139268435",
+      "expected_sha256": null
+    },
+    {
+      "path": "psycopg-publisher/run-22139268435-artifacts.json",
+      "size": 32,
+      "sha256": "244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c",
+      "url": "https://api.github.com/repos/psycopg/psycopg/actions/runs/22139268435/artifacts",
+      "final_url": "https://api.github.com/repos/psycopg/psycopg/actions/runs/22139268435/artifacts",
+      "expected_sha256": null
+    },
+    {
+      "path": "libxcrypt-4.1.1-6.el8.src.rpm",
+      "size": 228407,
+      "sha256": "3c492b21903329f611e7945134ed851beb2f8a38a2909109fb94c5fa20ae08bb",
+      "url": "https://repo.almalinux.org/vault/8.10/BaseOS/Source/Packages/libxcrypt-4.1.1-6.el8.src.rpm",
+      "final_url": "https://vault.almalinux.org/8.10/BaseOS/Source/Packages/libxcrypt-4.1.1-6.el8.src.rpm",
+      "expected_sha256": null
+    },
+    {
+      "path": "almalinux-libxcrypt/SPECS/libxcrypt.spec",
+      "size": 9333,
+      "sha256": "eeff76d9a3e4f98caaf3d98f4b3bb1f6a19af6dfe16d20a02733b5f35021141d",
+      "url": "https://git.almalinux.org/rpms/libxcrypt/raw/tag/imports/c8/libxcrypt-4.1.1-6.el8/SPECS/libxcrypt.spec",
+      "final_url": "https://git.almalinux.org/rpms/libxcrypt/raw/tag/imports/c8/libxcrypt-4.1.1-6.el8/SPECS/libxcrypt.spec",
+      "expected_sha256": null
+    },
+    {
+      "path": "almalinux-libxcrypt/.libxcrypt.metadata",
+      "size": 72,
+      "sha256": "54f4b8e5041f93e25b863bdc1c649dcc8557f83a4495983ef4ae0f16a8fdd202",
+      "url": "https://git.almalinux.org/rpms/libxcrypt/raw/tag/imports/c8/libxcrypt-4.1.1-6.el8/.libxcrypt.metadata",
+      "final_url": "https://git.almalinux.org/rpms/libxcrypt/raw/tag/imports/c8/libxcrypt-4.1.1-6.el8/.libxcrypt.metadata",
+      "expected_sha256": null
+    }
+  ],
+  "failures": [
+    {
+      "url": "https://api.github.com/repos/psycopg/psycopg/actions/runs/22139268435/logs",
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "url": "https://git.almalinux.org/rpms/gcc/raw/tag/imports/c8/gcc-8.5.0-28.el8_10.alma.1/SPECS/gcc.spec",
+      "error": "HTTP Error 404: Not Found"
+    },
+    {
+      "url": "https://git.almalinux.org/rpms/gcc/raw/tag/imports/c8/gcc-8.5.0-28.el8_10.alma.1/.gcc.metadata",
+      "error": "HTTP Error 404: Not Found"
+    }
+  ],
+  "bytes_saved": 7060873,
+  "free_bytes_after": 7359614976
+}

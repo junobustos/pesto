@@ -1,0 +1,10 @@
+{
+  "ref": "refs/tags/0.7.3",
+  "node_id": "MDM6UmVmMTAwNDAxNjEyOnJlZnMvdGFncy8wLjcuMw==",
+  "url": "https://api.github.com/repos/Delgan/loguru/git/refs/tags/0.7.3",
+  "object": {
+    "sha": "eb27ef8546577adbb88ad36b62b4eca9e9dae217",
+    "type": "tag",
+    "url": "https://api.github.com/repos/Delgan/loguru/git/tags/eb27ef8546577adbb88ad36b62b4eca9e9dae217"
+  }
+}

@@ -1,0 +1,10 @@
+title = "Pesto secret scanning"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "pesto-api-key"
+description = "Pesto and legacy Litica API keys"
+regex = '''\b(?:lk|pesto)_[A-Za-z0-9_-]{32,}\b'''
+keywords = ["lk_", "pesto_"]
