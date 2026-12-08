@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/junobustos/pesto/security/advisories/new
+    about: Report vulnerabilities privately through GitHub private vulnerability reporting. Do not open a public issue. See SECURITY.md.
+  - name: Code of conduct report
+    url: https://github.com/junobustos/pesto/blob/main/CODE_OF_CONDUCT.md
+    about: How to report conduct issues privately to the maintainers.

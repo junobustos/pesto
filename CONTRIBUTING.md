@@ -85,3 +85,6 @@ disposable PostgreSQL/pgvector instance.
 Contributions are made under the same terms as the repository: the MIT License.
 Confirm that you have the right to contribute the code and preserve notices
 from third-party sources.
+
+Everyone participating in this project is expected to follow the
+[Code of Conduct](CODE_OF_CONDUCT.md).
