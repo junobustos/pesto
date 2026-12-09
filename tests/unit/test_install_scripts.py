@@ -137,6 +137,12 @@ def test_windows_host_installer_detects_docker_and_offers_wsl():
     assert "https://docs.docker.com/desktop/setup/install/windows-install/" in HOST_PS
     assert "install-host.sh" in HOST_PS
     assert "WSL" in HOST_PS
+    assert "Linux installer" not in HOST_PS
+    assert "with install-host.sh" not in HOST_PS
+    assert "run install-host.sh" not in HOST_PS
+    assert "would install the Linux host" not in HOST
+    assert "no Linux build" not in HOST
+    assert "download install-host.sh instead" not in HOST_CMD
     assert "pesto-host" in HOST_PS
     assert "PESTO_COMPOSE_PROJECT" in HOST_PS
     assert "PESTO_HOST_FROM_APP" in HOST_PS
@@ -342,5 +348,17 @@ def test_linux_installers_stop_with_a_message_before_any_download(tmp_path):
         assert result.returncode == 1, script
         assert "stops here" in result.stderr, script
         assert "Linux and Windows" in result.stderr, script
+        assert "no Linux build" not in result.stderr, script
         assert "404" not in result.stderr
+    assert not (tmp_path / "curl-called").exists()
+    dry = subprocess.run(
+        ["/bin/sh", str(ROOT / "scripts" / "install-host.sh")],
+        check=False,
+        capture_output=True,
+        text=True,
+        env={**env, "PESTO_HOST_DRY_RUN": "1"},
+    )
+    assert dry.returncode == 0, dry.stderr
+    assert "would install the Linux host" not in dry.stdout
+    assert "stops on Linux" in dry.stdout
     assert not (tmp_path / "curl-called").exists()

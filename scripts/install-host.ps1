@@ -1,6 +1,7 @@
 # Install a Pesto host with Docker Compose on Windows.
 # Docker Desktop must already be installed. This script does not install Docker.
-# WSL can run scripts/install-host.sh instead; that is the Linux installer.
+# WSL is Linux. scripts/install-host.sh stops there before it downloads anything.
+# In WSL, start the host from a source checkout with Docker Compose.
 # Safe to rerun: an existing working key is kept.
 #Requires -Version 5.1
 [CmdletBinding()]
@@ -177,7 +178,7 @@ if ($DryRun -or $env:PESTO_HOST_DRY_RUN -eq '1') {
     Write-Output "dry-run: docker is $dockerState"
     Write-Output "dry-run: would install the host with Docker Compose and would not install Docker"
     Write-Output "Docker Desktop for Windows: https://docs.docker.com/desktop/setup/install/windows-install/"
-    Write-Output "Docker Desktop uses WSL2. You can also install the host inside WSL with install-host.sh."
+    Write-Output "Docker Desktop uses WSL2. install-host.sh stops in WSL. Start the host there from a source checkout with docker compose up --build -d."
     exit 0
 }
 
@@ -189,7 +190,7 @@ switch ($dockerState) {
         Write-PestoFailure @"
 Docker is not installed. This installer does not install Docker.
 Install Docker Desktop: https://docs.docker.com/desktop/setup/install/windows-install/
-Docker Desktop uses the WSL2 engine. You can also open WSL and run install-host.sh.
+Docker Desktop uses the WSL2 engine. install-host.sh stops in WSL. Start the host there from a source checkout with docker compose up --build -d.
 "@
     }
     'stopped' {

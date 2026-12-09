@@ -119,7 +119,8 @@ if [ "${PESTO_HOST_DRY_RUN:-}" = "1" ]; then
       esac
     fi
   else
-    echo "dry-run: would install the Linux host with Docker Compose"
+    echo "dry-run: this installer stops on Linux before downloading anything"
+    echo "dry-run: the host runs on Linux from a source checkout with docker compose up --build -d"
   fi
   exit 0
 fi
