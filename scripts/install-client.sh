@@ -1,6 +1,6 @@
 #!/bin/sh
 # Install the lite Pesto client: the desktop app and the pesto CLI.
-# v0.1.0 is a macOS preview. Client only. Safe to rerun. The command goes in
+# v0.1.0 preview. macOS client only. Safe to rerun. The command goes in
 # /usr/local/bin when that directory is already writable, otherwise in
 # ~/.local/bin, and sudo is never used on macOS. Other systems stop with a
 # message before anything is downloaded.
@@ -262,7 +262,8 @@ check() {
 
 os="$(uname -s)"
 if [ "$os" != "Darwin" ]; then
-  echo "Pesto v0.1.0 is a macOS preview. The release has no build for this system, so this installer stops here instead of downloading files that do not exist." >&2
+  echo "This client installer installs the macOS desktop app and the macOS pesto command. The v0.1.0 release has no desktop app or pesto command for this system, so this installer stops here." >&2
+  echo "The Pesto host runs on Linux and Windows. See the README section \"Linux and Windows\"." >&2
   exit 1
 fi
 

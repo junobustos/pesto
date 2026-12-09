@@ -12,7 +12,7 @@
   <a href="https://github.com/junobustos/pesto/releases"><img src="https://img.shields.io/github/v/release/junobustos/pesto?label=release" alt="Release"></a>
   <a href="https://github.com/junobustos/pesto/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/junobustos/pesto/test.yml?branch=main&label=CI" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
-  <a href="#installation"><img src="https://img.shields.io/badge/platform-macOS%20preview-555" alt="macOS preview"></a>
+  <a href="#installation"><img src="https://img.shields.io/badge/host-macOS%20%7C%20Linux%20%7C%20Windows%20(Docker)-555" alt="Host: macOS, Linux, Windows (Docker)"></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.13%2B-3776AB" alt="Python 3.13+"></a>
 </p>
 
@@ -75,7 +75,15 @@ Dream does not run on a timer inside Compose. Start it with `POST /dream`, the M
 
 ## Installation
 
-Pesto v0.1.0 is a preview for macOS 11 and later. The desktop app and the installers are macOS only. The host runs in Docker, so you need Docker Desktop installed and running (Colima and OrbStack also work once `docker` is on your PATH). The installer does not install Docker. Apple Silicon and Intel builds are published. The Intel build is untested. There is no Linux or Windows build.
+Pesto v0.1.0 is a preview. The host runs in Docker on macOS, Linux, and Windows, so you need Docker installed and running. On a Mac, Docker Desktop, Colima, and OrbStack work once `docker` is on your PATH. The installer does not install Docker. The desktop app is macOS only (macOS 11 and later). Apple Silicon and Intel builds are published. The Intel build is untested.
+
+| | macOS | Linux | Windows |
+|---|---|---|---|
+| Host (Docker) | `install-host.sh` | Source checkout, `docker compose up --build` | Source checkout, or `scripts/install-host.ps1` |
+| Desktop app | `.dmg` from the release | Not available | Not available |
+| `pesto` CLI | `pesto-cli-macos-universal` from the release | Build from source | Use WSL, the HTTP API, or a client on another computer (see below) |
+
+The v0.1.0 release has no prebuilt Linux or Windows files. `install-host.sh` and `install-client.sh` stop on Linux before downloading anything. On Linux and Windows, use the host from a source checkout, as described under [Linux and Windows](#linux-and-windows).
 
 Release files are at [github.com/junobustos/pesto/releases](https://github.com/junobustos/pesto/releases). A step-by-step guide is in `QUICKSTART.md` on the release page.
 
@@ -83,9 +91,9 @@ Release files are at [github.com/junobustos/pesto/releases](https://github.com/j
 
 Download `Pesto_0.1.0_aarch64.dmg` (Apple Silicon) or `Pesto_0.1.0_x64.dmg` (Intel) from the release and drag Pesto to Applications. The app is not signed or notarized. The first time, right-click `Pesto.app`, choose Open, then Open again. In the app, choose "Install host" on the first screen. That builds the server from the source bundled in the app and starts it as Compose project `pesto-host`.
 
-### Host from the command line
+### Host from the command line (macOS)
 
-With Docker running:
+On macOS, with Docker running:
 
 ```sh
 curl -fsSL https://github.com/junobustos/pesto/releases/download/v0.1.0/install-host.sh | sh
@@ -112,6 +120,29 @@ FILE=$HOME/.local/share/pesto/host/src/docker-compose.yml
 docker compose -p pesto-host -f "$FILE" ps
 ```
 
+### Linux and Windows
+
+The host is the same Docker Compose stack on every system. From a source checkout, with Docker running:
+
+```sh
+git clone https://github.com/junobustos/pesto.git
+cd pesto
+docker compose up --build -d
+docker compose exec server python scripts/create_api_key.py local host
+```
+
+A source checkout listens on `127.0.0.1:8080`. The key is printed once.
+
+On Windows, `scripts/install-host.ps1` in the repository installs the host the same way the macOS installer does: it downloads `pesto-source.tar.gz` from the release, checks its SHA-256 sum, starts Compose project `pesto-host` on `127.0.0.1:18080`, and installs the `pesto-host` helper. It is not a release asset, and it does not pin the v0.1.0 tag the way the shell installers do. GitHub's "latest" skips pre-releases, so set the tag first:
+
+```powershell
+$env:PESTO_RELEASE_TAG = "v0.1.0"
+Invoke-WebRequest https://raw.githubusercontent.com/junobustos/pesto/main/scripts/install-host.ps1 -OutFile install-host.ps1
+powershell -ExecutionPolicy Bypass -File .\install-host.ps1
+```
+
+The `pesto` CLI builds from source on Linux with a current stable Rust toolchain: `cargo build --release --locked --manifest-path cli/Cargo.toml`. It stores the key in a Secret Service keyring, such as GNOME Keyring. On Windows the CLI compiles, but it has no Windows credential store, so the saved key does not carry over to the next command. Use it in WSL, use the HTTP API, or use a client on another computer.
+
 ### Command-line client
 
 To install only the `pesto` command and the desktop app on another Mac, without a host:
@@ -126,7 +157,8 @@ It copies `Pesto.app` to `~/Applications` and `pesto` to `/usr/local/bin` when t
 
 - Memory organization and linking are early. Topics, links, and dream results can be wrong or sparse.
 - The desktop app has rough edges.
-- The desktop app is macOS only. The Intel build is untested.
+- The desktop app is macOS only. The Intel build is untested. The host runs on Linux and Windows with Docker.
+- The v0.1.0 release has no prebuilt Linux or Windows files. `install-host.sh` stops on Linux, and `scripts/install-host.ps1` needs `PESTO_RELEASE_TAG=v0.1.0`.
 - The app and installers are unsigned. The first launch needs right-click, Open.
 
 ## Quick start
