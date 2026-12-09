@@ -340,6 +340,7 @@ def test_linux_installers_stop_with_a_message_before_any_download(tmp_path):
             env=env,
         )
         assert result.returncode == 1, script
-        assert "macOS preview" in result.stderr, script
+        assert "stops here" in result.stderr, script
+        assert "Linux and Windows" in result.stderr, script
         assert "404" not in result.stderr
     assert not (tmp_path / "curl-called").exists()

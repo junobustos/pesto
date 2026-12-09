@@ -2,8 +2,10 @@
 # Host installer. Starts the Pesto server with plain Docker and prints
 # the URL and admin key for clients. Safe to rerun: an existing working key
 # is kept. sudo is used only after a prompt on /dev/tty.
-# v0.1.0 is a macOS preview: macOS does not install Docker, and other systems
-# stop with a message before anything is downloaded.
+# v0.1.0 is a preview. This installer runs the host on macOS. On Linux it
+# stops with a message before anything is downloaded, because the release
+# has no Linux pesto CLI. The host itself runs on Linux with Docker Compose
+# from a source checkout.
 set -eu
 
 # v0.1.0 is a pre-release, and GitHub's "latest" skips pre-releases, so the
@@ -14,7 +16,7 @@ export PESTO_RELEASE_TAG
 case "$(uname -s)" in
   Linux|Darwin) ;;
   *)
-    echo "Pesto v0.1.0 is a macOS preview. This installer does not support $(uname -s)." >&2
+    echo "This host installer does not support $(uname -s). On Windows, use scripts/install-host.ps1." >&2
     exit 1
     ;;
 esac
@@ -123,8 +125,9 @@ if [ "${PESTO_HOST_DRY_RUN:-}" = "1" ]; then
 fi
 
 if [ "$(uname -s)" != "Darwin" ]; then
-  echo "Pesto v0.1.0 is a macOS preview. The release has no Linux build, so this installer stops here instead of downloading files that do not exist." >&2
-  echo "You can still run the server from a source checkout with Docker Compose: docker compose up --build" >&2
+  echo "This host installer runs on macOS. The v0.1.0 release has no Linux pesto CLI, so this installer stops here instead of downloading files that do not exist." >&2
+  echo "The host runs on Linux and Windows with Docker. Start it from a source checkout:" >&2
+  echo "  git clone https://github.com/junobustos/pesto.git && cd pesto && docker compose up --build -d" >&2
   exit 1
 fi
 
