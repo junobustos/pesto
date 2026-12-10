@@ -485,3 +485,44 @@ async def test_privacy_deletes_remove_memory_text(store, tenant):
     assert wiped["text"] is None
     assert all(event["text"] is None for event in wiped["events"])
     assert cleared_text not in str(wiped)
+
+
+async def test_underived_delete_scrubs_orphan_gist_text(store, tenant):
+    orphan_text = "An unfinished gist about the north lab cedar door."
+    covered_text = "A covering gist about the north lab cedar door."
+    source = await store.add_memory(
+        tenant, "clerk", _memory("A source note about the north lab."), _embeddings()
+    )
+    orphan = await store.add_memory(
+        tenant, "clerk", _memory(orphan_text), _embeddings()
+    )
+    covered = await store.add_memory(
+        tenant, "clerk", _memory(covered_text), _embeddings()
+    )
+    for row in (orphan, covered):
+        await store.log_add_event(
+            tenant,
+            agent_id="clerk",
+            namespace_id=None,
+            action_id=row["action_id"],
+            session_id="dream-lab",
+            source="dream",
+            rf=None,
+            salience=0.4,
+            links_created=0,
+            linked_action_ids=[],
+            duration_ms=1,
+        )
+    await store.add_derivations(
+        tenant, covered["action_id"], [source["action_id"]], run_id="lab-run"
+    )
+    assert await store.delete_memory_if_underived(tenant, covered["action_id"]) is False
+    covered_receipt = await store.get_memory_receipt(tenant, covered["action_id"])
+    assert covered_receipt["text"] == covered_text
+
+    assert await store.delete_memory_if_underived(tenant, orphan["action_id"]) is True
+    await _assert_text_gone(store, tenant, orphan_text)
+    orphan_receipt = await store.get_memory_receipt(tenant, orphan["action_id"])
+    assert orphan_receipt["text"] is None
+    assert all(event["text"] is None for event in orphan_receipt["events"])
+    assert orphan_text not in str(orphan_receipt)

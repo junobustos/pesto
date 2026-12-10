@@ -44,6 +44,10 @@ if TYPE_CHECKING:
     from .store import ValueEmbeddingsByDomain
 
 
+class _UnderivedFenceLostError(Exception):
+    """The underived delete's second check found provenance. Roll back the scrub."""
+
+
 class PostgresMemoryOps:
     """Mixin: memory rows + activation. Expects ``self._engine``."""
 
@@ -403,25 +407,40 @@ class PostgresMemoryOps:
             return False
 
     async def delete_memory_if_underived(self, tenant_id: str, action_id: int) -> bool:
-        # Fence and delete in ONE statement — see the protocol docstring: a
-        # demotion committing between snapshot and delete must win the race.
-        # Protected rows are excluded so the janitor cannot delete a pin or
-        # the current gist of a pinned topic.
+        # The underived check and the delete stay in one transaction. The row
+        # is locked first, so a demotion that commits provenance cannot land
+        # between the scrub and the delete. Protected rows are excluded so
+        # the janitor cannot delete a pin or the current gist of a pinned
+        # topic. Text copied onto the receipt trail is scrubbed before the
+        # row goes; if the delete then loses the fence, the scrub rolls back.
+        from ._postgres_receipts import scrub_memory_text
+
+        underived = (
+            ~select(memory_derivations.c.derived_id)
+            .where(memory_derivations.c.derived_id == action_id)
+            .exists()
+        )
+        owned = (
+            actions.c.id == action_id,
+            actions.c.tenant_id == tenant_id,
+            ~action_is_protected(actions, tenant_id),
+            underived,
+        )
         try:
             async with self._engine.begin() as conn:
-                result = await conn.execute(
-                    delete(actions)
-                    .where(actions.c.id == action_id)
-                    .where(actions.c.tenant_id == tenant_id)
-                    .where(~action_is_protected(actions, tenant_id))
-                    .where(
-                        ~select(memory_derivations.c.derived_id)
-                        .where(memory_derivations.c.derived_id == action_id)
-                        .exists()
+                locked = (
+                    await conn.execute(
+                        select(actions.c.id).where(*owned).with_for_update()
                     )
-                )
-            return result.rowcount > 0
-        except IntegrityError:
+                ).first()
+                if locked is None:
+                    return False
+                await scrub_memory_text(conn, tenant_id, [action_id])
+                result = await conn.execute(delete(actions).where(*owned))
+                if not result.rowcount:
+                    raise _UnderivedFenceLostError()
+            return True
+        except (_UnderivedFenceLostError, IntegrityError):
             return False
 
     async def delete_all_memories(

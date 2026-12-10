@@ -15,6 +15,12 @@ function element() {
     classSet: new Set(),
     addEventListener(name, fn) { this.events[name] = fn; },
     appendChild(child) { this.children.push(child); this.firstChild = this.firstChild || child; return child; },
+    insertBefore(child, before) {
+      const index = before ? this.children.indexOf(before) : this.children.length;
+      this.children.splice(index < 0 ? this.children.length : index, 0, child);
+      this.firstChild = this.children[0] || null;
+      return child;
+    },
     append(...nodes) { for (const child of nodes) this.appendChild(child); },
     replaceChildren(...nodes) { this.children = []; this.firstChild = null; this.append(...nodes); },
     setAttribute(name, value) { this.attrs[name] = value; },
@@ -676,9 +682,24 @@ test('deleting a memory removes it from the list and the map inspector', async (
   assert.match(textOf(fixture.el('map-inspector')), /Deleted from the memory panel/);
   await fixture.el('view-list').click();
   const listed = textOf(fixture.el('memory-results'));
-  assert.equal(listed.includes('Older note'), false);
-  assert.match(listed, /no memories yet|0 memories/);
+  assert.match(listed, /Undo delete/);
+  assert.match(listed, /Older note/);
   assert.equal(fixture.messages.at(-1), 'Memory deleted. You can undo it here.');
+});
+
+test('deleting from the list offers undo delete on that list', async () => {
+  const fixture = spaceFixture();
+  require('../ui/space.js');
+  const space = globalThis.PestoSpace.attach(fixture.ctx);
+  await space.open(fixture.state.spaceId, true);
+  assert.equal(fixture.el('memory-results').hidden, false);
+  await buttonsUnder(fixture.el('memory-results'), 'Delete')[0].click();
+  const listed = textOf(fixture.el('memory-results'));
+  assert.match(listed, /Undo delete/);
+  assert.match(listed, /Older note/);
+  assert.equal(fixture.messages.at(-1), 'Memory deleted. You can undo it here.');
+  await buttonsUnder(fixture.el('memory-results'), 'Undo delete')[0].click();
+  assert.equal(fixture.calls.some(call => call.method === 'POST' && call.path === '/memories/7/undelete'), true);
 });
 
 test('undo delete renders when the trace of a deleted memory is missing', async () => {
