@@ -135,6 +135,7 @@ async def add_memory_impl(
         session_id=session_id,
         source="add_memory",
         provenance=prov,
+        api_key_id=api_key_id,
         **add_kwargs,
     )
     asyncio.create_task(_safe_log_usage(store, tenant_id, "add_memory", api_key_id))
@@ -305,6 +306,7 @@ async def add_documents_impl(
             session_id=session_id,
             source="add_documents",
             provenance=prov,
+            api_key_id=api_key_id,
         )
     asyncio.create_task(_safe_log_usage(store, tenant_id, "add_documents", api_key_id))
     emit_trace(
@@ -369,6 +371,7 @@ async def add_memories_batch_impl(
         session_id=session_id,
         source="add_memories_batch",
         provenance=prov,
+        api_key_id=api_key_id,
         **add_kwargs,
     )
     asyncio.create_task(
@@ -717,3 +720,199 @@ async def add_relation_impl(
     return await store.add_relation(
         tenant_id, from_action_id, to_action_id, relation_type, agent_id
     )
+
+
+def _memory_missing(memory_id: int) -> TopicError:
+    return TopicError(f"Memory {memory_id} not found", status_code=404)
+
+
+async def _authorize_memory(
+    store: "MemoryStore",
+    tenant_id: str,
+    agent_id: str,
+    *,
+    memory_id: int,
+    namespace_id: str | None,
+    owner_agent_id: str | None,
+    mode: str,
+) -> None:
+    """Read or write check for one memory.
+
+    A private memory is visible only to its author. A Space memory follows
+    that Space's read or write policy. A tenant-admin caller does not use
+    this helper.
+    """
+    if namespace_id is None:
+        if owner_agent_id != agent_id:
+            raise _memory_missing(memory_id)
+        return
+    code = await check_namespace_access(
+        store, tenant_id, namespace_id, agent_id, mode
+    )
+    if code == "forbidden":
+        raise TopicError(
+            f"Agent '{agent_id}' does not have {mode} access to this namespace",
+            status_code=403,
+        )
+    if code is not None:
+        raise _memory_missing(memory_id)
+
+
+def _reason_or_422(reason: str) -> str:
+    text = reason.strip()
+    if not text:
+        raise TopicError("reason is required", status_code=422)
+    if len(text) > 500:
+        raise TopicError("reason must be at most 500 characters", status_code=422)
+    return text
+
+
+async def memory_receipt_impl(
+    store: "MemoryStore",
+    tenant_id: str,
+    agent_id: str,
+    memory_id: int,
+    *,
+    admin: bool,
+) -> dict:
+    receipt = await store.get_memory_receipt(tenant_id, memory_id)
+    if receipt is None:
+        raise _memory_missing(memory_id)
+    if not admin:
+        await _authorize_memory(
+            store,
+            tenant_id,
+            agent_id,
+            memory_id=memory_id,
+            namespace_id=receipt["namespace_id"],
+            owner_agent_id=receipt["agent_id"],
+            mode="read",
+        )
+    return receipt
+
+
+async def _load_writable(
+    store: "MemoryStore",
+    tenant_id: str,
+    agent_id: str,
+    memory_ids: list[int],
+    *,
+    admin: bool,
+) -> None:
+    rows = await store.describe_actions(tenant_id, memory_ids)
+    found = {row["id"]: row for row in rows}
+    for memory_id in memory_ids:
+        row = found.get(memory_id)
+        if row is None:
+            raise _memory_missing(memory_id)
+        if admin:
+            continue
+        await _authorize_memory(
+            store,
+            tenant_id,
+            agent_id,
+            memory_id=memory_id,
+            namespace_id=row["namespace_id"],
+            owner_agent_id=row["agent_id"],
+            mode="write",
+        )
+
+
+async def restore_memory_impl(
+    store: "MemoryStore",
+    tenant_id: str,
+    agent_id: str,
+    memory_id: int,
+    reason: str,
+    *,
+    admin: bool,
+    actor_key_id: int | None,
+) -> dict:
+    reason = _reason_or_422(reason)
+    await _load_writable(store, tenant_id, agent_id, [memory_id], admin=admin)
+    restored = await store.restore_memory(
+        tenant_id,
+        memory_id,
+        reason=reason,
+        actor_agent="admin" if admin else agent_id,
+        actor_key_id=actor_key_id,
+    )
+    if not restored:
+        raise TopicError("memory is not archived", status_code=409)
+    return {"restored": memory_id}
+
+
+async def undelete_memory_impl(
+    store: "MemoryStore",
+    tenant_id: str,
+    agent_id: str,
+    memory_id: int,
+    reason: str,
+    *,
+    admin: bool,
+    actor_key_id: int | None,
+) -> dict:
+    reason = _reason_or_422(reason)
+    await _load_writable(store, tenant_id, agent_id, [memory_id], admin=admin)
+    restored = await store.undelete_memory(
+        tenant_id,
+        memory_id,
+        reason=reason,
+        actor_agent="admin" if admin else agent_id,
+        actor_key_id=actor_key_id,
+    )
+    if not restored:
+        raise TopicError("memory is not deleted", status_code=409)
+    return {"undeleted": memory_id}
+
+
+async def undo_supersede_impl(
+    store: "MemoryStore",
+    tenant_id: str,
+    agent_id: str,
+    newer_id: int,
+    older_id: int,
+    reason: str,
+    *,
+    admin: bool,
+    actor_key_id: int | None,
+) -> dict:
+    reason = _reason_or_422(reason)
+    await _load_writable(
+        store, tenant_id, agent_id, [newer_id, older_id], admin=admin
+    )
+    result = await store.undo_supersede(
+        tenant_id,
+        newer_id,
+        older_id,
+        reason=reason,
+        actor_agent="admin" if admin else agent_id,
+        actor_key_id=actor_key_id,
+    )
+    if result is None:
+        raise TopicError("supersede link not found", status_code=404)
+    return result
+
+
+async def purge_memory_impl(
+    store: "MemoryStore",
+    tenant_id: str,
+    agent_id: str,
+    memory_id: int,
+    reason: str,
+    *,
+    admin: bool,
+    actor_key_id: int | None,
+) -> dict:
+    reason = _reason_or_422(reason)
+    await _load_writable(store, tenant_id, agent_id, [memory_id], admin=admin)
+    purged = await store.purge_memory(
+        tenant_id,
+        memory_id,
+        reason=reason,
+        actor_agent="admin" if admin else agent_id,
+        actor_key_id=actor_key_id,
+    )
+    if not purged:
+        raise _memory_missing(memory_id)
+    return {"purged": memory_id}

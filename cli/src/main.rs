@@ -1,9 +1,10 @@
 //! Lite Pesto client. It talks to a host and stores the API key in the OS keychain.
 use pesto::{
     config_path, health_is_pesto, help_text, http_namespace_create, http_namespace_list,
-    http_search, load_config, memory_body, nonempty_agent, normalize_url, pack_wiki,
-    parse_namespace_args, parse_search_args, save_config, valid_key, ClientConfig,
-    NamespaceCommand, KEYCHAIN_ACCOUNT, KEYCHAIN_SERVICE,
+    http_purge, http_receipt, http_search, http_undo, load_config, memory_body, nonempty_agent,
+    normalize_url, pack_wiki, parse_namespace_args, parse_purge_args, parse_receipt_args,
+    parse_search_args, parse_undo_args, save_config, valid_key, ClientConfig, NamespaceCommand,
+    KEYCHAIN_ACCOUNT, KEYCHAIN_SERVICE,
 };
 use reqwest::blocking::{multipart, Client};
 use reqwest::StatusCode;
@@ -18,6 +19,9 @@ fn main() {
         "login" => login(args),
         "send" => send(args),
         "search" => search(args),
+        "receipt" => receipt(args),
+        "undo" => undo(args),
+        "purge" => purge(args),
         "namespace" => namespace(args),
         "import" => import(args),
         "status" => status(),
@@ -116,6 +120,30 @@ fn search(args: impl Iterator<Item = String>) -> Result<(), String> {
     let request = parse_search_args(args)?;
     let (config, key) = saved()?;
     println!("{}", http_search(&config.base_url, &key, &request)?);
+    Ok(())
+}
+
+fn receipt(args: impl Iterator<Item = String>) -> Result<(), String> {
+    let memory_id = parse_receipt_args(args)?;
+    let (config, key) = saved()?;
+    println!("{}", http_receipt(&config.base_url, &key, memory_id)?);
+    Ok(())
+}
+
+fn undo(args: impl Iterator<Item = String>) -> Result<(), String> {
+    let command = parse_undo_args(args)?;
+    let (config, key) = saved()?;
+    println!("{}", http_undo(&config.base_url, &key, &command)?);
+    Ok(())
+}
+
+fn purge(args: impl Iterator<Item = String>) -> Result<(), String> {
+    let (memory_id, reason) = parse_purge_args(args)?;
+    let (config, key) = saved()?;
+    println!(
+        "{}",
+        http_purge(&config.base_url, &key, memory_id, &reason)?
+    );
     Ok(())
 }
 

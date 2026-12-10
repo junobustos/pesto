@@ -27,7 +27,8 @@ BASELINE = ROOT / "migrations/versions/001_initial_schema.py"
 AGENT_BINDING = ROOT / "migrations/versions/002_api_key_agent.py"
 TOPICS = ROOT / "migrations/versions/003_topics.py"
 TOPIC_REBUILDS = ROOT / "migrations/versions/004_topic_rebuilds.py"
-REVISIONS = (BASELINE, AGENT_BINDING, TOPICS, TOPIC_REBUILDS)
+RECEIPTS = ROOT / "migrations/versions/005_memory_receipts.py"
+REVISIONS = (BASELINE, AGENT_BINDING, TOPICS, TOPIC_REBUILDS, RECEIPTS)
 DIALECT = postgresql.dialect()
 
 
@@ -93,6 +94,22 @@ class SchemaRecorder:
     def drop_column(self, table_name, column_name, **kwargs):
         table = self.metadata.tables[table_name]
         table._columns.remove(table.c[column_name])
+
+    def drop_index(self, name, table_name=None, **kwargs):
+        tables = (
+            [self.metadata.tables[table_name]]
+            if table_name is not None
+            else list(self.metadata.tables.values())
+        )
+        for table in tables:
+            match = next(
+                (index for index in list(table.indexes) if index.name == name),
+                None,
+            )
+            if match is not None:
+                table.indexes.remove(match)
+                return
+        raise AssertionError(f"no index {name}")
 
     def drop_table(self, name):
         for table in self.metadata.tables.values():
@@ -160,9 +177,9 @@ def _assert_no_runtime_imports(path):
 def test_revisions_chain_and_do_not_import_runtime_models():
     config = Config(str(ROOT / "alembic.ini"))
     scripts = ScriptDirectory.from_config(config)
-    assert scripts.get_heads() == ["pesto_004"]
+    assert scripts.get_heads() == ["pesto_005"]
     assert scripts.get_bases() == ["pesto_001"]
-    assert len(list(scripts.walk_revisions())) == 4
+    assert len(list(scripts.walk_revisions())) == 5
     for path in REVISIONS:
         _assert_no_runtime_imports(path)
 
@@ -181,17 +198,19 @@ def test_alembic_compiles_complete_postgresql_ddl_offline(direction, monkeypatch
         sql = output.getvalue()
         tables = set(re.findall(r"CREATE TABLE (\w+)", sql))
         assert tables == set(runtime_metadata.tables) | {"alembic_version"}
-        assert len(re.findall(r"CREATE (?:UNIQUE )?INDEX", sql)) == 34
+        assert len(re.findall(r"CREATE (?:UNIQUE )?INDEX", sql)) == 36
         assert sql.count("USING hnsw") == 6
         assert "INSERT INTO alembic_version" in sql
         assert "pesto_001" in sql
         assert "pesto_002" in sql
         assert "pesto_003" in sql
         assert "pesto_004" in sql
+        assert "pesto_005" in sql
+        assert "memory_events" in sql
         assert "agent_id" in sql
         assert "topics" in sql
     else:
-        command.downgrade(config, "pesto_003:base", sql=True)
+        command.downgrade(config, "pesto_005:base", sql=True)
         sql = output.getvalue()
         assert set(re.findall(r"DROP TABLE (\w+)", sql)) == (
             set(runtime_metadata.tables) | {"alembic_version"}

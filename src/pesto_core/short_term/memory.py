@@ -110,6 +110,7 @@ class ShortTermMemory:
         source: str | None = None,
         provenance: MemoryProvenance | None = None,
         topic_id: int | None = None,
+        api_key_id: int | None = None,
     ) -> None:
         """Fast-ack: commit the memory to the durable queue and return.
 
@@ -139,6 +140,7 @@ class ShortTermMemory:
             source=source,
             provenance=provenance.model_dump() if provenance is not None else None,
             topic_id=topic_id,
+            **({"api_key_id": api_key_id} if api_key_id is not None else {}),
         )
         self._ensure_worker()
 
@@ -150,6 +152,7 @@ class ShortTermMemory:
         session_id: str | None = None,
         source: str | None = None,
         provenance: MemoryProvenance | None = None,
+        api_key_id: int | None = None,
     ) -> None:
         """Enqueue a whole document for recursive decomposition (ADR-009).
 
@@ -175,6 +178,7 @@ class ShortTermMemory:
             session_id=session_id,
             source=source,
             provenance=provenance.model_dump() if provenance is not None else None,
+            **({"api_key_id": api_key_id} if api_key_id is not None else {}),
         )
         self._ensure_worker()
 
@@ -435,6 +439,11 @@ class ShortTermMemory:
                     source=row.get("source"),
                     provenance=row.get("provenance"),
                     topic_id=row.get("topic_id"),
+                    **(
+                        {"api_key_id": row["api_key_id"]}
+                        if row.get("api_key_id") is not None
+                        else {}
+                    ),
                 )
         await self._store.complete_inbox(
             row["id"], claim_generation=row["claim_generation"]
@@ -542,6 +551,9 @@ class ShortTermMemory:
         if log is None:
             return
         info = info or {}
+        extra = {}
+        if row.get("api_key_id") is not None:
+            extra["api_key_id"] = row["api_key_id"]
         try:
             await log(
                 self._tenant_id,
@@ -557,6 +569,7 @@ class ShortTermMemory:
                 duration_ms=duration_ms,
                 fragment=fragment,
                 provenance=row.get("provenance"),
+                **extra,
             )
         except Exception:
             logger.warning("add_events logging failed; continuing")

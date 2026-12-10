@@ -397,6 +397,11 @@ fn allowed_api_path(method: &str, path: &str) -> bool {
         ["", "keys", key] => method == "DELETE" && id(key),
         ["", "memories", memory] => method == "DELETE" && id(memory),
         ["", "memories", memory, "trace"] => method == "GET" && id(memory),
+        ["", "memories", memory, "receipt"] => method == "GET" && id(memory),
+        ["", "memories", memory, "restore"] => method == "POST" && id(memory),
+        ["", "memories", memory, "undelete"] => method == "POST" && id(memory),
+        ["", "memories", memory, "purge"] => method == "POST" && id(memory),
+        ["", "memories", "supersede", "undo"] => method == "POST",
         ["", "memories", memory, "pin"] => matches!(method, "POST" | "DELETE") && id(memory),
         ["", "namespaces", namespace] => method == "DELETE" && uuid(namespace),
         ["", "namespaces", namespace, "agents"] => {
@@ -598,6 +603,11 @@ mod tests {
             "/namespaces/11111111-1111-4111-8111-111111111111/agents/fixture"
         ));
         assert!(allowed_api_path("PUT", "/topics/lookup/gist"));
+        assert!(allowed_api_path("GET", "/memories/12/receipt"));
+        assert!(allowed_api_path("POST", "/memories/12/restore"));
+        assert!(allowed_api_path("POST", "/memories/12/undelete"));
+        assert!(allowed_api_path("POST", "/memories/supersede/undo"));
+        assert!(!allowed_api_path("GET", "/memories/supersede/undo"));
         assert!(!allowed_api_path("GET", "/admin"));
         assert!(!allowed_api_path("GET", "/keys/42"));
         assert!(!allowed_api_path("DELETE", "/memories"));

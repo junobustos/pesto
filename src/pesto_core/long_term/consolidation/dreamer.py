@@ -28,6 +28,7 @@ from loguru import logger
 
 from ...reference_frame import ReferenceFrame
 from ..activation_retrieval import rank_candidates
+from ..receipts import DREAM_PURGE_REASON, DREAM_SUPERSEDE_REASON
 from ..salience import combine_evidence, dormancy_jitter_factor, memory_strength
 from .config import DreamConfig
 from .prompts import (
@@ -243,8 +244,26 @@ class Dreamer:
         derived = await self.store.get_run_derived_ids(self.tenant_id, run_id)
         for gist_id in self._pending_gists:
             if gist_id not in derived:
-                await self.store.delete_memory(self.tenant_id, gist_id)
+                await self._drop_uncommitted_gist(gist_id)
         await self.store.clear_pending_gists(self.tenant_id, run_id)
+
+    async def _drop_uncommitted_gist(self, gist_id: int) -> None:
+        """Remove a gist that never became a covering memory.
+
+        The production store purges it and keeps a receipt. A test double
+        that only implements delete_memory still drops the row.
+        """
+        purge = getattr(self.store, "purge_memory", None)
+        actor = self.agent_id or "dream"
+        if purge is not None:
+            await purge(
+                self.tenant_id,
+                gist_id,
+                reason=DREAM_PURGE_REASON,
+                actor_agent=actor,
+            )
+            return
+        await self.store.delete_memory(self.tenant_id, gist_id)
 
     # --- Supersession: newer fact retires an older one -----------------------
 
@@ -289,9 +308,14 @@ class Dreamer:
                 int(older["id"]),
                 "supersedes",
                 actor,
+                reason=DREAM_SUPERSEDE_REASON,
             )
             archived = await self.store.archive_actions(
-                self.tenant_id, [int(older["id"])]
+                self.tenant_id,
+                [int(older["id"])],
+                actor=actor,
+                reason=DREAM_SUPERSEDE_REASON,
+                related_memory_id=int(newer["id"]),
             )
             if archived:
                 report.memories_superseded += archived
@@ -616,7 +640,7 @@ class Dreamer:
         if not gate_ok:
             # Gist did not earn demotion: remove it so we neither forget nor
             # duplicate. Sources stay live; the cluster is flagged.
-            await self.store.delete_memory(self.tenant_id, gist_id)
+            await self._drop_uncommitted_gist(gist_id)
             return ClusterOutcome(
                 member_ids,
                 None,
@@ -639,13 +663,14 @@ class Dreamer:
             run_id=run_id,
             inherit_to=sorted(external_neighbors),
             not_retrieved_since=not_retrieved_since,
+            actor=self.agent_id or "dream",
         )
         if archived == 0:
             # The demotion didn't happen: a source was rehearsed by live
             # traffic mid-pass (it is no longer the weak memory the gate
             # validated), or another actor archived the sources first. Either
             # way the gist earned nothing — remove it, keep the sources.
-            await self.store.delete_memory(self.tenant_id, gist_id)
+            await self._drop_uncommitted_gist(gist_id)
             return ClusterOutcome(
                 member_ids,
                 None,

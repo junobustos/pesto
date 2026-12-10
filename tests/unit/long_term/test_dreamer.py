@@ -143,7 +143,7 @@ class FakeStore:
             seen.extend(self.queries_for.get(aid, []))
         return seen[:limit]
 
-    async def archive_actions(self, tenant_id, action_ids):
+    async def archive_actions(self, tenant_id, action_ids, **_extra):
         n = 0
         for aid in action_ids:
             if aid in self.actions and self.actions[aid]["archived"] is None:
@@ -167,6 +167,8 @@ class FakeStore:
         inherit_to=None,
         kind="consolidation",
         not_retrieved_since=None,
+        actor=None,
+        reason=None,
     ):
         self.demote_calls.append(dict(gist_id=gist_id, since=not_retrieved_since))
         # All-or-nothing rehearsal guard, mirroring the real store: a source
@@ -245,7 +247,13 @@ class FakeStore:
         return list(self.facts)
 
     async def add_relation(
-        self, tenant_id, from_action_id, to_action_id, relation_type, agent_id
+        self,
+        tenant_id,
+        from_action_id,
+        to_action_id,
+        relation_type,
+        agent_id,
+        **_extra,
     ):
         self.relations.append((from_action_id, to_action_id, relation_type, agent_id))
         return {"created": True}

@@ -69,6 +69,7 @@ class MemoryBase:
         source: str | None = None,
         provenance: MemoryProvenance | None = None,
         topic_id: int | None = None,
+        api_key_id: int | None = None,
     ) -> None:
         """Fast-ack add: returns once the memory is accepted into the
         short-term queue. Reference-frame generation (when omitted) and
@@ -98,6 +99,7 @@ class MemoryBase:
             source=source,
             provenance=provenance,
             topic_id=topic_id,
+            api_key_id=api_key_id,
         )
 
     async def add_document(
@@ -108,6 +110,7 @@ class MemoryBase:
         session_id: str | None = None,
         source: str | None = None,
         provenance: MemoryProvenance | None = None,
+        api_key_id: int | None = None,
     ) -> None:
         """Fast-ack ingest of a whole document (ADR-009).
 
@@ -125,6 +128,7 @@ class MemoryBase:
             session_id=session_id,
             source=source,
             provenance=provenance,
+            api_key_id=api_key_id,
         )
 
     async def add_many(
@@ -136,6 +140,7 @@ class MemoryBase:
         source: str | None = None,
         provenance: MemoryProvenance | None = None,
         topic_id: int | None = None,
+        api_key_id: int | None = None,
     ) -> int:
         """Queue a batch of memories. Enqueue order is persist order;
         decomposition runs in parallel in the background. Returns the number
@@ -149,6 +154,7 @@ class MemoryBase:
                 source=source,
                 provenance=provenance,
                 topic_id=topic_id,
+                api_key_id=api_key_id,
             )
         return len(contents)
 

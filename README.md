@@ -229,6 +229,11 @@ There is no `logout` command. `pesto login` replaces the saved host and key. The
 | `pesto send [--agent ID] [--namespace ID] [text]` | Queue one memory. Reads stdin when `text` is omitted |
 | `pesto import <dir> --namespace ID [--agent ID] [--dry-run] [--lenient]` | Pack a wiki directory and upload it. `--namespace` is required |
 | `pesto status` | Read `/health`, then `/status` |
+| `pesto receipt <id>` | Show who wrote a memory and why it changed |
+| `pesto undo archive <id> --reason TEXT` | Make an archived memory active again |
+| `pesto undo delete <id> --reason TEXT` | Undo a soft delete |
+| `pesto undo supersede <newer> <older> --reason TEXT` | Reverse a supersede. The older memory becomes active again. The newer memory stays. |
+| `pesto purge <id> --reason TEXT` | Hard-delete a memory |
 | `pesto help` | Print the commands above |
 
 ## Configuration
@@ -272,7 +277,12 @@ Authenticate with `X-API-Key`. `GET /health` returns `{"status":"ok"}` and does 
 | `POST` | `/memories/batch` | Queue several memories |
 | `GET` | `/memories/search` | Search. Query parameter `query`. |
 | `GET` | `/memories` | Recent memories |
-| `DELETE` | `/memories/{id}` | Delete one memory |
+| `GET` | `/memories/{id}/receipt` | Who wrote a memory, what it replaced, and why it changed |
+| `DELETE` | `/memories/{id}` | Soft-delete one memory. Optional query `reason`. It can be restored. |
+| `POST` | `/memories/{id}/restore` | Make an archived memory active again. Body `{"reason": "..."}`. |
+| `POST` | `/memories/{id}/undelete` | Undo a soft delete. Body `{"reason": "..."}`. |
+| `POST` | `/memories/supersede/undo` | Reverse a supersede. The older memory becomes active again. The newer memory stays. Body `{"newer_id", "older_id", "reason"}`. |
+| `POST` | `/memories/{id}/purge` | Hard-delete a memory. The receipt keeps the text and the reason. |
 | `POST` | `/documents` | Queue a document |
 | `GET` / `POST` | `/namespaces` | List or create a namespace |
 | `POST` | `/dream` | Start a consolidation pass (202). Admin key. |
@@ -281,7 +291,9 @@ Authenticate with `X-API-Key`. `GET /health` returns `{"status":"ok"}` and does 
 | `GET` | `/status` | Database status. For a local model, whether its base URL answers. Admin key. |
 | `POST` / `GET` / `DELETE` | `/keys` | Mint, list, and revoke keys |
 
-MCP is mounted at `/mcp`. The tools are `add_memory`, `search_memory`, `add_documents`, `add_memories_batch`, `dream`, topic create/rename/gist tools, pin and unpin for memories and topics, and `add_relation` (`supersedes` or `contradicts`).
+MCP is mounted at `/mcp`. The tools are `add_memory`, `search_memory`, `add_documents`, `add_memories_batch`, `dream`, topic create/rename/gist tools, pin and unpin for memories and topics, `add_relation` (`supersedes` or `contradicts`), `get_memory_receipt`, `restore_memory`, `undelete_memory`, `undo_supersede`, and `purge_memory`.
+
+A receipt names the agent and API key that wrote the memory, the session and source, the original text, what it replaced, and a reason for each supersede, archive, merge, delete, and undo. Dream passes write that reason themselves. Undo of a supersede puts the older memory back into search and leaves the newer memory in place, because the newer note may still be true and may have replaced more than one older note. Deleting the newer note is a separate step. An agent without write access to a Space cannot undo a memory there. A tenant-admin key can. Soft-deleted memories stay out of search until undelete. Purge removes the row.
 
 Stdio MCP is `python -m pesto_server.stdio`. It refuses to start until `PESTO_API_KEY` or `PESTO_STDIO_AUTH=local` is set. The default Compose stack does not publish Postgres, so HTTP MCP is the path for a containerized host.
 
@@ -291,7 +303,7 @@ See [docs/wiki-import.md](docs/wiki-import.md) for the import format and [exampl
 
 The desktop app is a client. Its first screen is a profile: a host URL and an API key stored in the OS keychain for that profile.
 
-The panels are Send, Import, Browse, Status, Agents, API keys, and MCP setup. Browse can search, list topics, and add a `supersedes` or `contradicts` relation. Status can start a dream. A local-model panel is shown only for a loopback profile. It manages a llama.cpp process on that computer and does not change the host configuration. The client install does not download a model.
+The panels are Send, Import, Browse, Status, Agents, API keys, and MCP setup. Browse can search, list topics, and add a `supersedes` or `contradicts` relation. The memory inspector shows the receipt: who wrote the note, the session, and the reason it was archived, replaced, or deleted. Restore, undo delete, and undo replacement are on that panel. Status can start a dream. A local-model panel is shown only for a loopback profile. It manages a llama.cpp process on that computer and does not change the host configuration. The client install does not download a model.
 
 The macOS builds are unsigned.
 

@@ -24,7 +24,12 @@ def _impl_deps(*, retrieve=None):
     base.add_document = AsyncMock()
 
     def _count(
-        contents, namespace_id=None, session_id=None, source=None, provenance=None
+        contents,
+        namespace_id=None,
+        session_id=None,
+        source=None,
+        provenance=None,
+        api_key_id=None,
     ):
         return len(contents)
 

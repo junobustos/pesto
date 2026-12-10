@@ -60,6 +60,7 @@ async def test_text_document_returns_202_and_enqueues():
         namespace_id=None,
         session_id=None,
         source="rest",
+        api_key_id=1,
     )
 
 

@@ -134,6 +134,12 @@ actions = Table(
     # compression, never deletion — a memory is only archived after a validated
     # covering gist exists (the replay-validation gate).
     Column("archived_at", DateTime(timezone=True), nullable=True),
+    # Soft delete. NULL = not deleted. SET hides the row from search, listings,
+    # and the map the same way an archive does, and a later purge is the only
+    # hard delete. Undo clears this column. Distinct from archived_at so
+    # restoring a delete does not un-archive, and restoring an archive does
+    # not undelete.
+    Column("deleted_at", DateTime(timezone=True), nullable=True),
     # Dream-replay strengthening (ADR-015 Phase 2 step 5). Set when a dream
     # pass's replay gate saw this memory still ranking well for historical
     # queries. Kept separate from last_retrieved_at and never touching
@@ -163,13 +169,13 @@ Index(
     postgresql_using="hnsw",
     postgresql_ops={"text_embedding": "vector_cosine_ops"},
 )
-# Partial index over live rows: the hot path (activation, listing) always
-# filters archived_at IS NULL.
+# Partial index over rows that still participate in search and listings.
+# Both timestamps are null: not archived and not soft-deleted.
 Index(
     "idx_actions_live",
     actions.c.tenant_id,
     actions.c.agent_id,
-    postgresql_where=actions.c.archived_at.is_(None),
+    postgresql_where=text("archived_at IS NULL AND deleted_at IS NULL"),
 )
 
 action_links = Table(
@@ -336,6 +342,10 @@ add_events = Table(
     Column("session_id", String(255), nullable=True),
     # Originating tool: add_memory | add_memories_batch | add_documents | rest.
     Column("source", String(32), nullable=True),
+    # api_keys.id of the caller that queued the memory. Null for rows written
+    # before this column, for local stdio, and for dream. The secret is never
+    # stored here.
+    Column("api_key_id", Integer, nullable=True),
     Column("rf", JSONB, nullable=True),
     Column("salience", Float, nullable=True),
     Column("links_created", Integer, nullable=True),
@@ -413,6 +423,9 @@ memory_inbox = Table(
     # add_events audit row can carry them (LIT-039). Both optional.
     Column("session_id", String(255), nullable=True),
     Column("source", String(32), nullable=True),
+    # api_keys.id of the caller, copied onto add_events when the row is
+    # persisted. Null when the add had no key.
+    Column("api_key_id", Integer, nullable=True),
     # Epistemic provenance riding the fast-ack path to the worker (ADR-017).
     # For kind='document' rows this is document-level provenance, inherited by
     # every self-enqueued child and applied to every persisted leaf.
@@ -599,6 +612,47 @@ memory_relations = Table(
 Index("idx_memory_relations_from", memory_relations.c.from_action_id)
 Index("idx_memory_relations_to", memory_relations.c.to_action_id)
 Index("idx_memory_relations_tenant", memory_relations.c.tenant_id)
+
+# Append-only receipt trail. One row per explainable change to a memory:
+# the add, a supersede, an archive, a merge, a soft delete, each undo, and
+# a purge. memory_id is not a foreign key so the trail still names the
+# memory after a purge. action_id is cleared when the actions row goes.
+memory_events = Table(
+    "memory_events",
+    metadata,
+    Column("id", BigInteger, primary_key=True, autoincrement=True),
+    Column("tenant_id", String(255), nullable=False),
+    Column("memory_id", Integer, nullable=False),
+    Column(
+        "action_id",
+        Integer,
+        ForeignKey("actions.id", ondelete="SET NULL"),
+        nullable=True,
+    ),
+    Column("event_type", String(32), nullable=False),
+    Column("actor_agent", String(255), nullable=True),
+    Column("actor_key_id", Integer, nullable=True),
+    Column("session_id", String(255), nullable=True),
+    Column("source", String(32), nullable=True),
+    Column("reason", Text, nullable=True),
+    Column("related_memory_id", Integer, nullable=True),
+    Column("text_snapshot", Text, nullable=True),
+    Column("memory_agent_id", String(255), nullable=True),
+    Column("namespace_id", UUID(as_uuid=False), nullable=True),
+    Column("created_at", DateTime(timezone=True), server_default=func.now()),
+    CheckConstraint(
+        "event_type IN ('add', 'supersede', 'archive', 'merge', 'delete', "
+        "'restore', 'undelete', 'undo_supersede', 'purge')",
+        name="ck_memory_events_type",
+    ),
+)
+
+Index(
+    "idx_memory_events_memory",
+    memory_events.c.tenant_id,
+    memory_events.c.memory_id,
+    memory_events.c.id,
+)
 
 # Domain tables: one per domain (goals, entities, emotional_valence, temporal_scope)
 _domain_table_map: dict[str, Table] = {}

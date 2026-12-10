@@ -152,6 +152,7 @@ async def test_add_memory_calls_base_add():
         session_id=None,
         source="add_memory",
         provenance=None,
+        api_key_id=1,
     )
 
 
@@ -291,6 +292,7 @@ async def test_add_documents_calls_base_add_document_per_doc():
         session_id=None,
         source="add_documents",
         provenance=None,
+        api_key_id=1,
     )
 
 
@@ -337,6 +339,7 @@ async def test_add_memories_batch_calls_base_add_many():
         session_id=None,
         source="add_memories_batch",
         provenance=None,
+        api_key_id=1,
     )
 
 
@@ -352,7 +355,12 @@ def _impl_deps(*, retrieve=None):
     base.add_document = AsyncMock()
 
     def _count(
-        contents, namespace_id=None, session_id=None, source=None, provenance=None
+        contents,
+        namespace_id=None,
+        session_id=None,
+        source=None,
+        provenance=None,
+        api_key_id=None,
     ):
         return len(contents)
 
@@ -383,6 +391,7 @@ async def test_add_memory_impl_queues_and_confirms():
         session_id=None,
         source="add_memory",
         provenance=None,
+        api_key_id=1,
     )
     assert "tenant=t" in result and "agent=default" in result
 
@@ -472,6 +481,7 @@ async def test_add_documents_impl_enqueues_each_document():
         session_id=None,
         source="add_documents",
         provenance=None,
+        api_key_id=None,
     )
     assert "Queued 3 documents" in result
 
@@ -500,6 +510,7 @@ async def test_add_memories_batch_impl_queues_all_in_order():
         session_id=None,
         source="add_memories_batch",
         provenance=None,
+        api_key_id=None,
     )
     assert "Queued 2 memories" in result
 
@@ -735,7 +746,14 @@ async def test_delete_memory_returns_deleted_id():
 
     assert resp.status_code == 200
     assert resp.json() == {"deleted": 42}
-    store.delete_memory.assert_awaited_once_with("test-tenant", 42, agent_id=None)
+    store.delete_memory.assert_awaited_once_with(
+        "test-tenant",
+        42,
+        agent_id=None,
+        reason=None,
+        actor_agent="admin",
+        actor_key_id=1,
+    )
 
 
 async def test_delete_memory_404_when_not_found():
@@ -776,7 +794,14 @@ async def test_delete_memory_cross_tenant_returns_404():
 
     assert resp.status_code == 404
     # Confirm the store was called with tenant-A's ID, not tenant-B's
-    store.delete_memory.assert_awaited_once_with("tenant-a", 123, agent_id=None)
+    store.delete_memory.assert_awaited_once_with(
+        "tenant-a",
+        123,
+        agent_id=None,
+        reason=None,
+        actor_agent="admin",
+        actor_key_id=1,
+    )
 
 
 async def test_clear_memories_returns_count():

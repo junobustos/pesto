@@ -325,7 +325,14 @@ async def test_bound_key_delete_and_trace_use_its_agent_and_404():
     assert missing.status_code == 404
     assert missing.json() == _not_found(99)
     assert set(traced.json()) == set(missing.json())
-    store.delete_memory.assert_awaited_once_with("test-tenant", 42, agent_id="agent-a")
+    store.delete_memory.assert_awaited_once_with(
+        "test-tenant",
+        42,
+        agent_id="agent-a",
+        reason=None,
+        actor_agent="agent-a",
+        actor_key_id=1,
+    )
     assert store.get_memory_trace.await_args_list[0].args == ("test-tenant", 42)
     assert store.get_memory_trace.await_args_list[0].kwargs == {"agent_id": "agent-a"}
     assert store.get_memory_trace.await_args_list[1].kwargs == {"agent_id": "agent-a"}
@@ -342,7 +349,14 @@ async def test_admin_and_legacy_keys_delete_and_trace_any_memory_in_the_tenant()
         assert deleted.json() == {"deleted": 42}
         assert traced.status_code == 200
         assert traced.json()["text"] == "beta"
-        store.delete_memory.assert_awaited_once_with("test-tenant", 42, agent_id=None)
+        store.delete_memory.assert_awaited_once_with(
+            "test-tenant",
+            42,
+            agent_id=None,
+            reason=None,
+            actor_agent="admin",
+            actor_key_id=1,
+        )
         store.get_memory_trace.assert_awaited_once_with(
             "test-tenant", 42, agent_id=None
         )

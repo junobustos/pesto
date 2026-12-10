@@ -349,6 +349,7 @@ class PostgresPlatformOps:
         duration_ms: int | None,
         fragment: bool | None = None,
         provenance: dict | None = None,
+        api_key_id: int | None = None,
     ) -> None:
         """Insert one add_events audit row for a persisted memory (LIT-039).
 
@@ -374,8 +375,23 @@ class PostgresPlatformOps:
                         fragment=fragment,
                         duration_ms=duration_ms,
                         provenance=provenance,
+                        api_key_id=api_key_id,
                     )
                 )
+                if action_id is not None:
+                    from ._postgres_receipts import _write_event
+
+                    await _write_event(
+                        conn,
+                        tenant_id,
+                        action_id,
+                        "add",
+                        actor_agent=agent_id,
+                        actor_key_id=api_key_id,
+                        session_id=session_id,
+                        source=source,
+                        text_snapshot=None,
+                    )
         except Exception:
             logger.warning("Failed to log add event for tenant={}", tenant_id)
 

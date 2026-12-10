@@ -60,12 +60,13 @@ class MemoryStorage(Protocol):
     async def delete_memory(
         self, tenant_id: str, action_id: int, *, agent_id: str | None = None
     ) -> bool:
-        """Delete an action and its domain rows (CASCADE).
+        """Soft-delete a memory by setting ``deleted_at``. The row stays.
 
-        Returns True if a row was deleted. Returns False when the row is
-        missing, belongs to another tenant, is protected, or ``agent_id`` is
-        set and the row belongs to a different agent. A miss and an agent
-        mismatch are the same result.
+        Returns True when the row was newly soft-deleted. Returns False when
+        the row is missing, already deleted, protected, a gist version, another
+        tenant, or ``agent_id`` is set and the row belongs to a different
+        agent. A miss and an agent mismatch are the same result. Hard delete
+        is ``purge_memory``.
         """
 
     async def delete_memory_if_underived(self, tenant_id: str, action_id: int) -> bool:
@@ -245,7 +246,8 @@ class MemoryStorage(Protocol):
 
     async def archive_actions(self, tenant_id: str, action_ids: list[int]) -> int:
         """Soft-archive (demote) memories — set archived_at. Idempotent, never
-        deletes. Returns the count newly archived."""
+        deletes. Returns the count newly archived. Implementations record an
+        archive receipt when they accept an actor and a reason."""
 
     async def add_derivations(
         self,
@@ -615,6 +617,7 @@ class PlatformStorage(Protocol):
         duration_ms: int | None,
         fragment: bool | None = None,
         provenance: dict | None = None,
+        api_key_id: int | None = None,
     ) -> None:
         """Insert one add_events audit row for a persisted memory (LIT-039).
         ``fragment`` is the LIT-042 guard verdict for document leaves.
@@ -674,6 +677,7 @@ class InboxStorage(Protocol):
         source: str | None = None,
         provenance: dict | None = None,
         topic_id: int | None = None,
+        api_key_id: int | None = None,
     ) -> int:
         """Commit a raw work-item row (status='pending'); return its id. The
         durable ack point — cheap, no LLM/embedding. A caller-supplied

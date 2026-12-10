@@ -233,11 +233,13 @@ class _Store:
     async def list_supersession_facts(self, tenant_id, **kwargs):
         return [fact for fact in self.facts if fact["id"] not in self.archived]
 
-    async def add_relation(self, tenant_id, newer, older, relation_type, agent_id):
+    async def add_relation(
+        self, tenant_id, newer, older, relation_type, agent_id, **_extra
+    ):
         self.relations.append((newer, older, relation_type))
         return {"created": True}
 
-    async def archive_actions(self, tenant_id, action_ids):
+    async def archive_actions(self, tenant_id, action_ids, **_extra):
         count = 0
         for action_id in action_ids:
             fact = next(item for item in self.facts if item["id"] == action_id)

@@ -138,15 +138,44 @@
     }
 
     async function deleteMemory(id) {
-      const ok = await ctx.ask('Delete this memory? This cannot be undone.', 'Delete');
+      const ok = await ctx.ask('Delete this memory? You can undo it from this panel.', 'Delete');
       if (!ok) return;
-      await ctx.api('DELETE', `/memories/${encodeURIComponent(id)}`);
-      ctx.message('Memory deleted.');
+      await ctx.api('DELETE', `/memories/${encodeURIComponent(id)}`, {
+        reason: 'Deleted from the memory panel.',
+      });
+      ctx.message('Memory deleted. You can undo it here.');
       explain = null;
-      const inspector = $('map-inspector');
-      inspector.replaceChildren();
-      inspector.appendChild(ctx.element('p', 'Select a memory.', 'muted'));
       await show();
+      if (viewing === 'map') await inspect(id);
+    }
+
+    async function restoreMemory(id) {
+      await ctx.api('POST', `/memories/${encodeURIComponent(id)}/restore`, {}, {
+        reason: 'Restored from the memory panel.',
+      });
+      ctx.message('Memory restored.');
+      await show();
+      await inspect(id);
+    }
+
+    async function undeleteMemory(id) {
+      await ctx.api('POST', `/memories/${encodeURIComponent(id)}/undelete`, {}, {
+        reason: 'Undo delete from the memory panel.',
+      });
+      ctx.message('Delete undone.');
+      await show();
+      await inspect(id);
+    }
+
+    async function undoReplacement(newerId, olderId) {
+      await ctx.api('POST', '/memories/supersede/undo', {}, {
+        newer_id: newerId,
+        older_id: olderId,
+        reason: 'Reversed the replacement from the memory panel. The older note is active again. The newer note stays.',
+      });
+      ctx.message('Replacement undone. The older note is active again.');
+      await show();
+      await inspect(olderId);
     }
 
     async function remove() {
@@ -290,9 +319,58 @@
       if (explain) root.Playground.graph.showSearch(explain);
     }
 
+    function receiptLine(event) {
+      const actor = event.actor_agent ? ` by ${event.actor_agent}` : '';
+      const reason = event.reason ? `: ${event.reason}` : '';
+      return `${event.type || 'change'}${actor}${reason}`;
+    }
+
+    function renderReceipt(box, receipt, id) {
+      if (!receipt || receipt.id == null) return;
+      box.appendChild(ctx.element('div', 'Receipt', 'kicker'));
+      const who = [];
+      if (receipt.agent_id) who.push(receipt.agent_id);
+      if (receipt.api_key_label) who.push(`key ${receipt.api_key_label}`);
+      const bits = [];
+      if (who.length) bits.push(`Wrote by ${who.join(', ')}`);
+      if (receipt.session_id) bits.push(`session ${receipt.session_id}`);
+      if (receipt.source) bits.push(`source ${receipt.source}`);
+      if (bits.length) box.appendChild(ctx.element('p', `${bits.join('. ')}.`, 'meta'));
+      const events = Array.isArray(receipt.events) ? receipt.events : [];
+      for (const event of events) {
+        if (event.type === 'add' && !event.reason) continue;
+        box.appendChild(ctx.element('p', receiptLine(event), 'why'));
+      }
+      if (receipt.archived_at && !receipt.deleted_at) {
+        const restore = ctx.element('button', 'Restore', 'link');
+        restore.type = 'button';
+        restore.addEventListener('click', () => restoreMemory(id).catch(ctx.fail));
+        box.appendChild(restore);
+      }
+      if (receipt.deleted_at && !receipt.purged) {
+        const back = ctx.element('button', 'Undo delete', 'link');
+        back.type = 'button';
+        back.addEventListener('click', () => undeleteMemory(id).catch(ctx.fail));
+        box.appendChild(back);
+      }
+      const replacedBy = Array.isArray(receipt.replaced_by) ? receipt.replaced_by : [];
+      for (const newer of replacedBy) {
+        const button = ctx.element('button', 'Undo replacement', 'link');
+        button.type = 'button';
+        button.addEventListener('click', () => undoReplacement(newer.id, id).catch(ctx.fail));
+        box.appendChild(button);
+      }
+    }
+
     async function inspect(id) {
       const node = (graph && graph.nodes || []).find(item => item.id === id);
       const trace = await ctx.api('GET', `/memories/${encodeURIComponent(id)}/trace`);
+      let receipt = null;
+      try {
+        receipt = await ctx.api('GET', `/memories/${encodeURIComponent(id)}/receipt`);
+      } catch (error) {
+        receipt = null;
+      }
       const box = $('map-inspector');
       box.replaceChildren();
       if (node && node.is_gist) box.appendChild(ctx.element('div', 'Summary. Related memories folded into a shorter note.', 'summary-pill'));
@@ -341,10 +419,13 @@
       if (retrievals[0] && retrievals[0].query_text) {
         box.appendChild(ctx.element('p', `Last found for “${retrievals[0].query_text}”.`, 'faint'));
       }
-      const remove = ctx.element('button', 'Delete', 'danger-link');
-      remove.type = 'button';
-      remove.addEventListener('click', () => deleteMemory(id).catch(ctx.fail));
-      box.appendChild(remove);
+      renderReceipt(box, receipt, id);
+      if (!(receipt && receipt.deleted_at)) {
+        const remove = ctx.element('button', 'Delete', 'danger-link');
+        remove.type = 'button';
+        remove.addEventListener('click', () => deleteMemory(id).catch(ctx.fail));
+        box.appendChild(remove);
+      }
     }
 
     return {
