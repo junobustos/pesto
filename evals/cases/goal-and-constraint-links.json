@@ -1,0 +1,77 @@
+{
+  "id": "goal-and-constraint-links",
+  "concern": "Two notes about the harbor atlas link. A galley note does not.",
+  "source": "https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f",
+  "scenario": "The atlas goal and the solstice deadline are the same effort. Lentils are not.",
+  "why": "The atlas goal and the solstice deadline are the same effort. Lentils are not.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "goal",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The goal is to publish the harbor atlas before the solstice.",
+      "match": "goal is to publish"
+    },
+    {
+      "local_id": "limit",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The harbor atlas must ship before the solstice deadline.",
+      "match": "must ship before"
+    },
+    {
+      "local_id": "lentils",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The galley needs more lentils.",
+      "match": "more lentils"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-atlas",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "What has to happen before the solstice?",
+      "gold": [
+        "goal",
+        "limit"
+      ],
+      "must_not": [
+        "lentils"
+      ],
+      "why": "Both atlas notes are about the solstice deadline. Lentils are a different chore.",
+      "metrics": [
+        "recall",
+        "precision"
+      ]
+    }
+  ],
+  "links": {
+    "must": [
+      {
+        "a": "goal",
+        "b": "limit",
+        "why": "Both notes are the harbor atlas deadline, one as a goal and one as a constraint."
+      }
+    ],
+    "must_not": [
+      {
+        "a": "goal",
+        "b": "lentils",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      },
+      {
+        "a": "limit",
+        "b": "lentils",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      }
+    ]
+  }
+}

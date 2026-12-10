@@ -1,0 +1,75 @@
+{
+  "id": "correction-of-correction",
+  "concern": "The third color of the buoy is the current one.",
+  "source": "https://github.com/mem0ai/mem0/issues/4904",
+  "scenario": "The buoy is recorded as red, then green, then yellow.",
+  "why": "The buoy is recorded as red, then green, then yellow.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "red",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The bell buoy is painted red.",
+      "match": "painted red"
+    },
+    {
+      "local_id": "green",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The bell buoy is painted green.",
+      "match": "painted green"
+    },
+    {
+      "local_id": "yellow",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The bell buoy is painted yellow.",
+      "match": "painted yellow"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-now",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "What color is the bell buoy?",
+      "gold": [
+        "yellow"
+      ],
+      "must_not": [
+        "red",
+        "green"
+      ],
+      "why": "Yellow is the latest color. Red and green are earlier values.",
+      "metrics": [
+        "recall",
+        "supersession"
+      ]
+    }
+  ],
+  "dream": true,
+  "expect_archived": [
+    "red",
+    "green"
+  ],
+  "supersession": [
+    {
+      "newer": "yellow",
+      "older": "red",
+      "query": "q-now",
+      "why": "Yellow replaces the earlier red paint."
+    },
+    {
+      "newer": "yellow",
+      "older": "green",
+      "query": "q-now",
+      "why": "Yellow replaces the earlier green paint."
+    }
+  ]
+}

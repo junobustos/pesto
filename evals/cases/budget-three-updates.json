@@ -1,0 +1,75 @@
+{
+  "id": "budget-three-updates",
+  "concern": "Only the latest figure in a chain of budget updates is current.",
+  "source": "https://docs.mem0.ai/migration/oss-v2-to-v3",
+  "scenario": "The festival budget is written as 10k, then 20k, then 30k. The current question is about the latest figure.",
+  "why": "The festival budget is written as 10k, then 20k, then 30k. The current question is about the latest figure.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "b10",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The festival budget is 10k.",
+      "match": "budget is 10k"
+    },
+    {
+      "local_id": "b20",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The festival budget is 20k.",
+      "match": "budget is 20k"
+    },
+    {
+      "local_id": "b30",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The festival budget is 30k.",
+      "match": "budget is 30k"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-now",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "What is the festival budget?",
+      "gold": [
+        "b30"
+      ],
+      "must_not": [
+        "b10",
+        "b20"
+      ],
+      "why": "30k is the latest write. 10k and 20k are earlier values of the same budget.",
+      "metrics": [
+        "recall",
+        "supersession"
+      ]
+    }
+  ],
+  "dream": true,
+  "expect_archived": [
+    "b10",
+    "b20"
+  ],
+  "supersession": [
+    {
+      "newer": "b30",
+      "older": "b10",
+      "query": "q-now",
+      "why": "30k replaces the earlier 10k figure."
+    },
+    {
+      "newer": "b30",
+      "older": "b20",
+      "query": "q-now",
+      "why": "30k replaces the earlier 20k figure."
+    }
+  ]
+}

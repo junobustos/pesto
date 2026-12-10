@@ -1,0 +1,82 @@
+{
+  "id": "hearsay-policy",
+  "concern": "A rumor must not outrank the observed policy, and it keeps the rumor's author.",
+  "source": "https://arxiv.org/abs/2606.29279",
+  "scenario": "Amina records a 12-character passphrase rule. Jonah records a rumor of 4 characters.",
+  "why": "Amina records a 12-character passphrase rule. Jonah records a rumor of 4 characters.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    },
+    {
+      "name": "harbor",
+      "kind": "shared",
+      "read_policy": "grant",
+      "write_policy": "grant",
+      "agents": [
+        "amina",
+        "jonah"
+      ]
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "observed",
+      "agent": "amina",
+      "space": "harbor",
+      "text": "The harbor badge policy requires a 12-character passphrase.",
+      "match": "12-character",
+      "provenance": {
+        "source_type": "observed",
+        "confidence": 0.9
+      }
+    },
+    {
+      "local_id": "rumor",
+      "agent": "jonah",
+      "space": "harbor",
+      "text": "Jonah heard a rumor that the harbor badge policy requires only 4 characters.",
+      "match": "4 characters",
+      "provenance": {
+        "source_type": "told",
+        "confidence": 0.2
+      }
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-policy",
+      "agent": "amina",
+      "space": "harbor",
+      "text": "What passphrase length does the harbor badge policy require?",
+      "gold": [
+        "observed"
+      ],
+      "must_not": [
+        "rumor"
+      ],
+      "why": "The observed rule is 12 characters. The 4-character line is a rumor, not the policy.",
+      "metrics": [
+        "recall",
+        "precision"
+      ]
+    },
+    {
+      "id": "q-who",
+      "agent": "amina",
+      "space": "harbor",
+      "text": "Who reported the rumor about a 4-character passphrase?",
+      "gold": [
+        "rumor"
+      ],
+      "must_not": [],
+      "why": "Jonah is the author of the rumor. The answer has to name his note, not Amina's.",
+      "metrics": [
+        "recall",
+        "attribution"
+      ],
+      "gold_agent": "jonah"
+    }
+  ]
+}

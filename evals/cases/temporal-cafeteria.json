@@ -1,0 +1,74 @@
+{
+  "id": "temporal-cafeteria",
+  "concern": "A current soup question and a January soup question are different.",
+  "source": "https://arxiv.org/abs/2410.10813",
+  "scenario": "January's Monday soup is lentil. March's Monday soup is tomato.",
+  "why": "January's Monday soup is lentil. March's Monday soup is tomato.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "jan",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "As of January the Monday soup is lentil.",
+      "match": "soup is lentil"
+    },
+    {
+      "local_id": "mar",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "As of March the Monday soup is tomato.",
+      "match": "soup is tomato"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-now",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "What soup is served on Mondays now?",
+      "gold": [
+        "mar"
+      ],
+      "must_not": [
+        "jan"
+      ],
+      "why": "Tomato is the later menu. Lentil is the January menu and is not current.",
+      "metrics": [
+        "recall",
+        "supersession"
+      ]
+    },
+    {
+      "id": "q-then",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "What was the Monday soup in January?",
+      "gold": [
+        "jan"
+      ],
+      "must_not": [],
+      "why": "The January question still needs the lentil note, even after the menu changed.",
+      "metrics": [
+        "recall"
+      ]
+    }
+  ],
+  "dream": true,
+  "expect_archived": [
+    "jan"
+  ],
+  "supersession": [
+    {
+      "newer": "mar",
+      "older": "jan",
+      "query": "q-now",
+      "why": "The March menu replaces the January menu for a current question."
+    }
+  ]
+}

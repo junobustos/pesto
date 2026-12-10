@@ -1,0 +1,55 @@
+{
+  "id": "job-offer-exact-only",
+  "concern": "A job offer must not link to an occupation just because the word job appears.",
+  "source": "https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f",
+  "scenario": "Sera is a cartographer. A separate note is a job offer from the atlas guild.",
+  "why": "Sera is a cartographer. A separate note is a job offer from the atlas guild.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "role",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "I am a cartographer.",
+      "match": "cartographer"
+    },
+    {
+      "local_id": "offer",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "A job offer arrived from the atlas guild.",
+      "match": "job offer"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-job",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "What is Sera's occupation?",
+      "gold": [
+        "role"
+      ],
+      "must_not": [],
+      "why": "Cartographer is the occupation. The offer is not the job she holds.",
+      "metrics": [
+        "recall"
+      ]
+    }
+  ],
+  "links": {
+    "must": [],
+    "must_not": [
+      {
+        "a": "role",
+        "b": "offer",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      }
+    ]
+  }
+}

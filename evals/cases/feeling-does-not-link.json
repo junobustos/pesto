@@ -1,0 +1,73 @@
+{
+  "id": "feeling-does-not-link",
+  "concern": "Two glad notes and a name must not link through a feeling.",
+  "source": "https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f",
+  "scenario": "Warm weather and hot soup are feelings. They do not link to each other or to the name.",
+  "why": "Warm weather and hot soup are feelings. They do not link to each other or to the name.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "weather",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "I am glad the weather is warm.",
+      "match": "weather is warm"
+    },
+    {
+      "local_id": "soup",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "I am glad the soup was hot.",
+      "match": "soup was hot"
+    },
+    {
+      "local_id": "name",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "My name is Sera Quill.",
+      "match": "Sera Quill"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-name",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "What is Sera's name?",
+      "gold": [
+        "name"
+      ],
+      "must_not": [],
+      "why": "The name note is the answer. The glad notes are not about the name.",
+      "metrics": [
+        "recall"
+      ]
+    }
+  ],
+  "dream": true,
+  "links": {
+    "must": [],
+    "must_not": [
+      {
+        "a": "weather",
+        "b": "soup",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      },
+      {
+        "a": "weather",
+        "b": "name",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      },
+      {
+        "a": "soup",
+        "b": "name",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      }
+    ]
+  }
+}

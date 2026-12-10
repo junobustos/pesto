@@ -1,0 +1,41 @@
+# Memory evaluation
+
+One command scores Pesto against Mem0, an LLM wiki, and a plain column table.
+The question, the gates, and the reasons are in [STANDARD.md](STANDARD.md).
+The complaints the cases come from are in [SOURCES.md](SOURCES.md).
+
+```sh
+export DATABASE_URL=postgresql://pesto_eval:ephemeral-eval-only@127.0.0.1:5432/pesto_eval
+export PESTO_LLM_PROVIDER=local
+export PESTO_LLM_BASE_URL=http://127.0.0.1:11434/v1
+export PESTO_LLM_MODEL=qwen2.5:3b
+uv pip install --python .venv/bin/python -r evals/requirements.txt
+python -m evals.run --systems pesto,mem0,wiki,columns
+```
+
+The runner starts `ollama serve` and pulls `qwen2.5:3b` when the binary is
+installed and the server is down. It does not install Postgres. The database
+must already be a disposable pgvector instance. Do not point it at a database
+you care about.
+
+Results land in `evals/reports/<date>.md` and `.json`. `--write-baseline`
+overwrites `evals/baseline.json` with that measurement. `--fail-on-regression`
+exits 1 when a gated metric gets worse than the baseline by the slack in the
+standard. Missing the standard's own gates does not, by itself, change the
+exit code: the report is the verdict.
+
+Mem0 is optional at import time. If it cannot be constructed, the report says
+why and leaves its scores blank. Those blanks are not estimates.
+
+## Weekly run
+
+`.github/workflows/memory-eval.yml` runs on Monday and on `workflow_dispatch`.
+It is not a required status check. It uses `qwen2.5:3b`, caches pip, the
+MiniLM weights, and the Ollama weights, uploads the report, and fails when
+the numbers regress. New failures become cases through
+[cases/regressions/README.md](cases/regressions/README.md).
+
+```sh
+python -m evals.promote_failure evals/reports/<date>.json \
+  --system pesto --case <case-id>
+```

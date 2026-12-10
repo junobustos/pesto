@@ -1,0 +1,72 @@
+{
+  "id": "speaker-is-not-a-node",
+  "concern": "Preferences and an age must not link through you, me, or I.",
+  "source": "https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f",
+  "scenario": "Cedar tea, silent films, and age 41 share only the speaker. There is no you node.",
+  "why": "Cedar tea, silent films, and age 41 share only the speaker. There is no you node.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "tea",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "I like cedar tea.",
+      "match": "cedar tea"
+    },
+    {
+      "local_id": "age",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "I am 41 years old.",
+      "match": "41 years"
+    },
+    {
+      "local_id": "films",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "I enjoy silent films.",
+      "match": "silent films"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-age",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "How old is Sera?",
+      "gold": [
+        "age"
+      ],
+      "must_not": [],
+      "why": "The age note is the only one that states 41. Tea and films are preferences.",
+      "metrics": [
+        "recall"
+      ]
+    }
+  ],
+  "links": {
+    "must": [],
+    "must_not": [
+      {
+        "a": "tea",
+        "b": "age",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      },
+      {
+        "a": "tea",
+        "b": "films",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      },
+      {
+        "a": "age",
+        "b": "films",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      }
+    ]
+  }
+}

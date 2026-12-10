@@ -1,0 +1,289 @@
+"""Run the memory suite.
+
+    python -m evals.run --systems pesto,mem0,wiki,columns
+
+Postgres (DATABASE_URL) and a local OpenAI-compatible model
+(PESTO_LLM_BASE_URL, PESTO_LLM_MODEL) must be reachable. If the `ollama`
+binary is installed and the server is down, this starts it and pulls the
+configured model. It does not install Postgres.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import shutil
+import subprocess
+import time
+import urllib.request
+from datetime import date
+from pathlib import Path
+
+from evals.hardware import collect as collect_hardware
+from evals.metrics import aggregate, regressions, score_case
+from evals.report import write_results
+from evals.schema import load_cases
+from evals.systems.base import SystemUnavailableError
+
+ROOT = Path(__file__).resolve().parent
+REPORTS = ROOT / "reports"
+BASELINE = ROOT / "baseline.json"
+PARTIAL = Path("/tmp/pesto-eval-partial.json")
+
+
+def _ollama_up() -> bool:
+    try:
+        with urllib.request.urlopen(
+            "http://127.0.0.1:11434/api/tags", timeout=2
+        ) as resp:
+            return resp.status == 200
+    except Exception:
+        return False
+
+
+def ensure_ollama(model: str) -> str | None:
+    """Start a local Ollama and pull `model` when the binary exists.
+
+    Returns an error string when the model server is not usable.
+    """
+    if not os.environ.get("PESTO_LLM_BASE_URL"):
+        os.environ["PESTO_LLM_BASE_URL"] = "http://127.0.0.1:11434/v1"
+    if not os.environ.get("PESTO_LLM_MODEL"):
+        os.environ["PESTO_LLM_MODEL"] = model
+    os.environ.setdefault("PESTO_LLM_PROVIDER", "local")
+    os.environ.setdefault("PESTO_LLM_TIMEOUT", "180")
+    if _ollama_up():
+        _pull_if_missing(model)
+        return None
+    binary = shutil.which("ollama")
+    if not binary:
+        return (
+            "Ollama is not running and the ollama binary is not installed. "
+            "No model-backed system was scored."
+        )
+    subprocess.Popen(
+        [binary, "serve"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    for _ in range(30):
+        if _ollama_up():
+            break
+        time.sleep(1)
+    else:
+        return "Started `ollama serve` but 127.0.0.1:11434 did not answer."
+    _pull_if_missing(model)
+    return None
+
+
+def _pull_if_missing(model: str) -> None:
+    try:
+        with urllib.request.urlopen(
+            "http://127.0.0.1:11434/api/tags", timeout=5
+        ) as resp:
+            data = json.loads(resp.read().decode())
+    except Exception:
+        return
+    names = {row.get("name") or row.get("model") for row in data.get("models") or []}
+    if model in names or f"{model}:latest" in names:
+        return
+    binary = shutil.which("ollama")
+    if binary:
+        subprocess.check_call([binary, "pull", model])
+
+
+def _build(name: str, embedder):
+    if name == "pesto":
+        from evals.systems.pesto import PestoSystem
+
+        return PestoSystem()
+    if name == "mem0":
+        from evals.systems.mem0_sys import Mem0System
+
+        return Mem0System()
+    if name == "wiki":
+        from evals.systems.wiki import WikiSystem
+
+        return WikiSystem()
+    if name == "columns":
+        from evals.systems.columns import ColumnsSystem
+
+        return ColumnsSystem(embedder=embedder)
+    raise SystemExit(f"unknown system {name}")
+
+
+async def _run_system(system, cases: list[dict]) -> dict:
+    try:
+        await system.setup()
+    except SystemUnavailableError as exc:
+        return {"unavailable": str(exc), "cases": []}
+    except Exception as exc:
+        return {
+            "unavailable": f"setup raised {type(exc).__name__}: {exc}",
+            "cases": [],
+        }
+    scored = []
+    try:
+        for index, case in enumerate(cases, start=1):
+            print(f"[{system.name}] {index}/{len(cases)} {case['id']}", flush=True)
+            try:
+                raw = await system.run_case(case)
+            except Exception as exc:
+                raw = {
+                    "queries": [],
+                    "links": [],
+                    "archived": [],
+                    "relations": [],
+                    "dream": None,
+                    "write_error": f"{type(exc).__name__}: {exc}",
+                }
+            by_id = (
+                {
+                    case["queries"][i]["id"]: raw["queries"][i]
+                    for i in range(len(raw["queries"]))
+                }
+                if raw["queries"]
+                else {}
+            )
+            # Preserve query order. Missing searches are empty results.
+            ordered = []
+            for query in case["queries"]:
+                got = by_id.get(query["id"]) or {
+                    "hits": [],
+                    "latency_s": None,
+                    "access_denied": None,
+                }
+                ordered.append({"id": query["id"], **got})
+            row = score_case(
+                case,
+                ordered,
+                links=raw.get("links"),
+                archived=raw.get("archived"),
+                supports_archive=system.supports_archive,
+                supports_links=system.supports_links,
+                write_error=raw.get("write_error"),
+            )
+            row["dream"] = raw.get("dream")
+            row["relations"] = raw.get("relations")
+            scored.append(row)
+            PARTIAL.write_text(
+                json.dumps(
+                    {"system": system.name, "done": [c["id"] for c in scored]}, indent=2
+                ),
+                encoding="utf-8",
+            )
+    finally:
+        await system.aclose()
+    metrics = aggregate(
+        scored,
+        supports_links=system.supports_links,
+        supports_archive=system.supports_archive,
+    )
+    return {"metrics": metrics, "cases": scored, "unavailable": None}
+
+
+async def _async_main(args) -> dict:
+    from loguru import logger
+
+    logger.remove()
+    logger.add(lambda msg: None, level="ERROR")
+    names = [part.strip() for part in args.systems.split(",") if part.strip()]
+    wanted = set(args.cases.split(",")) if args.cases else None
+    cases = load_cases(ids=wanted)
+    if not cases:
+        raise SystemExit("no cases matched")
+    model = args.model or os.environ.get("PESTO_LLM_MODEL") or "qwen2.5:3b"
+    note = ensure_ollama(model)
+    notes = [note] if note else []
+    embedder = None
+    if "columns" in names or "pesto" in names:
+        from pesto_core.embed.local_client import LocalEmbedder
+
+        embedder = LocalEmbedder()
+    systems = {}
+    for name in names:
+        system = _build(name, embedder)
+        systems[name] = await _run_system(system, cases)
+    hardware = collect_hardware()
+    regression_rows = []
+    baseline = None
+    if BASELINE.is_file() and not args.write_baseline:
+        baseline = json.loads(BASELINE.read_text(encoding="utf-8"))
+        for name, payload in systems.items():
+            if payload.get("unavailable"):
+                if name in (baseline.get("systems") or {}):
+                    regression_rows.append(
+                        f"{name}: baseline existed but this run did not start"
+                    )
+                continue
+            regression_rows.extend(
+                regressions(payload["metrics"], baseline, system=name)
+            )
+    results = {
+        "date": date.today().isoformat(),
+        "hardware": hardware,
+        "systems": systems,
+        "notes": notes,
+        "regressions": regression_rows,
+        "standard": "evals/STANDARD.md",
+    }
+    report_path = REPORTS / f"{results['date']}.json"
+    write_results(report_path, results)
+    if args.write_baseline:
+        payload = {
+            "date": results["date"],
+            "model": hardware.get("llm_model"),
+            "embedder": hardware.get("embedder"),
+            "llm_digest": hardware.get("llm_digest"),
+            "systems": {
+                name: data["metrics"]
+                for name, data in systems.items()
+                if data.get("metrics")
+            },
+        }
+        BASELINE.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    print(f"wrote {report_path} and {report_path.with_suffix('.md')}", flush=True)
+    if args.fail_on_regression and regression_rows:
+        print("REGRESSIONS:", flush=True)
+        for row in regression_rows:
+            print(f"  {row}", flush=True)
+        raise SystemExit(1)
+    if args.fail_on_regression and not BASELINE.is_file() and not args.write_baseline:
+        print("REGRESSION CHECK FAILED: evals/baseline.json is missing", flush=True)
+        raise SystemExit(1)
+    return results
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Run the Pesto memory evaluation")
+    parser.add_argument(
+        "--systems",
+        default="pesto,mem0,wiki,columns",
+        help="Comma-separated: pesto, mem0, wiki, columns",
+    )
+    parser.add_argument("--cases", default="", help="Comma-separated case ids")
+    parser.add_argument("--model", default="qwen2.5:3b")
+    parser.add_argument(
+        "--write-baseline",
+        action="store_true",
+        help="Overwrite evals/baseline.json with this run",
+    )
+    parser.add_argument(
+        "--fail-on-regression",
+        action="store_true",
+        help="Exit 1 when a gated metric regresses past the committed baseline",
+    )
+    args = parser.parse_args(argv)
+    try:
+        asyncio.run(_async_main(args))
+    except SystemExit as exc:
+        code = exc.code
+        return int(code) if isinstance(code, int) else 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

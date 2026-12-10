@@ -1,0 +1,37 @@
+{
+  "id": "abstain-badge-color",
+  "concern": "A question the notes never answer must not be filled with a neighbor.",
+  "source": "https://arxiv.org/abs/2410.10813",
+  "scenario": "The only note is about the noon bell. Nothing mentions a bicycle.",
+  "why": "The only note is about the noon bell. Nothing mentions a bicycle.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "bell",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The harbor bell rings at noon.",
+      "match": "rings at noon"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-bike",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "What color is Sera's bicycle?",
+      "gold": [],
+      "must_not": [],
+      "why": "No note mentions a bicycle. Returning the bell, or anything else, is a false memory.",
+      "metrics": [
+        "abstention"
+      ],
+      "abstention": true
+    }
+  ]
+}

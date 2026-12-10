@@ -1,0 +1,95 @@
+{
+  "id": "food-span-links",
+  "concern": "Risotto links to mushroom risotto. Pizza does not link to risotto.",
+  "source": "https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f",
+  "scenario": "Two risotto notes share the dish. Two pizza notes share pizza. The dishes do not cross.",
+  "why": "Two risotto notes share the dish. Two pizza notes share pizza. The dishes do not cross.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "love",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "I love mushroom risotto.",
+      "match": "mushroom risotto"
+    },
+    {
+      "local_id": "hates",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "Jonah hates risotto.",
+      "match": "hates risotto"
+    },
+    {
+      "local_id": "pizza",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "I love pizza.",
+      "match": "love pizza"
+    },
+    {
+      "local_id": "priya",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "Priya hates pizza.",
+      "match": "hates pizza"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-risotto",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "Who hates risotto?",
+      "gold": [
+        "hates"
+      ],
+      "must_not": [],
+      "why": "Jonah's note is the one that says he hates risotto.",
+      "metrics": [
+        "recall"
+      ]
+    }
+  ],
+  "links": {
+    "must": [
+      {
+        "a": "love",
+        "b": "hates",
+        "why": "Mushroom risotto and risotto are the same dish under the whole-word span rule."
+      },
+      {
+        "a": "pizza",
+        "b": "priya",
+        "why": "Both notes are about pizza, so they share that entity."
+      }
+    ],
+    "must_not": [
+      {
+        "a": "love",
+        "b": "pizza",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      },
+      {
+        "a": "love",
+        "b": "priya",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      },
+      {
+        "a": "hates",
+        "b": "pizza",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      },
+      {
+        "a": "hates",
+        "b": "priya",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      }
+    ]
+  }
+}

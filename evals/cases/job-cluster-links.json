@@ -1,0 +1,73 @@
+{
+  "id": "job-cluster-links",
+  "concern": "An occupation and a workplace limit link. A food preference does not.",
+  "source": "https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f",
+  "scenario": "Cartographer and the publishing freeze are work. Pizza is not.",
+  "why": "Cartographer and the publishing freeze are work. Pizza is not.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "role",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "I am a cartographer.",
+      "match": "cartographer"
+    },
+    {
+      "local_id": "freeze",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "There is a publishing freeze at work right now.",
+      "match": "publishing freeze"
+    },
+    {
+      "local_id": "pizza",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "I like pizza.",
+      "match": "pizza"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-job",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "What is Sera's occupation?",
+      "gold": [
+        "role"
+      ],
+      "must_not": [],
+      "why": "Cartographer is the occupation. The freeze is a workplace limit, not the job title.",
+      "metrics": [
+        "recall"
+      ]
+    }
+  ],
+  "links": {
+    "must": [
+      {
+        "a": "role",
+        "b": "freeze",
+        "why": "The occupation and the workplace limit are both work, so they share the job cluster."
+      }
+    ],
+    "must_not": [
+      {
+        "a": "role",
+        "b": "pizza",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      },
+      {
+        "a": "freeze",
+        "b": "pizza",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      }
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+# Optional systems. Pesto itself stays on the lockfile in pyproject.toml.
+# Install into the project venv: uv pip install --python .venv/bin/python -r evals/requirements.txt
+mem0ai==2.0.1
+ollama==0.6.1

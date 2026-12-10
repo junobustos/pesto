@@ -1,0 +1,48 @@
+{
+  "id": "dream-aged-channel",
+  "concern": "After a later dream, the build channel is still findable.",
+  "source": "https://arxiv.org/abs/2410.10813",
+  "scenario": "Two notes name build channel lark-17. Dream runs three weeks later.",
+  "why": "Two notes name build channel lark-17. Dream runs three weeks later.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "uses",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Project Lark uses build channel lark-17 for the harbor.",
+      "match": "lark-17"
+    },
+    {
+      "local_id": "ships",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The harbor release notes say build channel lark-17 is the one we ship.",
+      "match": "lark-17"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-channel",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Which build channel does Project Lark ship?",
+      "gold": [
+        "uses",
+        "ships"
+      ],
+      "must_not": [],
+      "why": "lark-17 is the channel. A gist may replace the notes only if that token survives.",
+      "metrics": [
+        "recall"
+      ]
+    }
+  ],
+  "dream": true,
+  "age_before_dream_hours": 504
+}

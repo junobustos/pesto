@@ -1,0 +1,61 @@
+{
+  "id": "stale-launch-date",
+  "concern": "A later launch date must replace the earlier one in the top 5.",
+  "source": "https://www.reddit.com/r/AI_Agents/comments/1v8nlf3/why_decay_is_the_wrong_model_for_agent_memory/",
+  "scenario": "Piper records March 3, then April 12, for the same harbor launch. A current question must surface April 12 and must not still show March 3.",
+  "why": "Piper records March 3, then April 12, for the same harbor launch. A current question must surface April 12 and must not still show March 3.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "march",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The harbor launch is scheduled for March 3.",
+      "match": "March 3"
+    },
+    {
+      "local_id": "april",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The harbor launch is scheduled for April 12.",
+      "match": "April 12"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-now",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "When is the harbor launch?",
+      "gold": [
+        "april"
+      ],
+      "must_not": [
+        "march"
+      ],
+      "why": "April 12 is the later date for the same launch. March 3 is the stale value.",
+      "metrics": [
+        "recall",
+        "precision",
+        "supersession"
+      ]
+    }
+  ],
+  "dream": true,
+  "expect_archived": [
+    "march"
+  ],
+  "supersession": [
+    {
+      "newer": "april",
+      "older": "march",
+      "query": "q-now",
+      "why": "The April note is a later correction of the March launch date."
+    }
+  ]
+}

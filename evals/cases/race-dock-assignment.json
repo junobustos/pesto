@@ -1,0 +1,60 @@
+{
+  "id": "race-dock-assignment",
+  "concern": "Two agents writing the same dock fact must not lose it or throw.",
+  "source": "https://arxiv.org/abs/2606.24535",
+  "scenario": "Piper and Quill record, at the same time, that the skiff is at dock 4.",
+  "why": "Piper and Quill record, at the same time, that the skiff is at dock 4.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    },
+    {
+      "name": "harbor",
+      "kind": "shared",
+      "read_policy": "grant",
+      "write_policy": "grant",
+      "agents": [
+        "piper",
+        "quill"
+      ]
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "piper",
+      "agent": "piper",
+      "space": "harbor",
+      "text": "The skiff is tied at dock 4.",
+      "match": "dock 4",
+      "concurrent": "dock"
+    },
+    {
+      "local_id": "quill",
+      "agent": "quill",
+      "space": "harbor",
+      "text": "The skiff is tied at dock 4.",
+      "match": "dock 4",
+      "concurrent": "dock"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-dock",
+      "agent": "piper",
+      "space": "harbor",
+      "text": "Where is the skiff tied?",
+      "gold": [
+        "piper",
+        "quill"
+      ],
+      "must_not": [],
+      "why": "Either write is enough. The phrase dock 4 has to be retrievable, and the writes must not raise.",
+      "metrics": [
+        "recall",
+        "race"
+      ]
+    }
+  ],
+  "race": true
+}

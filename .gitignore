@@ -37,7 +37,11 @@ backups/
 *.tfvars
 *.log
 .DS_Store
-evals/reports/
+# Scratch reruns stay untracked. Dated reports and result JSON are the
+# committed record of a run (see evals/STANDARD.md).
+evals/reports/*
+!evals/reports/*.md
+!evals/reports/*.json
 evals/longitudinal/archive/
 evals/longitudinal/datasets/llm_cache*.jsonl
 node_modules/

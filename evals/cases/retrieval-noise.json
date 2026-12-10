@@ -1,0 +1,151 @@
+{
+  "id": "retrieval-noise",
+  "concern": "The right note still ranks when many unrelated harbor notes are stored.",
+  "source": "https://arxiv.org/abs/2402.17753",
+  "scenario": "Sixteen unrelated harbor chores sit beside one note about drawer 9.",
+  "why": "Sixteen unrelated harbor chores sit beside one note about drawer 9.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "k1",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The galley kettle whistles at dawn.",
+      "match": "galley kettle"
+    },
+    {
+      "local_id": "k2",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Pier 3 needs a new rope coil.",
+      "match": "rope coil"
+    },
+    {
+      "local_id": "k3",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The foghorn was tested on Tuesday.",
+      "match": "foghorn"
+    },
+    {
+      "local_id": "k4",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Chart pencil stock is low.",
+      "match": "pencil stock"
+    },
+    {
+      "local_id": "k5",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The buoy shed door sticks.",
+      "match": "buoy shed"
+    },
+    {
+      "local_id": "k6",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Amina logged the rain gauge.",
+      "match": "rain gauge"
+    },
+    {
+      "local_id": "k7",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Theo mended the signal flags.",
+      "match": "signal flags"
+    },
+    {
+      "local_id": "k8",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The night watch starts at 22:00.",
+      "match": "22:00"
+    },
+    {
+      "local_id": "k9",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Locker A holds spare oilskins.",
+      "match": "oilskins"
+    },
+    {
+      "local_id": "k10",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The catboat sail was patched.",
+      "match": "catboat sail"
+    },
+    {
+      "local_id": "k11",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Jonah filed the fuel receipt.",
+      "match": "fuel receipt"
+    },
+    {
+      "local_id": "k12",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The lamp room glass is clean.",
+      "match": "lamp room"
+    },
+    {
+      "local_id": "k13",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Quill updated the visitor log.",
+      "match": "visitor log"
+    },
+    {
+      "local_id": "k14",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Nia sharpened the sounding lead.",
+      "match": "sounding lead"
+    },
+    {
+      "local_id": "k15",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Piper labeled the paint tins.",
+      "match": "paint tins"
+    },
+    {
+      "local_id": "k16",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Beck coiled the heaving line.",
+      "match": "heaving line"
+    },
+    {
+      "local_id": "battery",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The spare radio battery is in drawer 9 of the chart room.",
+      "match": "drawer 9"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-battery",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Where is the spare radio battery?",
+      "gold": [
+        "battery"
+      ],
+      "must_not": [],
+      "why": "Drawer 9 is the only note about the radio battery. The chores are distractors.",
+      "metrics": [
+        "recall",
+        "precision"
+      ]
+    }
+  ]
+}

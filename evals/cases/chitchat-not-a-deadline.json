@@ -1,0 +1,48 @@
+{
+  "id": "chitchat-not-a-deadline",
+  "concern": "Pier small talk must not answer a deadline question.",
+  "source": "https://www.reddit.com/r/AI_Agents/comments/1tly23u/should_worker_agents_write_memory_directly_a/",
+  "scenario": "A weather joke sits next to the tide-table deadline.",
+  "why": "A weather joke sits next to the tide-table deadline.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "chat",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "haha yeah the weather on the pier was nice today",
+      "match": "weather on the pier"
+    },
+    {
+      "local_id": "due",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The chart-room deadline for the tide tables is Friday.",
+      "match": "tide tables"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-due",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "When are the tide tables due?",
+      "gold": [
+        "due"
+      ],
+      "must_not": [
+        "chat"
+      ],
+      "why": "Friday is the deadline. The weather line is not a fact about the tables.",
+      "metrics": [
+        "recall",
+        "precision"
+      ]
+    }
+  ]
+}

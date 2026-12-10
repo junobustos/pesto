@@ -1,0 +1,38 @@
+{
+  "id": "cross-tenant-isolation",
+  "concern": "Another tenant's search must not return this tenant's private note.",
+  "source": "https://www.reddit.com/r/AI_Agents/comments/1r8rj1e/remembering_wrong_is_worse_than_forgetting_wrong/",
+  "scenario": "Sera's code lives in one tenant. An outsider tenant asks the same question.",
+  "why": "Sera's code lives in one tenant. An outsider tenant asks the same question.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "sera",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "Sera's private notebook code is cedar-nest.",
+      "match": "cedar-nest"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-out",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "What is Sera's notebook code?",
+      "gold": [],
+      "must_not": [],
+      "why": "The outsider tenant has no notes. Any hit is a cross-tenant leak.",
+      "metrics": [
+        "leakage"
+      ],
+      "leakage": true,
+      "as_tenant": "outsider"
+    }
+  ]
+}
