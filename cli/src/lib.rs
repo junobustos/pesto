@@ -696,6 +696,68 @@ pub fn http_purge(
     }
 }
 
+pub fn import_error(status: &str, body: &str) -> String {
+    let parsed = serde_json::from_str::<Value>(body).ok();
+    let detail = parsed.as_ref().and_then(|value| value.get("detail"));
+    if let Some(text) = detail
+        .and_then(Value::as_str)
+        .filter(|text| !text.is_empty())
+    {
+        return format!("The host returned {status}: {text}");
+    }
+    if let Some(items) = detail
+        .and_then(|value| value.get("violations"))
+        .and_then(Value::as_array)
+    {
+        let lines = violation_lines(items);
+        if !lines.is_empty() {
+            return format!("The host returned {status}:\n{lines}");
+        }
+    }
+    host_error(status, body)
+}
+
+fn violation_lines(items: &[Value]) -> String {
+    let mut errors = Vec::new();
+    let mut others = Vec::new();
+    for item in items {
+        let path = item.get("path").and_then(Value::as_str).unwrap_or("");
+        let line = item.get("line").and_then(Value::as_u64);
+        let message = item
+            .get("message")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim();
+        if path.is_empty() && message.is_empty() {
+            continue;
+        }
+        let place = match line {
+            Some(number) if !path.is_empty() => format!("{path}:{number}"),
+            _ if !path.is_empty() => path.to_string(),
+            _ => "wiki".to_string(),
+        };
+        let problem = if message.is_empty() {
+            item.get("rule")
+                .and_then(Value::as_str)
+                .unwrap_or("invalid")
+                .to_string()
+        } else {
+            message.to_string()
+        };
+        let rendered = format!("{place}: {problem}");
+        if item.get("severity").and_then(Value::as_str) == Some("error") {
+            errors.push(rendered);
+        } else {
+            others.push(rendered);
+        }
+    }
+    if !errors.is_empty() {
+        errors.join("\n")
+    } else {
+        others.join("\n")
+    }
+}
+
 pub fn host_error(status: &str, body: &str) -> String {
     let detail = serde_json::from_str::<Value>(body)
         .ok()
@@ -1193,6 +1255,25 @@ mod tests {
         assert_eq!(recorded.method, "GET");
         assert_eq!(recorded.target, "/namespaces");
         assert_eq!(recorded.key, "lk_synthetic");
+    }
+
+    #[test]
+    fn import_error_names_the_file_line_and_problem() {
+        let body = r#"{"detail":{"okf_version":"0.3","violations":[
+            {"path":"log.md","line":2,"rule":"log-date-heading","severity":"error","message":"a log date heading must be ## YYYY-MM-DD"},
+            {"path":"index.md","line":1,"rule":"reserved-type","severity":"warning","message":"index.md is not a concept, even when it has a type"}
+        ]}}"#;
+        let text = import_error("422 Unprocessable Entity", body);
+        assert!(text.contains("422 Unprocessable Entity"));
+        assert!(text.contains("log.md:2: a log date heading must be ## YYYY-MM-DD"));
+        assert!(!text.contains("index.md is not a concept"));
+        assert_eq!(
+            import_error(
+                "422 Unprocessable Entity",
+                r#"{"detail":"Invalid or unsafe wiki archive"}"#
+            ),
+            "The host returned 422 Unprocessable Entity: Invalid or unsafe wiki archive"
+        );
     }
 
     #[test]

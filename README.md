@@ -177,23 +177,20 @@ pesto login https://<your-host>.<tailnet>.ts.net
 printf '%s\n' "I keep my green notebook in the tool shed." | pesto send
 ```
 
-Wiki import needs a namespace id. There is no `pesto namespace` command. Create one with the host admin key. Policies are `grant` or `open`. Both default to `grant`. The response field `namespace_id` is what `--namespace` expects.
+Wiki import needs a Space. `pesto namespace create` makes one. Policies are `grant` or `open`. Both default to `grant`. `pesto namespace list` prints the id that `--namespace` expects.
 
 ```sh
-KEY=$(cat ~/.config/pesto/host-api-key)
-curl -sS -H "X-API-Key: $KEY" -H "Content-Type: application/json" \
-  -d '{"name":"notes","read_policy":"open","write_policy":"open"}' \
-  http://127.0.0.1:18080/namespaces
-pesto import ./wiki --namespace <namespace-id>
-pesto import ./wiki --namespace <namespace-id> --lenient --dry-run
+pesto namespace create notes --read open --write open
+pesto namespace list
+pesto import ./wiki --namespace <space-id>
+pesto import ./wiki --namespace <space-id> --lenient --dry-run
 ```
 
-The CLI does not search. Search is `GET /memories/search` or the MCP tool `search_memory`:
+Search from the CLI with `pesto search`. Omit `--namespace` to search Only you.
 
 ```sh
-curl -sS -G -H "X-API-Key: $KEY" \
-  --data-urlencode "query=Where do I keep my notebook?" \
-  http://127.0.0.1:18080/memories/search
+pesto search "Where do I keep my notebook?"
+pesto search "Where do I keep my notebook?" --namespace <space-id>
 ```
 
 `pesto status` reads `/health`, then `/status`. Plain HTTP is accepted for `localhost`, `127.0.0.1`, a name ending in `.ts.net`, and an address in `100.64.0.0/10`. Use HTTPS for every other host.
@@ -227,7 +224,10 @@ There is no `logout` command. `pesto login` replaces the saved host and key. The
 |---|---|
 | `pesto login <url>` | Check `/health`, then save the URL and read the API key |
 | `pesto send [--agent ID] [--namespace ID] [text]` | Queue one memory. Reads stdin when `text` is omitted |
-| `pesto import <dir> --namespace ID [--agent ID] [--dry-run] [--lenient]` | Pack a wiki directory and upload it. `--namespace` is required |
+| `pesto search <query> [--namespace ID] [--limit N]` | Search a Space, or Only you when `--namespace` is omitted |
+| `pesto namespace create <name> [--read open\|grant] [--write open\|grant]` | Create a Space |
+| `pesto namespace list` | List Spaces and their ids |
+| `pesto import <dir> --namespace ID [--agent ID] [--dry-run] [--lenient]` | Pack a wiki directory and upload it into a Space. `--namespace` is required |
 | `pesto status` | Read `/health`, then `/status` |
 | `pesto receipt <id>` | Show who wrote a memory and why it changed |
 | `pesto undo archive <id> --reason TEXT` | Make an archived memory active again |

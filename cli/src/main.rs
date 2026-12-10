@@ -1,10 +1,10 @@
 //! Lite Pesto client. It talks to a host and stores the API key in the OS keychain.
 use pesto::{
     config_path, health_is_pesto, help_text, http_namespace_create, http_namespace_list,
-    http_purge, http_receipt, http_search, http_undo, load_config, memory_body, nonempty_agent,
-    normalize_url, pack_wiki, parse_namespace_args, parse_purge_args, parse_receipt_args,
-    parse_search_args, parse_undo_args, save_config, valid_key, ClientConfig, NamespaceCommand,
-    KEYCHAIN_ACCOUNT, KEYCHAIN_SERVICE,
+    http_purge, http_receipt, http_search, http_undo, import_error, load_config, memory_body,
+    nonempty_agent, normalize_url, pack_wiki, parse_namespace_args, parse_purge_args,
+    parse_receipt_args, parse_search_args, parse_undo_args, save_config, valid_key, ClientConfig,
+    NamespaceCommand, KEYCHAIN_ACCOUNT, KEYCHAIN_SERVICE,
 };
 use reqwest::blocking::{multipart, Client};
 use reqwest::StatusCode;
@@ -224,7 +224,7 @@ fn import(args: impl Iterator<Item = String>) -> Result<(), String> {
         println!("{}", redact_keys(&body));
         Ok(())
     } else {
-        Err(format!("The host returned {status}"))
+        Err(import_error(&status.to_string(), &body))
     }
 }
 
