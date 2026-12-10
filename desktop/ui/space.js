@@ -10,6 +10,7 @@
     let explain = null;
     let graph = null;
     let viewing = 'list';
+    let pendingUndoId = null;
 
     $('view-list').addEventListener('click', () => setView('list').catch(ctx.fail));
     $('view-map').addEventListener('click', () => setView('map').catch(ctx.fail));
@@ -67,6 +68,31 @@
       box.replaceChildren();
       if (!list.length) box.appendChild(ctx.element('p', 'This space has no memories yet.', 'muted'));
       for (const memory of list) box.appendChild(memoryRow(memory, ''));
+      if (pendingUndoId != null) await paintListUndo(pendingUndoId);
+    }
+
+    async function paintListUndo(id) {
+      let receipt = null;
+      try {
+        receipt = await ctx.api('GET', `/memories/${encodeURIComponent(id)}/receipt`);
+      } catch (error) {
+        if (!missingMemory(error)) throw error;
+      }
+      if (receipt && !receipt.deleted_at) {
+        pendingUndoId = null;
+        return;
+      }
+      const box = $('memory-results');
+      const row = ctx.element('article', undefined, 'memory');
+      const head = ctx.element('header');
+      head.appendChild(ctx.element('h3', (receipt && receipt.text) || 'Deleted memory'));
+      const undo = ctx.element('button', 'Undo delete', 'link');
+      undo.type = 'button';
+      undo.addEventListener('click', () => undeleteMemory(id).catch(ctx.fail));
+      head.appendChild(undo);
+      row.appendChild(head);
+      if (box.firstChild) box.insertBefore(row, box.firstChild);
+      else box.appendChild(row);
     }
 
     function memoryRow(memory, sentence) {
@@ -145,6 +171,7 @@
       });
       ctx.message('Memory deleted. You can undo it here.');
       explain = null;
+      pendingUndoId = id;
       await show();
       if (viewing === 'map') await inspect(id);
     }
@@ -159,6 +186,7 @@
     }
 
     async function undeleteMemory(id) {
+      pendingUndoId = null;
       await ctx.api('POST', `/memories/${encodeURIComponent(id)}/undelete`, {}, {
         reason: 'Undo delete from the memory panel.',
       });
