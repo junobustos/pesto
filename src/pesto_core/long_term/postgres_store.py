@@ -26,6 +26,7 @@ from ._postgres_inbox import PostgresInboxOps
 from ._postgres_memory import PostgresMemoryOps
 from ._postgres_namespaces import PostgresNamespaceOps
 from ._postgres_platform import PostgresPlatformOps
+from ._postgres_receipts import PostgresReceiptOps
 from ._postgres_topics import PostgresTopicOps
 
 
@@ -111,6 +112,7 @@ class PostgresMemoryStore(
     PostgresNamespaceOps,
     PostgresPlatformOps,
     PostgresInboxOps,
+    PostgresReceiptOps,
 ):
     """MemoryStore backed by Postgres with pgvector (SQLAlchemy async).
 

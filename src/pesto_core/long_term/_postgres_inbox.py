@@ -38,6 +38,7 @@ class PostgresInboxOps:
         source: str | None = None,
         provenance: dict | None = None,
         topic_id: int | None = None,
+        api_key_id: int | None = None,
     ) -> int:
         """Commit a raw work-item row (status='pending') and return its id.
 
@@ -71,6 +72,7 @@ class PostgresInboxOps:
                         source=source,
                         provenance=provenance,
                         topic_id=topic_id,
+                        api_key_id=api_key_id,
                     )
                     .returning(memory_inbox.c.id)
                 )
@@ -102,7 +104,8 @@ class PostgresInboxOps:
                 FOR UPDATE SKIP LOCKED
             )
             RETURNING id, content, reference_frame, namespace_id, kind, depth,
-                      session_id, source, provenance, attempts, topic_id
+                      session_id, source, provenance, attempts, topic_id,
+                      api_key_id
             """
         )
         async with self._engine.begin() as conn:
@@ -127,6 +130,7 @@ class PostgresInboxOps:
                 "provenance": r[8],
                 "claim_generation": r[9],
                 "topic_id": r[10],
+                "api_key_id": r[11],
             }
             for r in sorted(rows, key=lambda r: r[0])
         ]

@@ -341,6 +341,7 @@ function spaceFixture() {
     tenant: { key_scope: 'tenant', agent_id: null },
   };
   let rows = [{ id: 7, text: 'Older note.', created_at: '2026-03-10T13:00:00Z' }];
+  let deletedReceipt = false;
   let landed = false;
   let memoryGets = 0;
   let graphGets = 0;
@@ -363,7 +364,30 @@ function spaceFixture() {
       }
       if (path === '/viz/search-explain') return { results: [], trace: { candidates: [] } };
       if (method === 'GET' && path === '/memories/7/trace') return { text: 'Older note.', created_at: '2026-03-10T13:00:00Z' };
+      if (method === 'GET' && path === '/memories/7/receipt') {
+        return deletedReceipt
+          ? {
+            id: 7,
+            text: 'Older note.',
+            agent_id: 'clerk',
+            api_key_label: 'desk',
+            session_id: 'chat-cedar',
+            source: 'rest',
+            deleted_at: '2026-05-02T00:00:00Z',
+            events: [{ type: 'delete', actor_agent: 'admin', reason: 'Deleted from the memory panel.' }],
+          }
+          : {
+            id: 7,
+            text: 'Older note.',
+            agent_id: 'clerk',
+            api_key_label: 'desk',
+            session_id: 'chat-cedar',
+            source: 'rest',
+            events: [],
+          };
+      }
       if (method === 'DELETE' && path === '/memories/7') {
+        deletedReceipt = true;
         rows = rows.filter(row => row.id !== 7);
         return { deleted: 7 };
       }
@@ -646,14 +670,50 @@ test('deleting a memory removes it from the list and the map inspector', async (
   await fixture.el('view-map').click();
   await tapped(7);
   assert.match(textOf(fixture.el('map-inspector')), /Older note/);
+  assert.match(textOf(fixture.el('map-inspector')), /Wrote by clerk, key desk/);
   await buttonsUnder(fixture.el('map-inspector'), 'Delete')[0].click();
-  assert.equal(textOf(fixture.el('map-inspector')).includes('Older note'), false);
-  assert.match(textOf(fixture.el('map-inspector')), /Select a memory/);
+  assert.match(textOf(fixture.el('map-inspector')), /Undo delete/);
+  assert.match(textOf(fixture.el('map-inspector')), /Deleted from the memory panel/);
   await fixture.el('view-list').click();
   const listed = textOf(fixture.el('memory-results'));
   assert.equal(listed.includes('Older note'), false);
   assert.match(listed, /no memories yet|0 memories/);
-  assert.equal(fixture.messages.at(-1), 'Memory deleted.');
+  assert.equal(fixture.messages.at(-1), 'Memory deleted. You can undo it here.');
+});
+
+test('undo delete renders when the trace of a deleted memory is missing', async () => {
+  const fixture = spaceFixture();
+  let tapped = null;
+  let deleted = false;
+  const original = fixture.ctx.api;
+  fixture.ctx.api = async (method, path, query, body) => {
+    if (method === 'DELETE' && path === '/memories/7') deleted = true;
+    if (deleted && method === 'GET' && path === '/memories/7/trace') {
+      throw new Error('Server returned 404: Memory 7 not found');
+    }
+    return original(method, path, query, body);
+  };
+  globalThis.cytoscape = function () { return {}; };
+  globalThis.requestAnimationFrame = callback => { callback(); return 0; };
+  globalThis.Playground = {
+    DOMAINS: [],
+    graph: {
+      init(_canvas, onTap) { tapped = onTap; },
+      setGraph() {},
+      clearSearch() {},
+      showSearch() {},
+    },
+  };
+  require('../ui/space.js');
+  const space = globalThis.PestoSpace.attach(fixture.ctx);
+  await space.open(fixture.state.spaceId, true);
+  await fixture.el('view-map').click();
+  await tapped(7);
+  await buttonsUnder(fixture.el('map-inspector'), 'Delete')[0].click();
+  const inspector = textOf(fixture.el('map-inspector'));
+  assert.match(inspector, /Undo delete/);
+  assert.match(inspector, /Deleted from the memory panel/);
+  assert.match(inspector, /Older note/);
 });
 
 test('saving on home updates the space list and recent memories once the write lands', async () => {

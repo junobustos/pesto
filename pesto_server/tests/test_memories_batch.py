@@ -44,7 +44,11 @@ async def test_batch_returns_202_with_queued_count():
     assert resp.status_code == 202
     assert resp.json() == {"queued": 3}
     base.add_many.assert_awaited_once_with(
-        ["a", "b", "c"], namespace_id=None, session_id=None, source="rest"
+        ["a", "b", "c"],
+        namespace_id=None,
+        session_id=None,
+        source="rest",
+        api_key_id=1,
     )
 
 
@@ -70,7 +74,11 @@ async def test_batch_namespace_acl_checked_once_before_enqueue():
     assert resp.status_code == 202
     store.get_namespace_access.assert_awaited_once()
     base.add_many.assert_awaited_once_with(
-        ["a", "b"], namespace_id=_NS_ID, session_id=None, source="rest"
+        ["a", "b"],
+        namespace_id=_NS_ID,
+        session_id=None,
+        source="rest",
+        api_key_id=1,
     )
 
 

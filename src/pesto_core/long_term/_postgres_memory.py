@@ -147,6 +147,7 @@ class PostgresMemoryOps:
                         # dormant one (links to archived rows would silently
                         # bridge it back into spreading activation).
                         .where(scoped.c.archived_at.is_(None))
+                        .where(scoped.c.deleted_at.is_(None))
                     )
                     if namespace_id is not None:
                         existing_q = existing_q.where(
@@ -330,16 +331,27 @@ class PostgresMemoryOps:
         return found
 
     async def delete_memory(
-        self, tenant_id: str, action_id: int, *, agent_id: str | None = None
+        self,
+        tenant_id: str,
+        action_id: int,
+        *,
+        agent_id: str | None = None,
+        reason: str | None = None,
+        actor_agent: str | None = None,
+        actor_key_id: int | None = None,
     ) -> bool:
-        # Pinned rows and gist versions are retained. A gist version's FK is
-        # ON DELETE RESTRICT, so a delete that races a pin or a version row
-        # fails closed (the row stays) instead of raising to the caller.
-        # ``agent_id`` set keeps a bound caller on that agent's rows. A miss,
-        # another agent, and a protected row all return False.
+        # Soft delete. The row stays so it can be restored. Pinned rows and
+        # gist versions are retained. ``agent_id`` set keeps a bound caller
+        # on that agent's rows. A miss, another agent, an already-deleted
+        # row, and a protected row all return False.
+        from ._postgres_receipts import _write_event
+        from .receipts import DEFAULT_DELETE_REASON, clean_reason
+
+        reason = clean_reason(reason, default=DEFAULT_DELETE_REASON)
         owned = [
             actions.c.tenant_id == tenant_id,
             actions.c.id == action_id,
+            actions.c.deleted_at.is_(None),
         ]
         if agent_id is not None:
             owned.append(actions.c.agent_id == agent_id)
@@ -355,8 +367,38 @@ class PostgresMemoryOps:
                 ).first()
                 if protected is not None:
                     return False
-                result = await conn.execute(delete(actions).where(*owned))
-            return result.rowcount > 0
+                # Gist versions are ON DELETE RESTRICT. A soft delete must
+                # fail closed the same way, or a historical gist would vanish
+                # from the topic while the version row still points at it.
+                version = (
+                    await conn.execute(
+                        select(topic_gist_versions.c.id).where(
+                            topic_gist_versions.c.gist_action_id == action_id
+                        )
+                    )
+                ).first()
+                if version is not None:
+                    return False
+                deleted = (
+                    await conn.execute(
+                        update(actions)
+                        .where(*owned)
+                        .values(deleted_at=func.now())
+                        .returning(actions.c.id)
+                    )
+                ).first()
+                if deleted is None:
+                    return False
+                await _write_event(
+                    conn,
+                    tenant_id,
+                    action_id,
+                    "delete",
+                    actor_agent=actor_agent or agent_id,
+                    actor_key_id=actor_key_id,
+                    reason=reason,
+                )
+            return True
         except IntegrityError:
             return False
 
@@ -413,6 +455,10 @@ class PostgresMemoryOps:
                     topic_gist_versions.c.gist_action_id.in_(targeted)
                 )
             )
+            ids = [row[0] for row in (await conn.execute(targeted)).fetchall()]
+            from ._postgres_receipts import scrub_memory_text
+
+            await scrub_memory_text(conn, tenant_id, ids)
             result = await conn.execute(stmt)
         return result.rowcount
 
@@ -438,6 +484,10 @@ class PostgresMemoryOps:
                     topic_gist_versions.c.gist_action_id.in_(targeted)
                 )
             )
+            ids = [row[0] for row in (await conn.execute(targeted)).fetchall()]
+            from ._postgres_receipts import scrub_memory_text
+
+            await scrub_memory_text(conn, tenant_id, ids)
             result = await conn.execute(delete(actions).where(*private))
         return result.rowcount
 
@@ -468,6 +518,7 @@ class PostgresMemoryOps:
             # Dormant (soft-archived) memories never compete in activation
             # (ADR-015 Phase 1) — they are consolidated into a gist, recoverable.
             .where(a.c.archived_at.is_(None))
+            .where(a.c.deleted_at.is_(None))
             .group_by(a.c.id)
             .order_by(func.max(1 - dist_expr).desc())
             .limit(top_k)
@@ -510,6 +561,7 @@ class PostgresMemoryOps:
             .select_from(domain_table.join(a, a.c.id == domain_table.c.action_id))
             .where(a.c.tenant_id == tenant_id)
             .where(a.c.archived_at.is_(None))
+            .where(a.c.deleted_at.is_(None))
             .order_by((1 - dist_expr).desc())
             .limit(1)
         )
@@ -537,6 +589,7 @@ class PostgresMemoryOps:
             .where(actions.c.tenant_id == tenant_id)
             .where(actions.c.text_embedding.is_not(None))
             .where(actions.c.archived_at.is_(None))
+            .where(actions.c.deleted_at.is_(None))
             .order_by((1 - dist_expr).desc())
             .limit(top_k)
         )
@@ -563,6 +616,7 @@ class PostgresMemoryOps:
             actions.c.tenant_id == tenant_id,
             actions.c.field == field,
             actions.c.archived_at.is_(None),
+            actions.c.deleted_at.is_(None),
         )
         if namespace_id is not None:
             q = q.where(actions.c.namespace_id == namespace_id)
@@ -584,6 +638,7 @@ class PostgresMemoryOps:
             select(actions.c.id)
             .where(actions.c.tenant_id == tenant_id)
             .where(actions.c.archived_at.is_(None))
+            .where(actions.c.deleted_at.is_(None))
             .order_by(actions.c.id)
         )
         if namespace_id is not None:
@@ -621,7 +676,9 @@ class PostgresMemoryOps:
             # its surviving neighbors — the opposite of link inheritance) and
             # REM could re-link the live graph to archived rows.
             .where(a1.c.archived_at.is_(None))
+            .where(a1.c.deleted_at.is_(None))
             .where(a2.c.archived_at.is_(None))
+            .where(a2.c.deleted_at.is_(None))
             .where(
                 action_links.c.action_id_1.in_(action_ids)
                 | action_links.c.action_id_2.in_(action_ids)
@@ -670,6 +727,7 @@ class PostgresMemoryOps:
                     ).where(
                         actions.c.tenant_id == tenant_id,
                         actions.c.id.in_(action_ids),
+                        actions.c.deleted_at.is_(None),
                     )
                 )
             ).fetchall()
@@ -824,6 +882,7 @@ class PostgresMemoryOps:
             )
             .where(actions.c.tenant_id == tenant_id)
             .where(actions.c.archived_at.is_(None))
+            .where(actions.c.deleted_at.is_(None))
             # Pinned memories and current gists of pinned topics are not
             # dormancy candidates. They stay out of the percentile too.
             .where(~action_is_protected(actions, tenant_id))
@@ -908,6 +967,7 @@ class PostgresMemoryOps:
             .where(
                 actions.c.tenant_id == tenant_id,
                 actions.c.archived_at.is_(None),
+                actions.c.deleted_at.is_(None),
             )
             .order_by(actions.c.created_at.asc(), actions.c.id.asc())
         )
@@ -965,6 +1025,7 @@ class PostgresMemoryOps:
             .where(
                 actions.c.tenant_id == tenant_id,
                 actions.c.archived_at.is_(None),
+                actions.c.deleted_at.is_(None),
                 actions.c.id > after_id,
             )
             .order_by(actions.c.id.asc())
@@ -1002,6 +1063,7 @@ class PostgresMemoryOps:
                 actions.c.tenant_id == tenant_id,
                 actions.c.id == action_id,
                 actions.c.archived_at.is_(None),
+                actions.c.deleted_at.is_(None),
             ]
             if namespace_id is not None:
                 scope.append(actions.c.namespace_id == namespace_id)
@@ -1070,26 +1132,58 @@ class PostgresMemoryOps:
                 )
         return len(pairs)
 
-    async def archive_actions(self, tenant_id: str, action_ids: list[int]) -> int:
+    async def archive_actions(
+        self,
+        tenant_id: str,
+        action_ids: list[int],
+        *,
+        actor: str | None = None,
+        reason: str | None = None,
+        related_memory_id: int | None = None,
+        actor_key_id: int | None = None,
+    ) -> int:
         """Soft-archive (demote) memories — set archived_at (ADR-015 Phase 2).
 
-        Idempotent: already-archived rows are skipped (archived_at IS NULL
-        guard). Returns the number of rows newly archived. Never deletes.
+        Idempotent: already-archived and soft-deleted rows are skipped.
+        Returns the number of rows newly archived. Never deletes. Each newly
+        archived row gets an archive receipt with the actor and reason.
         """
+        from ._postgres_receipts import _write_event
+        from .receipts import DEFAULT_ARCHIVE_REASON, clean_reason
+
         if not action_ids:
             return 0
+        reason = clean_reason(reason, default=DEFAULT_ARCHIVE_REASON)
         async with self._engine.begin() as conn:
-            result = await conn.execute(
-                actions.update()
-                .where(
-                    actions.c.tenant_id == tenant_id,
-                    actions.c.id.in_(action_ids),
-                    actions.c.archived_at.is_(None),
-                    ~action_is_protected(actions, tenant_id),
+            archived_ids = [
+                row[0]
+                for row in (
+                    await conn.execute(
+                        actions.update()
+                        .where(
+                            actions.c.tenant_id == tenant_id,
+                            actions.c.id.in_(action_ids),
+                            actions.c.archived_at.is_(None),
+                            actions.c.deleted_at.is_(None),
+                            ~action_is_protected(actions, tenant_id),
+                        )
+                        .values(archived_at=func.now())
+                        .returning(actions.c.id)
+                    )
+                ).fetchall()
+            ]
+            for archived_id in archived_ids:
+                await _write_event(
+                    conn,
+                    tenant_id,
+                    archived_id,
+                    "archive",
+                    actor_agent=actor,
+                    actor_key_id=actor_key_id,
+                    reason=reason,
+                    related_memory_id=related_memory_id,
                 )
-                .values(archived_at=func.now())
-            )
-        return result.rowcount or 0
+        return len(archived_ids)
 
     async def add_derivations(
         self,
@@ -1141,6 +1235,8 @@ class PostgresMemoryOps:
         inherit_to: list[int] | None = None,
         kind: str = "consolidation",
         not_retrieved_since: datetime | None = None,
+        actor: str | None = None,
+        reason: str | None = None,
     ) -> tuple[int, int]:
         """Atomically demote a gate-validated cluster behind its gist.
 
@@ -1187,6 +1283,7 @@ class PostgresMemoryOps:
                         actions.c.tenant_id == tenant_id,
                         actions.c.id == gist_id,
                         actions.c.archived_at.is_(None),
+                        actions.c.deleted_at.is_(None),
                     )
                 )
             ).scalar()
@@ -1223,18 +1320,39 @@ class PostgresMemoryOps:
             ).scalar()
             if protected:
                 return 0, 0
-            result = await conn.execute(
-                actions.update()
-                .where(
-                    actions.c.tenant_id == tenant_id,
-                    actions.c.id.in_(source_ids),
-                    actions.c.archived_at.is_(None),
-                )
-                .values(archived_at=func.now())
-            )
-            archived = result.rowcount or 0
+            archived_ids = [
+                row[0]
+                for row in (
+                    await conn.execute(
+                        actions.update()
+                        .where(
+                            actions.c.tenant_id == tenant_id,
+                            actions.c.id.in_(source_ids),
+                            actions.c.archived_at.is_(None),
+                            actions.c.deleted_at.is_(None),
+                        )
+                        .values(archived_at=func.now())
+                        .returning(actions.c.id)
+                    )
+                ).fetchall()
+            ]
+            archived = len(archived_ids)
             if archived == 0:
                 return 0, 0
+            from ._postgres_receipts import _write_event
+            from .receipts import DREAM_MERGE_REASON, clean_reason
+
+            merge_reason = clean_reason(reason, default=DREAM_MERGE_REASON)
+            for source_id in archived_ids:
+                await _write_event(
+                    conn,
+                    tenant_id,
+                    source_id,
+                    "merge",
+                    actor_agent=actor or "dream",
+                    reason=merge_reason,
+                    related_memory_id=gist_id,
+                )
             if edge_rows:
                 await conn.execute(
                     pg_insert(memory_derivations)
@@ -1549,7 +1667,10 @@ class PostgresMemoryOps:
         uncollected pending gists: they no longer accumulate memories, but the
         janitor must still visit them.
         """
-        live = select(actions.c.tenant_id).where(actions.c.archived_at.is_(None))
+        live = select(actions.c.tenant_id).where(
+            actions.c.archived_at.is_(None),
+            actions.c.deleted_at.is_(None),
+        )
         unresolved = select(dream_runs.c.tenant_id).where(
             (dream_runs.c.status == "running")
             | (dream_runs.c.pending_gist_ids != text("'[]'::jsonb"))
@@ -1588,6 +1709,9 @@ class PostgresMemoryOps:
             .order_by(actions.c.created_at.desc())
             .limit(top_k)
         )
+        # Soft-deleted rows stay out of listings. include_archived is the
+        # window into the archive, not into the trash.
+        q = q.where(actions.c.deleted_at.is_(None))
         if not include_archived:
             # Dormant memories leave listings too (ADR-015 Phase 1) — the
             # explicit flag is the audit/restore path into the archive.

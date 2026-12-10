@@ -551,6 +551,26 @@ class PostgresTopicOps:
                         )
                         .values(pinned_at=None, archived_at=func.now())
                     )
+                    from ._postgres_receipts import _write_event
+
+                    await _write_event(
+                        conn,
+                        tenant_id,
+                        previous_id,
+                        "archive",
+                        actor_agent=agent_id,
+                        reason="Replaced by a newer gist of this topic.",
+                        related_memory_id=gist_id,
+                    )
+                    await _write_event(
+                        conn,
+                        tenant_id,
+                        gist_id,
+                        "supersede",
+                        actor_agent=agent_id,
+                        reason="Replaced an older gist of this topic.",
+                        related_memory_id=previous_id,
+                    )
                     await conn.execute(
                         update(topic_gist_versions)
                         .where(
@@ -854,6 +874,9 @@ class PostgresTopicOps:
         to_action_id: int,
         relation_type: str,
         agent_id: str,
+        *,
+        reason: str | None = None,
+        actor_key_id: int | None = None,
     ) -> dict:
         """Record a typed edge. Idempotent. Both ends must be this tenant's
         and in the same scope (both private to the same shape of namespace,
@@ -895,6 +918,25 @@ class PostgresTopicOps:
                     .returning(memory_relations.c.id)
                 )
             ).first()
+            if inserted is not None and relation_type == "supersedes":
+                from ._postgres_receipts import _write_event
+                from .receipts import DEFAULT_SUPERSEDE_REASON, clean_reason
+
+                note = clean_reason(reason, default=DEFAULT_SUPERSEDE_REASON)
+                for memory_id, related in (
+                    (from_action_id, to_action_id),
+                    (to_action_id, from_action_id),
+                ):
+                    await _write_event(
+                        conn,
+                        tenant_id,
+                        memory_id,
+                        "supersede",
+                        actor_agent=agent_id,
+                        actor_key_id=actor_key_id,
+                        reason=note,
+                        related_memory_id=related,
+                    )
         return {
             "created": inserted is not None,
             "relation_type": relation_type,
@@ -951,6 +993,7 @@ async def _snapshot_sources(
             topic_memories.c.topic_id == topic["id"],
             actions.c.tenant_id == tenant_id,
             actions.c.archived_at.is_(None),
+            actions.c.deleted_at.is_(None),
             actions.c.id.notin_(superseded),
         )
         .order_by(actions.c.id.asc())

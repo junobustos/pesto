@@ -30,9 +30,31 @@ from ..auth import (
 )
 from ..ratelimit import enforce_rate_limit
 from ..state import get_app_state
-from ..tool_impls import MEMORY_BATCH_MAX, _resolve_topic_id
+from ..tool_impls import (
+    MEMORY_BATCH_MAX,
+    _resolve_topic_id,
+    memory_receipt_impl,
+    purge_memory_impl,
+    restore_memory_impl,
+    undelete_memory_impl,
+    undo_supersede_impl,
+)
 
 router = APIRouter()
+
+
+def _topic_http(exc: TopicError) -> HTTPException:
+    return HTTPException(status_code=exc.status_code, detail=exc.detail)
+
+
+class ReasonBody(BaseModel):
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class UndoSupersedeBody(BaseModel):
+    newer_id: int
+    older_id: int
+    reason: str = Field(min_length=1, max_length=500)
 
 
 class AddMemoryRequest(BaseModel):
@@ -130,6 +152,125 @@ async def memory_trace_endpoint(
     if trace is None:
         raise HTTPException(status_code=404, detail=f"Memory {memory_id} not found")
     return trace
+
+
+@router.get("/memories/{memory_id}/receipt")
+async def memory_receipt_route(
+    memory_id: int,
+    auth: tuple[str, int] = Depends(authenticated_tenant),
+):
+    """Who wrote this memory, what it replaced, and why later changes happened."""
+    tenant_id, _api_key_id = auth
+    bound = get_bound_agent_id()
+    try:
+        return await memory_receipt_impl(
+            get_app_state().store,
+            tenant_id,
+            bound or "admin",
+            memory_id,
+            admin=bound is None,
+        )
+    except TopicError as exc:
+        raise _topic_http(exc) from exc
+
+
+async def _undo_call(memory_call):
+    try:
+        return await memory_call
+    except TopicError as exc:
+        raise _topic_http(exc) from exc
+
+
+@router.post("/memories/{memory_id}/restore")
+async def restore_memory_route(
+    memory_id: int,
+    body: ReasonBody,
+    auth: tuple[str, int] = Depends(authenticated_tenant),
+):
+    """Make an archived memory active again. Does not undelete it."""
+    tenant_id, api_key_id = auth
+    bound = get_bound_agent_id()
+    return await _undo_call(
+        restore_memory_impl(
+            get_app_state().store,
+            tenant_id,
+            bound or "admin",
+            memory_id,
+            body.reason,
+            admin=bound is None,
+            actor_key_id=api_key_id,
+        )
+    )
+
+
+@router.post("/memories/{memory_id}/undelete")
+async def undelete_memory_route(
+    memory_id: int,
+    body: ReasonBody,
+    auth: tuple[str, int] = Depends(authenticated_tenant),
+):
+    """Clear a soft delete. An archived memory stays archived."""
+    tenant_id, api_key_id = auth
+    bound = get_bound_agent_id()
+    return await _undo_call(
+        undelete_memory_impl(
+            get_app_state().store,
+            tenant_id,
+            bound or "admin",
+            memory_id,
+            body.reason,
+            admin=bound is None,
+            actor_key_id=api_key_id,
+        )
+    )
+
+
+@router.post("/memories/supersede/undo")
+async def undo_supersede_route(
+    body: UndoSupersedeBody,
+    auth: tuple[str, int] = Depends(authenticated_tenant),
+):
+    """Reverse one supersedes link.
+
+    The older memory becomes active again. The newer memory stays. Both
+    receipts record this undo.
+    """
+    tenant_id, api_key_id = auth
+    bound = get_bound_agent_id()
+    return await _undo_call(
+        undo_supersede_impl(
+            get_app_state().store,
+            tenant_id,
+            bound or "admin",
+            body.newer_id,
+            body.older_id,
+            body.reason,
+            admin=bound is None,
+            actor_key_id=api_key_id,
+        )
+    )
+
+
+@router.post("/memories/{memory_id}/purge")
+async def purge_memory_route(
+    memory_id: int,
+    body: ReasonBody,
+    auth: tuple[str, int] = Depends(authenticated_tenant),
+):
+    """Hard-delete a memory. Tenant-admin key. The receipt drops the text."""
+    tenant_id, api_key_id = auth
+    bound = get_bound_agent_id()
+    return await _undo_call(
+        purge_memory_impl(
+            get_app_state().store,
+            tenant_id,
+            bound or "admin",
+            memory_id,
+            body.reason,
+            admin=bound is None,
+            actor_key_id=api_key_id,
+        )
+    )
 
 
 @router.get("/queries")
@@ -281,6 +422,7 @@ async def add_memory_endpoint(
         namespace_id=body.namespace_id,
         session_id=body.session_id,
         source="rest",
+        api_key_id=api_key_id,
         **add_kwargs,
     )
     asyncio.create_task(_log(tenant_id, "add_memory", api_key_id))
@@ -367,6 +509,7 @@ async def add_memories_batch_endpoint(
         namespace_id=body.namespace_id,
         session_id=body.session_id,
         source="rest",
+        api_key_id=api_key_id,
         **add_kwargs,
     )
     asyncio.create_task(_log(tenant_id, "add_memories_batch", api_key_id))
@@ -414,6 +557,7 @@ async def add_document_endpoint(
         namespace_id=namespace_id,
         session_id=session_id,
         source="rest",
+        api_key_id=api_key_id,
     )
     asyncio.create_task(_log(tenant_id, "add_document", api_key_id))
     return {"queued": True, "filename": file.filename, "chars": len(text)}
@@ -422,12 +566,24 @@ async def add_document_endpoint(
 @router.delete("/memories/{memory_id}")
 async def delete_memory_endpoint(
     memory_id: int,
+    reason: str | None = None,
     auth: tuple[str, int] = Depends(authenticated_tenant),
 ):
+    """Soft-delete a memory. It leaves search and can be restored.
+
+    ``reason`` is stored on the receipt. Omit it and the trail says
+    "Deleted." Purge is ``POST /memories/{id}/purge``.
+    """
     tenant_id, api_key_id = auth
     state = get_app_state()
+    bound = get_bound_agent_id()
     deleted = await state.store.delete_memory(
-        tenant_id, memory_id, agent_id=get_bound_agent_id()
+        tenant_id,
+        memory_id,
+        agent_id=bound,
+        reason=reason,
+        actor_agent=bound or "admin",
+        actor_key_id=api_key_id,
     )
     if not deleted:
         raise HTTPException(status_code=404, detail=f"Memory {memory_id} not found")

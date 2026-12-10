@@ -665,5 +665,9 @@ async def test_add_memory_with_namespace_member_succeeds():
 
     assert resp.status_code == 202
     mock_base.add.assert_awaited_once_with(
-        "hello", namespace_id=_NS_ID, session_id=None, source="rest"
+        "hello",
+        namespace_id=_NS_ID,
+        session_id=None,
+        source="rest",
+        api_key_id=1,
     )

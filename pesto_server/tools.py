@@ -32,12 +32,17 @@ from .tool_impls import (
     get_topic_impl,
     list_namespaces_impl,
     list_topics_impl,
+    memory_receipt_impl,
+    purge_memory_impl,
     rebuild_topic_gist_impl,
+    restore_memory_impl,
     search_memory_impl,
     set_memory_pinned_impl,
     set_topic_gist_impl,
     set_topic_pinned_impl,
     topic_error_text,
+    undelete_memory_impl,
+    undo_supersede_impl,
     update_topic_impl,
 )
 
@@ -612,6 +617,97 @@ def create_mcp() -> FastMCP:
                 from_action_id,
                 to_action_id,
                 relation_type,
+            )
+        )
+
+    @mcp.tool()
+    async def get_memory_receipt(memory_id: int, agent_id: str = "default") -> dict:
+        """Why a memory exists: who wrote it, from where, and what changed it.
+
+        Includes the original text, the key label, the session, what this
+        note replaced, what replaced it, and the reason on each change.
+        """
+        state = get_app_state()
+        return await _topic_call(
+            memory_receipt_impl(
+                state.store,
+                get_current_tenant_id(),
+                _bound_agent(agent_id),
+                memory_id,
+                admin=get_bound_agent_id() is None,
+            )
+        )
+
+    @mcp.tool()
+    async def restore_memory(
+        memory_id: int, reason: str, agent_id: str = "default"
+    ) -> dict:
+        """Make an archived memory active again. Records the reason."""
+        state = get_app_state()
+        return await _topic_call(
+            restore_memory_impl(
+                state.store,
+                get_current_tenant_id(),
+                _bound_agent(agent_id),
+                memory_id,
+                reason,
+                admin=get_bound_agent_id() is None,
+                actor_key_id=get_current_api_key_id(),
+            )
+        )
+
+    @mcp.tool()
+    async def undelete_memory(
+        memory_id: int, reason: str, agent_id: str = "default"
+    ) -> dict:
+        """Undo a soft delete. An archived memory stays archived."""
+        state = get_app_state()
+        return await _topic_call(
+            undelete_memory_impl(
+                state.store,
+                get_current_tenant_id(),
+                _bound_agent(agent_id),
+                memory_id,
+                reason,
+                admin=get_bound_agent_id() is None,
+                actor_key_id=get_current_api_key_id(),
+            )
+        )
+
+    @mcp.tool()
+    async def undo_supersede(
+        newer_id: int, older_id: int, reason: str, agent_id: str = "default"
+    ) -> dict:
+        """Reverse a supersede. The older note becomes active. The newer stays."""
+        state = get_app_state()
+        return await _topic_call(
+            undo_supersede_impl(
+                state.store,
+                get_current_tenant_id(),
+                _bound_agent(agent_id),
+                newer_id,
+                older_id,
+                reason,
+                admin=get_bound_agent_id() is None,
+                actor_key_id=get_current_api_key_id(),
+            )
+        )
+
+    @mcp.tool()
+    async def purge_memory(
+        memory_id: int, reason: str, agent_id: str = "default"
+    ) -> dict:
+        """Hard-delete a memory. Tenant-admin key. The receipt drops the text."""
+        state = get_app_state()
+        return await _topic_call(
+            purge_memory_impl(
+                state.store,
+                get_current_tenant_id(),
+                _bound_agent(agent_id),
+                memory_id,
+                reason,
+                admin=get_bound_agent_id() is None,
+                actor_key_id=get_current_api_key_id(),
             )
         )
 

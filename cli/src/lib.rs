@@ -143,6 +143,11 @@ Pesto client. This computer does not run the server.
   pesto namespace list
   pesto import <wiki-dir> --namespace ID [--agent ID] [--dry-run] [--lenient]
   pesto status                      Check /health and /status on the host
+  pesto receipt <id>                Show who wrote a memory and why it changed
+  pesto undo archive <id> --reason TEXT
+  pesto undo delete <id> --reason TEXT
+  pesto undo supersede <newer> <older> --reason TEXT
+  pesto purge <id> --reason TEXT    Hard-delete a memory (tenant-admin key)
   pesto version                     Print the client version
 
 The API key is stored in the OS keychain, not in a file."
@@ -454,6 +459,243 @@ pub fn http_namespace_list(base_url: &str, key: &str) -> Result<String, String> 
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub enum UndoCommand {
+    Archive {
+        id: u64,
+        reason: String,
+    },
+    Delete {
+        id: u64,
+        reason: String,
+    },
+    Supersede {
+        newer: u64,
+        older: u64,
+        reason: String,
+    },
+}
+
+fn memory_id(raw: &str) -> Result<u64, String> {
+    raw.parse::<u64>()
+        .map_err(|_| format!("{raw} is not a memory id"))
+}
+
+fn take_reason(args: &mut Vec<String>) -> Result<String, String> {
+    let index = args
+        .iter()
+        .position(|arg| arg == "--reason")
+        .ok_or("Pass --reason TEXT")?;
+    args.remove(index);
+    if index >= args.len() || args[index].starts_with("--") {
+        return Err("Pass --reason TEXT".into());
+    }
+    let reason = args.remove(index);
+    if reason.trim().is_empty() {
+        return Err("Pass --reason TEXT".into());
+    }
+    Ok(reason)
+}
+
+pub fn parse_receipt_args<I>(args: I) -> Result<u64, String>
+where
+    I: IntoIterator<Item = String>,
+{
+    let args: Vec<String> = args.into_iter().collect();
+    if args.len() != 1 {
+        return Err("Usage: pesto receipt <id>".into());
+    }
+    memory_id(&args[0])
+}
+
+pub fn parse_undo_args<I>(args: I) -> Result<UndoCommand, String>
+where
+    I: IntoIterator<Item = String>,
+{
+    let mut args: Vec<String> = args.into_iter().collect();
+    let reason = take_reason(&mut args)?;
+    match args.as_slice() {
+        [kind, id] if kind == "archive" => Ok(UndoCommand::Archive {
+            id: memory_id(id)?,
+            reason,
+        }),
+        [kind, id] if kind == "delete" => Ok(UndoCommand::Delete {
+            id: memory_id(id)?,
+            reason,
+        }),
+        [kind, newer, older] if kind == "supersede" => Ok(UndoCommand::Supersede {
+            newer: memory_id(newer)?,
+            older: memory_id(older)?,
+            reason,
+        }),
+        _ => Err(
+            "Usage: pesto undo archive <id> --reason TEXT | pesto undo delete <id> --reason TEXT | pesto undo supersede <newer> <older> --reason TEXT"
+                .into(),
+        ),
+    }
+}
+
+pub fn parse_purge_args<I>(args: I) -> Result<(u64, String), String>
+where
+    I: IntoIterator<Item = String>,
+{
+    let mut args: Vec<String> = args.into_iter().collect();
+    let reason = take_reason(&mut args)?;
+    if args.len() != 1 {
+        return Err("Usage: pesto purge <id> --reason TEXT".into());
+    }
+    Ok((memory_id(&args[0])?, reason))
+}
+
+fn text_of(value: &Value) -> String {
+    value.as_str().unwrap_or("").trim().to_string()
+}
+
+pub fn format_receipt(body: &str) -> Result<String, String> {
+    let value: Value = serde_json::from_str(body)
+        .map_err(|_| "The host returned an unexpected receipt".to_string())?;
+    let id = value.get("id").and_then(Value::as_u64).unwrap_or(0);
+    let mut lines = vec![
+        format!("Memory {id}"),
+        text_of(value.get("text").unwrap_or(&Value::Null)),
+    ];
+    let agent = text_of(value.get("agent_id").unwrap_or(&Value::Null));
+    let key = text_of(value.get("api_key_label").unwrap_or(&Value::Null));
+    let mut wrote = format!("Wrote by {agent}");
+    if !key.is_empty() {
+        wrote.push_str(&format!(", key {key}"));
+    }
+    let when = text_of(value.get("created_at").unwrap_or(&Value::Null));
+    if !when.is_empty() {
+        wrote.push_str(&format!(" at {when}"));
+    }
+    lines.push(wrote);
+    let session = text_of(value.get("session_id").unwrap_or(&Value::Null));
+    let source = text_of(value.get("source").unwrap_or(&Value::Null));
+    if !session.is_empty() || !source.is_empty() {
+        lines.push(format!("Session {session}, source {source}"));
+    }
+    lines.push(String::new());
+    lines.push("Replaces".into());
+    push_related(&mut lines, value.get("replaces"));
+    lines.push("Replaced by".into());
+    push_related(&mut lines, value.get("replaced_by"));
+    lines.push("Trail".into());
+    let events = value.get("events").and_then(Value::as_array);
+    if events.map(|items| items.is_empty()).unwrap_or(true) {
+        lines.push("- none".into());
+    } else if let Some(items) = events {
+        for event in items {
+            let kind = text_of(event.get("type").unwrap_or(&Value::Null));
+            let actor = text_of(event.get("actor_agent").unwrap_or(&Value::Null));
+            let reason = text_of(event.get("reason").unwrap_or(&Value::Null));
+            let mut row = format!("- {kind}");
+            if !actor.is_empty() {
+                row.push_str(&format!(" by {actor}"));
+            }
+            if !reason.is_empty() {
+                row.push_str(&format!(": {reason}"));
+            }
+            lines.push(row);
+        }
+    }
+    Ok(lines.join("\n"))
+}
+
+fn push_related(lines: &mut Vec<String>, value: Option<&Value>) {
+    let Some(items) = value.and_then(Value::as_array) else {
+        lines.push("- none".into());
+        return;
+    };
+    if items.is_empty() {
+        lines.push("- none".into());
+        return;
+    }
+    for item in items {
+        let id = item.get("id").and_then(Value::as_u64).unwrap_or(0);
+        let text = text_of(item.get("text").unwrap_or(&Value::Null));
+        lines.push(format!("- {id} {text}"));
+        let reason = text_of(item.get("reason").unwrap_or(&Value::Null));
+        if !reason.is_empty() {
+            lines.push(format!("  {reason}"));
+        }
+    }
+}
+
+fn authed(
+    builder: reqwest::blocking::RequestBuilder,
+    key: &str,
+) -> reqwest::blocking::RequestBuilder {
+    builder.header("X-API-Key", key)
+}
+
+pub fn http_receipt(base_url: &str, key: &str, memory_id: u64) -> Result<String, String> {
+    let response = authed(
+        blocking_client()?.get(format!("{base_url}/memories/{memory_id}/receipt")),
+        key,
+    )
+    .send()
+    .map_err(|_| "Cannot read the receipt".to_string())?;
+    let (status, body) = read_http(response)?;
+    if status.is_success() {
+        format_receipt(&body)
+    } else {
+        Err(host_error(status.as_str(), &body))
+    }
+}
+
+pub fn http_undo(base_url: &str, key: &str, command: &UndoCommand) -> Result<String, String> {
+    let (url, body) = match command {
+        UndoCommand::Archive { id, reason } => (
+            format!("{base_url}/memories/{id}/restore"),
+            json!({ "reason": reason }),
+        ),
+        UndoCommand::Delete { id, reason } => (
+            format!("{base_url}/memories/{id}/undelete"),
+            json!({ "reason": reason }),
+        ),
+        UndoCommand::Supersede {
+            newer,
+            older,
+            reason,
+        } => (
+            format!("{base_url}/memories/supersede/undo"),
+            json!({ "newer_id": newer, "older_id": older, "reason": reason }),
+        ),
+    };
+    let response = authed(blocking_client()?.post(url), key)
+        .json(&body)
+        .send()
+        .map_err(|_| "Cannot undo on the host".to_string())?;
+    let (status, response_body) = read_http(response)?;
+    if status.is_success() {
+        Ok(response_body)
+    } else {
+        Err(host_error(status.as_str(), &response_body))
+    }
+}
+
+pub fn http_purge(
+    base_url: &str,
+    key: &str,
+    memory_id: u64,
+    reason: &str,
+) -> Result<String, String> {
+    let response = authed(
+        blocking_client()?.post(format!("{base_url}/memories/{memory_id}/purge")),
+        key,
+    )
+    .json(&json!({ "reason": reason }))
+    .send()
+    .map_err(|_| "Cannot purge the memory".to_string())?;
+    let (status, body) = read_http(response)?;
+    if status.is_success() {
+        Ok(body)
+    } else {
+        Err(host_error(status.as_str(), &body))
+    }
+}
+
 pub fn host_error(status: &str, body: &str) -> String {
     let detail = serde_json::from_str::<Value>(body)
         .ok()
@@ -634,6 +876,60 @@ mod tests {
         assert!(help.contains("pesto login <url>"));
         assert!(help.contains("pesto version"));
         assert!(help.contains("pesto send [--agent ID] [--namespace ID] [text]"));
+        assert!(help.contains("pesto receipt <id>"));
+        assert!(help.contains("pesto undo supersede <newer> <older> --reason TEXT"));
+    }
+
+    #[test]
+    fn receipt_formats_writer_replacement_and_reason() {
+        let body = r#"{
+            "id": 12,
+            "text": "The hiring freeze at Northwind has been lifted.",
+            "agent_id": "clerk",
+            "api_key_label": "desk",
+            "created_at": "2026-05-02T15:00:00+00:00",
+            "session_id": "chat-northwind",
+            "source": "rest",
+            "replaces": [{"id": 9, "text": "The hiring freeze at Northwind is still in effect.", "reason": "Dream pass: this note updates the same subject, so the older note was archived."}],
+            "replaced_by": [],
+            "events": [
+                {"type": "add", "actor_agent": "clerk", "reason": null},
+                {"type": "supersede", "actor_agent": "dream", "reason": "Dream pass: this note updates the same subject, so the older note was archived."}
+            ]
+        }"#;
+        let text = format_receipt(body).unwrap();
+        assert!(text.contains("Memory 12"));
+        assert!(text.contains("Wrote by clerk, key desk"));
+        assert!(text.contains("Session chat-northwind, source rest"));
+        assert!(text.contains("hiring freeze at Northwind is still in effect"));
+        assert!(text.contains("Replaced by"));
+        assert!(text.contains("- supersede by dream:"));
+    }
+
+    #[test]
+    fn undo_args_require_a_reason() {
+        let undo = parse_undo_args([
+            "supersede".into(),
+            "12".into(),
+            "9".into(),
+            "--reason".into(),
+            "The freeze note was still right.".into(),
+        ])
+        .unwrap();
+        assert_eq!(
+            undo,
+            UndoCommand::Supersede {
+                newer: 12,
+                older: 9,
+                reason: "The freeze note was still right.".into(),
+            }
+        );
+        assert!(parse_undo_args(["archive".into(), "4".into()]).is_err());
+        assert_eq!(parse_receipt_args(["12".into()]).unwrap(), 12);
+        assert_eq!(
+            parse_purge_args(["4".into(), "--reason".into(), "Remove it.".into()]).unwrap(),
+            (4, "Remove it.".into())
+        );
     }
 
     #[test]

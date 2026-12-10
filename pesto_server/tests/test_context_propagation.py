@@ -117,5 +117,6 @@ async def test_tenant_id_propagates_to_add_memory(mock_store):
         session_id=None,
         source="add_memory",
         provenance=None,
+        api_key_id=1,
     )
     mock_store.lookup_api_key.assert_awaited_with(KEY_HASH)

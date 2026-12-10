@@ -129,7 +129,11 @@ async def test_rest_add_open_write_policy_allows_non_member():
     )
     assert resp.status_code == 202
     base.add.assert_awaited_once_with(
-        "x", namespace_id=_NS_ID, session_id=None, source="rest"
+        "x",
+        namespace_id=_NS_ID,
+        session_id=None,
+        source="rest",
+        api_key_id=1,
     )
 
 
