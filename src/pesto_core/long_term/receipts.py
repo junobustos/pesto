@@ -10,12 +10,10 @@ from __future__ import annotations
 REASON_MAX = 500
 
 DREAM_SUPERSEDE_REASON = (
-    "Dream pass: this note updates the same subject, so the older note "
-    "was archived."
+    "Dream pass: this note updates the same subject, so the older note was archived."
 )
 DREAM_MERGE_REASON = (
-    "Dream pass: folded into a shorter note that still answers for these "
-    "memories."
+    "Dream pass: folded into a shorter note that still answers for these memories."
 )
 DREAM_PURGE_REASON = (
     "Dream pass: removed an unfinished note that never replaced anything."
@@ -25,9 +23,7 @@ DEFAULT_DELETE_REASON = "Deleted."
 DEFAULT_SUPERSEDE_REASON = "Marked as replacing an older memory."
 # Undo supersede keeps the newer memory. It may still be true, and it may
 # have replaced more than one older note. Hiding it is a separate delete.
-UNDO_SUPERSEDE_RULE = (
-    "The older note is active again. The newer note stays."
-)
+UNDO_SUPERSEDE_RULE = "The older note is active again. The newer note stays."
 
 EVENT_TYPES = frozenset(
     {

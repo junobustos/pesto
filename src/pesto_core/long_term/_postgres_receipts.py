@@ -69,9 +69,7 @@ class PostgresReceiptOps:
                 text_snapshot=text_snapshot,
             )
 
-    async def get_memory_receipt(
-        self, tenant_id: str, memory_id: int
-    ) -> dict | None:
+    async def get_memory_receipt(self, tenant_id: str, memory_id: int) -> dict | None:
         """One document for who wrote a memory, what it replaced, and why.
 
         Includes soft-deleted rows. After a purge the action row is gone and

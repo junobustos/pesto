@@ -746,9 +746,7 @@ async def _authorize_memory(
         if owner_agent_id != agent_id:
             raise _memory_missing(memory_id)
         return
-    code = await check_namespace_access(
-        store, tenant_id, namespace_id, agent_id, mode
-    )
+    code = await check_namespace_access(store, tenant_id, namespace_id, agent_id, mode)
     if code == "forbidden":
         raise TopicError(
             f"Agent '{agent_id}' does not have {mode} access to this namespace",
@@ -878,9 +876,7 @@ async def undo_supersede_impl(
     actor_key_id: int | None,
 ) -> dict:
     reason = _reason_or_422(reason)
-    await _load_writable(
-        store, tenant_id, agent_id, [newer_id, older_id], admin=admin
-    )
+    await _load_writable(store, tenant_id, agent_id, [newer_id, older_id], admin=admin)
     result = await store.undo_supersede(
         tenant_id,
         newer_id,

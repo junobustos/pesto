@@ -666,9 +666,7 @@ def _build_mcp() -> FastMCP:
         return _get_state().get("bound_agent_id") is None
 
     @mcp.tool()
-    async def get_memory_receipt(
-        memory_id: int, agent_id: str | None = None
-    ) -> dict:
+    async def get_memory_receipt(memory_id: int, agent_id: str | None = None) -> dict:
         """Why a memory exists: writer, key, session, replacements, and reasons."""
         state = _get_state()
         agent_id = await _acting_agent(agent_id)
