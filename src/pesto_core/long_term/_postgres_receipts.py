@@ -184,15 +184,19 @@ class PostgresReceiptOps:
         add_event = next((item for item in event_dicts if item["type"] == "add"), None)
         purged = action is None
         text = None
-        if action is not None:
-            text = action["action_text"]
-        elif add_event and add_event["text"]:
-            text = add_event["text"]
+        if not purged:
+            if action is not None:
+                text = action["action_text"]
+            elif add_event and add_event["text"]:
+                text = add_event["text"]
+            else:
+                for item in reversed(event_dicts):
+                    if item["text"]:
+                        text = item["text"]
+                        break
         else:
-            for item in reversed(event_dicts):
-                if item["text"]:
-                    text = item["text"]
-                    break
+            for item in event_dicts:
+                item["text"] = None
         agent_id = None
         namespace_id = None
         created_at = None
@@ -228,7 +232,7 @@ class PostgresReceiptOps:
             bucket.append(
                 {
                     "id": other,
-                    "text": texts.get(other),
+                    "text": None if purged else texts.get(other),
                     "actor_agent": edge["created_by_agent"],
                     "at": _iso(edge["created_at"]),
                     "reason": _reason_for(event_dicts, other),
@@ -489,10 +493,11 @@ class PostgresReceiptOps:
                     actor_agent=actor_agent,
                     actor_key_id=actor_key_id,
                     reason=reason,
-                    text_snapshot=row["action_text"],
+                    text_snapshot=None,
                     memory_agent_id=row["agent_id"],
                     namespace_id=row["namespace_id"],
                 )
+                await scrub_memory_text(conn, tenant_id, [memory_id])
                 result = await conn.execute(delete(actions).where(*owned))
             return result.rowcount > 0
         except IntegrityError:
@@ -588,6 +593,24 @@ async def _insert_known(
             memory_agent_id=memory_agent_id,
             namespace_id=namespace_id,
         )
+    )
+
+
+async def scrub_memory_text(conn, tenant_id: str, memory_ids: list[int]) -> None:
+    """Drop stored memory text from the receipt trail for these ids.
+
+    Reasons, actors, and timestamps stay. Used when a memory is purged or
+    wiped by a privacy delete, so the original words are not recoverable.
+    """
+    if not memory_ids:
+        return
+    await conn.execute(
+        update(memory_events)
+        .where(
+            memory_events.c.tenant_id == tenant_id,
+            memory_events.c.memory_id.in_(memory_ids),
+        )
+        .values(text_snapshot=None)
     )
 
 

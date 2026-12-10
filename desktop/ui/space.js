@@ -362,24 +362,45 @@
       }
     }
 
+    function missingMemory(error) {
+      const message = String((error && error.message) || error || '');
+      return /404|not found/i.test(message);
+    }
+
     async function inspect(id) {
       const node = (graph && graph.nodes || []).find(item => item.id === id);
-      const trace = await ctx.api('GET', `/memories/${encodeURIComponent(id)}/trace`);
+      let trace = null;
+      try {
+        trace = await ctx.api('GET', `/memories/${encodeURIComponent(id)}/trace`);
+      } catch (error) {
+        if (!missingMemory(error)) throw error;
+      }
       let receipt = null;
       try {
         receipt = await ctx.api('GET', `/memories/${encodeURIComponent(id)}/receipt`);
       } catch (error) {
-        receipt = null;
+        if (!trace || !missingMemory(error)) throw error;
       }
+      if (!trace && !(receipt && receipt.id != null)) {
+        throw new Error('Memory not found.');
+      }
+      const shown = trace || {
+        text: (receipt && receipt.text) || '',
+        created_at: receipt && receipt.created_at,
+        reference_frame: null,
+        replaces: [],
+        linked_memories: [],
+        retrievals: [],
+      };
       const box = $('map-inspector');
       box.replaceChildren();
       if (node && node.is_gist) box.appendChild(ctx.element('div', 'Summary. Related memories folded into a shorter note.', 'summary-pill'));
-      box.appendChild(ctx.element('h2', trace.text || ''));
-      const when = W().ago(trace.created_at);
+      box.appendChild(ctx.element('h2', shown.text || ''));
+      const when = W().ago(shown.created_at);
       if (when) box.appendChild(ctx.element('p', when, 'meta'));
       const candidate = explain && (explain.trace.candidates || []).find(item => item.id === id);
       if (candidate) box.appendChild(ctx.element('p', W().matchSentence(candidate), 'why'));
-      const phrases = W().aboutPhrases(trace.reference_frame);
+      const phrases = W().aboutPhrases(shown.reference_frame);
       if (phrases.length) {
         const slots = ctx.element('div', undefined, 'slots');
         for (const phrase of phrases) {
@@ -390,7 +411,7 @@
         }
         box.appendChild(slots);
       }
-      const replaces = Array.isArray(trace.replaces) ? trace.replaces : [];
+      const replaces = Array.isArray(shown.replaces) ? shown.replaces : [];
       if (replaces.length) {
         box.appendChild(ctx.element('div', 'Replaces', 'kicker'));
         for (const older of replaces) {
@@ -402,7 +423,7 @@
           box.appendChild(button);
         }
       }
-      const linked = Array.isArray(trace.linked_memories) ? trace.linked_memories : [];
+      const linked = Array.isArray(shown.linked_memories) ? shown.linked_memories : [];
       if (linked.length) {
         box.appendChild(ctx.element('div', 'Connected to', 'kicker'));
         for (const link of linked) {
@@ -415,7 +436,7 @@
           box.appendChild(button);
         }
       }
-      const retrievals = Array.isArray(trace.retrievals) ? trace.retrievals : [];
+      const retrievals = Array.isArray(shown.retrievals) ? shown.retrievals : [];
       if (retrievals[0] && retrievals[0].query_text) {
         box.appendChild(ctx.element('p', `Last found for “${retrievals[0].query_text}”.`, 'faint'));
       }

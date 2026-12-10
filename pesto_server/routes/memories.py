@@ -257,7 +257,7 @@ async def purge_memory_route(
     body: ReasonBody,
     auth: tuple[str, int] = Depends(authenticated_tenant),
 ):
-    """Hard-delete a memory. The receipt trail keeps the text and the reason."""
+    """Hard-delete a memory. Tenant-admin key. The receipt drops the text."""
     tenant_id, api_key_id = auth
     bound = get_bound_agent_id()
     return await _undo_call(

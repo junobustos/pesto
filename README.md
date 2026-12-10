@@ -282,7 +282,7 @@ Authenticate with `X-API-Key`. `GET /health` returns `{"status":"ok"}` and does 
 | `POST` | `/memories/{id}/restore` | Make an archived memory active again. Body `{"reason": "..."}`. |
 | `POST` | `/memories/{id}/undelete` | Undo a soft delete. Body `{"reason": "..."}`. |
 | `POST` | `/memories/supersede/undo` | Reverse a supersede. The older memory becomes active again. The newer memory stays. Body `{"newer_id", "older_id", "reason"}`. |
-| `POST` | `/memories/{id}/purge` | Hard-delete a memory. The receipt keeps the text and the reason. |
+| `POST` | `/memories/{id}/purge` | Hard-delete a memory. Tenant-admin key. The receipt keeps the reason and drops the text. |
 | `POST` | `/documents` | Queue a document |
 | `GET` / `POST` | `/namespaces` | List or create a namespace |
 | `POST` | `/dream` | Start a consolidation pass (202). Admin key. |
@@ -293,7 +293,7 @@ Authenticate with `X-API-Key`. `GET /health` returns `{"status":"ok"}` and does 
 
 MCP is mounted at `/mcp`. The tools are `add_memory`, `search_memory`, `add_documents`, `add_memories_batch`, `dream`, topic create/rename/gist tools, pin and unpin for memories and topics, `add_relation` (`supersedes` or `contradicts`), `get_memory_receipt`, `restore_memory`, `undelete_memory`, `undo_supersede`, and `purge_memory`.
 
-A receipt names the agent and API key that wrote the memory, the session and source, the original text, what it replaced, and a reason for each supersede, archive, merge, delete, and undo. Dream passes write that reason themselves. Undo of a supersede puts the older memory back into search and leaves the newer memory in place, because the newer note may still be true and may have replaced more than one older note. Deleting the newer note is a separate step. An agent without write access to a Space cannot undo a memory there. A tenant-admin key can. Soft-deleted memories stay out of search until undelete. Purge removes the row.
+A receipt names the agent and API key that wrote the memory, the session and source, the original text, what it replaced, and a reason for each supersede, archive, merge, delete, and undo. Dream passes write that reason themselves. Undo of a supersede puts the older memory back into search and leaves the newer memory in place, because the newer note may still be true and may have replaced more than one older note. Deleting the newer note is a separate step. An agent without write access to a Space cannot undo a memory there. A tenant-admin key can. Soft-deleted memories stay out of search until undelete. Purge, deleting one agent's private memories, and clearing an agent's memories remove the row and the stored text. The receipt for a purged memory keeps ids, the action, timestamps, and the reason, and no longer includes the text. Only a tenant-admin key can purge.
 
 Stdio MCP is `python -m pesto_server.stdio`. It refuses to start until `PESTO_API_KEY` or `PESTO_STDIO_AUTH=local` is set. The default Compose stack does not publish Postgres, so HTTP MCP is the path for a containerized host.
 

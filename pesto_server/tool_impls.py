@@ -900,8 +900,16 @@ async def purge_memory_impl(
     admin: bool,
     actor_key_id: int | None,
 ) -> dict:
+    """Hard-delete one memory. Only a tenant-admin key may do this.
+
+    A bound agent, including one with write access to the Space or the
+    author of a private memory, is refused. The receipt keeps the reason
+    and drops the memory text.
+    """
     reason = _reason_or_422(reason)
-    await _load_writable(store, tenant_id, agent_id, [memory_id], admin=admin)
+    if not admin:
+        raise TopicError("Tenant-admin key required", status_code=403)
+    await _load_writable(store, tenant_id, agent_id, [memory_id], admin=True)
     purged = await store.purge_memory(
         tenant_id,
         memory_id,

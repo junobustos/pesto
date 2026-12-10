@@ -147,7 +147,7 @@ Pesto client. This computer does not run the server.
   pesto undo archive <id> --reason TEXT
   pesto undo delete <id> --reason TEXT
   pesto undo supersede <newer> <older> --reason TEXT
-  pesto purge <id> --reason TEXT    Hard-delete a memory
+  pesto purge <id> --reason TEXT    Hard-delete a memory (tenant-admin key)
   pesto version                     Print the client version
 
 The API key is stored in the OS keychain, not in a file."

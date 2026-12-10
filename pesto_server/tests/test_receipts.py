@@ -129,3 +129,55 @@ async def test_reader_sees_the_receipt_and_cannot_undo():
     finally:
         await client.aclose()
         await manager.__aexit__(None, None, None)
+
+
+async def _purge(store, key_result):
+    store.lookup_api_key = AsyncMock(return_value=key_result)
+    manager, client = await _client(store)
+    try:
+        return await client.post(
+            "/memories/7/purge",
+            headers=_HEADERS,
+            json={"reason": "Erase the cedar note."},
+        )
+    finally:
+        await client.aclose()
+        await manager.__aexit__(None, None, None)
+
+
+async def test_writer_cannot_purge_and_admin_can():
+    """Write access is not enough. Only a tenant-admin key may purge."""
+    writer = _store()
+    writer.get_namespace_access = AsyncMock(
+        return_value={
+            "read_policy": "open",
+            "write_policy": "open",
+            "can_read": True,
+            "can_write": True,
+        }
+    )
+    writer.describe_actions = AsyncMock(
+        return_value=[{"id": 7, "agent_id": "writer", "namespace_id": _NS}]
+    )
+    denied = await _purge(writer, ("test-tenant", 1, None, "writer"))
+    assert denied.status_code == 403
+    assert denied.json()["detail"] == "Tenant-admin key required"
+    writer.purge_memory.assert_not_awaited()
+
+    owner = _store()
+    owner.describe_actions = AsyncMock(
+        return_value=[{"id": 7, "agent_id": "writer", "namespace_id": None}]
+    )
+    own = await _purge(owner, ("test-tenant", 1, None, "writer"))
+    assert own.status_code == 403
+    assert own.json()["detail"] == "Tenant-admin key required"
+    owner.purge_memory.assert_not_awaited()
+
+    admin = _store()
+    admin.describe_actions = AsyncMock(
+        return_value=[{"id": 7, "agent_id": "writer", "namespace_id": _NS}]
+    )
+    allowed = await _purge(admin, ("test-tenant", 2, None, None))
+    assert allowed.status_code == 200
+    assert allowed.json() == {"purged": 7}
+    admin.purge_memory.assert_awaited()

@@ -681,6 +681,41 @@ test('deleting a memory removes it from the list and the map inspector', async (
   assert.equal(fixture.messages.at(-1), 'Memory deleted. You can undo it here.');
 });
 
+test('undo delete renders when the trace of a deleted memory is missing', async () => {
+  const fixture = spaceFixture();
+  let tapped = null;
+  let deleted = false;
+  const original = fixture.ctx.api;
+  fixture.ctx.api = async (method, path, query, body) => {
+    if (method === 'DELETE' && path === '/memories/7') deleted = true;
+    if (deleted && method === 'GET' && path === '/memories/7/trace') {
+      throw new Error('Server returned 404: Memory 7 not found');
+    }
+    return original(method, path, query, body);
+  };
+  globalThis.cytoscape = function () { return {}; };
+  globalThis.requestAnimationFrame = callback => { callback(); return 0; };
+  globalThis.Playground = {
+    DOMAINS: [],
+    graph: {
+      init(_canvas, onTap) { tapped = onTap; },
+      setGraph() {},
+      clearSearch() {},
+      showSearch() {},
+    },
+  };
+  require('../ui/space.js');
+  const space = globalThis.PestoSpace.attach(fixture.ctx);
+  await space.open(fixture.state.spaceId, true);
+  await fixture.el('view-map').click();
+  await tapped(7);
+  await buttonsUnder(fixture.el('map-inspector'), 'Delete')[0].click();
+  const inspector = textOf(fixture.el('map-inspector'));
+  assert.match(inspector, /Undo delete/);
+  assert.match(inspector, /Deleted from the memory panel/);
+  assert.match(inspector, /Older note/);
+});
+
 test('saving on home updates the space list and recent memories once the write lands', async () => {
   const nodes = installDocument();
   const messages = [];

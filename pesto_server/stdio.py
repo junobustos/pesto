@@ -745,7 +745,7 @@ def _build_mcp() -> FastMCP:
     async def purge_memory(
         memory_id: int, reason: str, agent_id: str | None = None
     ) -> dict:
-        """Hard-delete a memory. The receipt keeps the text and the reason."""
+        """Hard-delete a memory. Tenant-admin key. The receipt drops the text."""
         state = _get_state()
         agent_id = await _acting_agent(agent_id)
         return await _topic_call(

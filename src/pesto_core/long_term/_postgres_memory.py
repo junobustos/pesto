@@ -455,6 +455,10 @@ class PostgresMemoryOps:
                     topic_gist_versions.c.gist_action_id.in_(targeted)
                 )
             )
+            ids = [row[0] for row in (await conn.execute(targeted)).fetchall()]
+            from ._postgres_receipts import scrub_memory_text
+
+            await scrub_memory_text(conn, tenant_id, ids)
             result = await conn.execute(stmt)
         return result.rowcount
 
@@ -480,6 +484,10 @@ class PostgresMemoryOps:
                     topic_gist_versions.c.gist_action_id.in_(targeted)
                 )
             )
+            ids = [row[0] for row in (await conn.execute(targeted)).fetchall()]
+            from ._postgres_receipts import scrub_memory_text
+
+            await scrub_memory_text(conn, tenant_id, ids)
             result = await conn.execute(delete(actions).where(*private))
         return result.rowcount
 

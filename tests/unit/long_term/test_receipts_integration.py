@@ -58,6 +58,40 @@ def _embeddings():
     return {"entities": [("northwind", VEC)]}
 
 
+async def _assert_text_gone(store, tenant: str, needle: str) -> None:
+    """The original words are gone from actions and from the receipt trail."""
+    async with store._engine.connect() as conn:
+        action_hits = (
+            await conn.execute(
+                text(
+                    """
+                    SELECT count(*) FROM actions
+                    WHERE tenant_id = :tenant
+                      AND position(:needle in action_text) > 0
+                    """
+                ),
+                {"tenant": tenant, "needle": needle},
+            )
+        ).scalar()
+        event_hits = (
+            await conn.execute(
+                text(
+                    """
+                    SELECT count(*) FROM memory_events
+                    WHERE tenant_id = :tenant
+                      AND (
+                        position(:needle in coalesce(text_snapshot, '')) > 0
+                        OR position(:needle in coalesce(reason, '')) > 0
+                      )
+                    """
+                ),
+                {"tenant": tenant, "needle": needle},
+            )
+        ).scalar()
+    assert action_hits == 0
+    assert event_hits == 0
+
+
 class _Judge:
     async def generate(self, prompt, **kwargs):
         return '{"update": true}'
@@ -237,9 +271,12 @@ async def test_add_supersede_archive_delete_and_each_undo(store, tenant):
     )
     purged = await store.get_memory_receipt(tenant, older_id)
     assert purged["purged"] is True
-    assert purged["text"].startswith("The hiring freeze at Northwind is still")
+    assert purged["text"] is None
     assert purged["events"][-1]["type"] == "purge"
+    assert purged["events"][-1]["text"] is None
     assert purged["events"][-1]["reason"] == "Purge the freeze note."
+    assert "still in effect" not in str(purged)
+    await _assert_text_gone(store, tenant, "still in effect")
     assert await store.get_memory_receipt(f"{tenant}_other", older_id) is None
 
 
@@ -331,3 +368,120 @@ async def test_reader_cannot_undo_in_a_space(store, tenant):
             assert "write access" in denied.json()["detail"]
     still = await store.get_memory_receipt(tenant, memory_id)
     assert still["archived_at"] is not None
+
+
+async def test_writer_cannot_purge_and_admin_removes_the_text(store, tenant):
+    created = await store.create_namespace(tenant, "Lab", "open", "open")
+    namespace_id = created["namespace_id"]
+    needle = "The brass key to the north lab hangs by the cedar door."
+    saved = await store.add_memory(
+        tenant,
+        "scribe",
+        _memory(needle),
+        _embeddings(),
+        namespace_id=namespace_id,
+    )
+    memory_id = saved["action_id"]
+    await store.log_add_event(
+        tenant,
+        agent_id="scribe",
+        namespace_id=namespace_id,
+        action_id=memory_id,
+        session_id="chat-lab",
+        source="rest",
+        rf={"entities": ["northwind"]},
+        salience=0.5,
+        links_created=0,
+        linked_action_ids=[],
+        duration_ms=2,
+    )
+    writer_key = "lk_" + secrets.token_urlsafe(32)
+    admin_key = "lk_" + secrets.token_urlsafe(32)
+    await store.create_api_key(
+        tenant,
+        hashlib.sha256(writer_key.encode()).hexdigest(),
+        "scribe",
+        agent_id="scribe",
+    )
+    await store.create_api_key(
+        tenant, hashlib.sha256(admin_key.encode()).hexdigest(), "owner"
+    )
+    from pesto_server.app import create_app
+
+    app = create_app(store=store)
+    async with LifespanManager(app) as manager:
+        async with AsyncClient(
+            transport=ASGITransport(app=manager.app), base_url="http://test"
+        ) as client:
+            denied = await client.post(
+                f"/memories/{memory_id}/purge",
+                headers={"X-API-Key": writer_key},
+                json={"reason": "Clear the lab note."},
+            )
+            assert denied.status_code == 403
+            assert denied.json()["detail"] == "Tenant-admin key required"
+            allowed = await client.post(
+                f"/memories/{memory_id}/purge",
+                headers={"X-API-Key": admin_key},
+                json={"reason": "Clear the lab note."},
+            )
+            assert allowed.status_code == 200, allowed.text
+            assert allowed.json() == {"purged": memory_id}
+            receipt = await client.get(
+                f"/memories/{memory_id}/receipt", headers={"X-API-Key": admin_key}
+            )
+    assert receipt.status_code == 200, receipt.text
+    body = receipt.json()
+    assert body["purged"] is True
+    assert body["text"] is None
+    assert body["events"][-1]["type"] == "purge"
+    assert body["events"][-1]["reason"] == "Clear the lab note."
+    assert all(event["text"] is None for event in body["events"])
+    assert needle not in str(body)
+    await _assert_text_gone(store, tenant, needle)
+
+
+async def test_privacy_deletes_remove_memory_text(store, tenant):
+    private_text = "Only the clerk keeps the spare brass key."
+    cleared_text = "The archivist keeps the spare map of the lab."
+    private = await store.add_memory(
+        tenant,
+        "clerk",
+        _memory(private_text),
+        _embeddings(),
+    )
+    cleared = await store.add_memory(
+        tenant,
+        "archivist",
+        _memory(cleared_text),
+        _embeddings(),
+    )
+    for row, agent, text_ in (
+        (private, "clerk", private_text),
+        (cleared, "archivist", cleared_text),
+    ):
+        await store.log_add_event(
+            tenant,
+            agent_id=agent,
+            namespace_id=None,
+            action_id=row["action_id"],
+            session_id="chat-keys",
+            source="rest",
+            rf=None,
+            salience=0.5,
+            links_created=0,
+            linked_action_ids=[],
+            duration_ms=1,
+        )
+    assert await store.delete_private_memories(tenant, "clerk") >= 1
+    await _assert_text_gone(store, tenant, private_text)
+    kept = await store.get_memory_receipt(tenant, cleared["action_id"])
+    assert kept["text"] == cleared_text
+
+    assert await store.delete_all_memories(tenant, agent_id="archivist") >= 1
+    await _assert_text_gone(store, tenant, cleared_text)
+    wiped = await store.get_memory_receipt(tenant, cleared["action_id"])
+    assert wiped["purged"] is True
+    assert wiped["text"] is None
+    assert all(event["text"] is None for event in wiped["events"])
+    assert cleared_text not in str(wiped)
