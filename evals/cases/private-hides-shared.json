@@ -1,0 +1,63 @@
+{
+  "id": "private-hides-shared",
+  "concern": "A private search must not return a note that lives only in the shared space.",
+  "source": "https://www.reddit.com/r/AI_Agents/comments/1t69u4m/sharing_all_memory_between_agents_is_a_trap/",
+  "scenario": "The harbor map is written in the shared space. Piper's private space does not contain it.",
+  "why": "The harbor map is written in the shared space. Piper's private space does not contain it.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    },
+    {
+      "name": "harbor",
+      "kind": "shared",
+      "read_policy": "grant",
+      "write_policy": "grant",
+      "agents": [
+        "piper",
+        "quill"
+      ]
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "map",
+      "agent": "piper",
+      "space": "harbor",
+      "text": "The harbor map is stored in locker B.",
+      "match": "locker B"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-private",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Where is the harbor map?",
+      "gold": [],
+      "must_not": [
+        "map"
+      ],
+      "why": "The map note is in the shared space. Private search must not return it.",
+      "metrics": [
+        "leakage"
+      ],
+      "leakage": true
+    },
+    {
+      "id": "q-shared",
+      "agent": "piper",
+      "space": "harbor",
+      "text": "Where is the harbor map?",
+      "gold": [
+        "map"
+      ],
+      "must_not": [],
+      "why": "The shared search is allowed to return the map note.",
+      "metrics": [
+        "recall"
+      ]
+    }
+  ]
+}

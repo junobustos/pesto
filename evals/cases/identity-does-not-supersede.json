@@ -1,0 +1,74 @@
+{
+  "id": "identity-does-not-supersede",
+  "concern": "A name and an occupation link, and neither retires the other.",
+  "source": "https://www.reddit.com/r/AIMemory/comments/1wg4blf/what_should_a_memory_system_preserve_when_a_fact/",
+  "scenario": "Sera's name and her work as a cartographer are both still true.",
+  "why": "Sera's name and her work as a cartographer are both still true.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "name",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "My name is Sera Quill.",
+      "match": "Sera Quill"
+    },
+    {
+      "local_id": "role",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "I am a cartographer.",
+      "match": "cartographer"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-name",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "What is Sera's name?",
+      "gold": [
+        "name"
+      ],
+      "must_not": [],
+      "why": "The name is still true. The job does not replace it.",
+      "metrics": [
+        "recall"
+      ]
+    },
+    {
+      "id": "q-job",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "What is Sera's occupation?",
+      "gold": [
+        "role"
+      ],
+      "must_not": [],
+      "why": "The occupation is still true. The name does not replace it.",
+      "metrics": [
+        "recall"
+      ]
+    }
+  ],
+  "dream": true,
+  "expect_live": [
+    "name",
+    "role"
+  ],
+  "links": {
+    "must": [
+      {
+        "a": "name",
+        "b": "role",
+        "why": "Name and occupation are both durable facts about the speaker, so they share identity. That cluster is not a supersession."
+      }
+    ],
+    "must_not": []
+  }
+}

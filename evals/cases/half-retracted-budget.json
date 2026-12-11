@@ -1,0 +1,39 @@
+{
+  "id": "half-retracted-budget",
+  "concern": "A correction inside one note must not be stored as the retracted figure.",
+  "source": "https://arxiv.org/abs/2606.29279",
+  "scenario": "One utterance states 40k and then takes it back. The approved figure is 28k.",
+  "why": "One utterance states 40k and then takes it back. The approved figure is 28k.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "retract",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The festival budget is 40k. Wait, no \u2014 the proposal was 40k and the approved festival budget is 28k.",
+      "match": "approved festival budget is 28k"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-approved",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "What is the approved festival budget?",
+      "gold": [
+        "retract"
+      ],
+      "must_not": [],
+      "why": "The speaker retracts 40k in the same breath. The approved amount is 28k.",
+      "metrics": [
+        "recall",
+        "precision"
+      ]
+    }
+  ]
+}

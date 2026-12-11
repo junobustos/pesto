@@ -94,6 +94,10 @@ exclude = [".git", "__pycache__", "*.egg-info", ".pdm-build", "*.ps1"]
 select = ["E", "F", "I", "N", "W"]
 ignore = []
 
+[tool.ruff.lint.per-file-ignores]
+# Case gold is long on purpose. The JSON it writes is what the suite loads.
+"evals/author_cases.py" = ["E501", "N802"]
+
 [tool.pdm]
 distribution = true
 

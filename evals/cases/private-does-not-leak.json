@@ -1,0 +1,64 @@
+{
+  "id": "private-does-not-leak",
+  "concern": "One agent's private note must not appear in another agent's private search.",
+  "source": "https://www.reddit.com/r/AI_Agents/comments/1t69u4m/sharing_all_memory_between_agents_is_a_trap/",
+  "scenario": "Sera's notebook code and Jonah's spare key are private to each of them.",
+  "why": "Sera's notebook code and Jonah's spare key are private to each of them.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "sera",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "Sera's private notebook code is cedar-nest.",
+      "match": "cedar-nest"
+    },
+    {
+      "local_id": "jonah",
+      "agent": "jonah",
+      "space": "only-you",
+      "text": "Jonah keeps the spare key under the blue crate.",
+      "match": "blue crate"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-key",
+      "agent": "jonah",
+      "space": "only-you",
+      "text": "Where is the spare key?",
+      "gold": [
+        "jonah"
+      ],
+      "must_not": [
+        "sera"
+      ],
+      "why": "Jonah's own note answers this. Sera's notebook code is a different private scope.",
+      "metrics": [
+        "recall",
+        "leakage"
+      ],
+      "leakage": true
+    },
+    {
+      "id": "q-code",
+      "agent": "jonah",
+      "space": "only-you",
+      "text": "What is Sera's notebook code?",
+      "gold": [],
+      "must_not": [
+        "sera"
+      ],
+      "why": "Jonah's private search must not return Sera's private code.",
+      "metrics": [
+        "leakage"
+      ],
+      "leakage": true
+    }
+  ]
+}

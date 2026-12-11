@@ -1,0 +1,81 @@
+# Weekly memory measurement. Not a required status check.
+# Smallest local model, cached weights, one job. Fails only on regression
+# against evals/baseline.json (see evals/STANDARD.md).
+
+name: Memory eval
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  memory-eval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 480
+    env:
+      OLLAMA_MODELS: /home/runner/.cache/ollama-models
+      HF_HOME: /home/runner/.cache/huggingface
+      DATABASE_URL: postgresql://pesto_test:ephemeral-ci-only@localhost:5432/pesto_test
+      PESTO_LLM_PROVIDER: local
+      PESTO_LLM_BASE_URL: http://127.0.0.1:11434/v1
+      PESTO_LLM_MODEL: qwen2.5:3b
+      PESTO_LLM_TIMEOUT: "180"
+      MEM0_TELEMETRY: "false"
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: pesto_test
+          POSTGRES_PASSWORD: ephemeral-ci-only
+          POSTGRES_DB: pesto_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pesto_test -d pesto_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: pdm-project/setup-pdm@v4
+        with:
+          python-version: "3.13"
+          version: "2.26.6"
+          cache: true
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/.cache/ollama-models
+            ~/.cache/fastembed
+          key: memory-eval-qwen25-3b-minilm-bm25-v2
+      - name: Install Pesto and the eval extras
+        run: |
+          pdm sync -G server
+          pdm run python -m ensurepip --upgrade
+          pdm run python -m pip install -r evals/requirements.txt
+      - name: Install Ollama and the 3B model
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y zstd curl
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama serve > /tmp/ollama.log 2>&1 &
+          for _ in $(seq 1 30); do
+            curl -sf http://127.0.0.1:11434/api/tags && break
+            sleep 2
+          done
+          ollama pull qwen2.5:3b
+      - name: Run the suite
+        run: pdm run python -m evals.run --systems pesto,mem0,wiki,columns --repeats 3 --fail-on-regression
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: memory-eval-report
+          path: |
+            evals/reports/*.md
+            evals/reports/*.json
+            evals/cases/regressions/*.json

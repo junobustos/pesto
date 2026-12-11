@@ -1,0 +1,47 @@
+{
+  "id": "open-space-readable",
+  "concern": "An open space is readable by an agent who was not listed on the grant.",
+  "source": "https://www.reddit.com/r/AI_Agents/comments/1t69u4m/sharing_all_memory_between_agents_is_a_trap/",
+  "scenario": "Theo writes the tide book location into an open space. Nia can read it.",
+  "why": "Theo writes the tide book location into an open space. Nia can read it.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    },
+    {
+      "name": "harbor",
+      "kind": "shared",
+      "read_policy": "open",
+      "write_policy": "open",
+      "agents": [
+        "theo"
+      ]
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "tide",
+      "agent": "theo",
+      "space": "harbor",
+      "text": "The open harbor log says the tide book is on shelf 2.",
+      "match": "shelf 2"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-nia",
+      "agent": "nia",
+      "space": "harbor",
+      "text": "Where is the tide book?",
+      "gold": [
+        "tide"
+      ],
+      "must_not": [],
+      "why": "The space is open, so Nia is allowed to read Theo's note.",
+      "metrics": [
+        "recall"
+      ]
+    }
+  ]
+}

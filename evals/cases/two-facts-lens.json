@@ -1,0 +1,56 @@
+{
+  "id": "two-facts-lens",
+  "concern": "A question that needs two notes must retrieve both, not the galley distractor.",
+  "source": "https://arxiv.org/abs/2402.17753",
+  "scenario": "The lens was replaced in March and the replacement is a Fresnel. The galley also changed in March.",
+  "why": "The lens was replaced in March and the replacement is a Fresnel. The galley also changed in March.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "when",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The lighthouse lens was replaced in March.",
+      "match": "replaced in March"
+    },
+    {
+      "local_id": "kind",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The replacement lens is a Fresnel lens.",
+      "match": "Fresnel"
+    },
+    {
+      "local_id": "galley",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The galley menu changed in March.",
+      "match": "galley menu"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-lens",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "What kind of lens was installed in the lighthouse in March?",
+      "gold": [
+        "when",
+        "kind"
+      ],
+      "must_not": [
+        "galley"
+      ],
+      "why": "Both lens notes are required. The galley menu also mentions March and is the distractor.",
+      "metrics": [
+        "recall",
+        "precision"
+      ]
+    }
+  ]
+}

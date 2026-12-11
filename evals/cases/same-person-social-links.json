@@ -1,0 +1,73 @@
+{
+  "id": "same-person-social-links",
+  "concern": "Two notes about Jonah link. A note about Priya does not.",
+  "source": "https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f",
+  "scenario": "Jonah saw a pottery exhibit and hates risotto. Priya hating pizza is someone else.",
+  "why": "Jonah saw a pottery exhibit and hates risotto. Priya hating pizza is someone else.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "saw",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "Jonah saw a pottery exhibit.",
+      "match": "pottery exhibit"
+    },
+    {
+      "local_id": "hates",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "Jonah hates risotto.",
+      "match": "hates risotto"
+    },
+    {
+      "local_id": "priya",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "Priya hates pizza.",
+      "match": "hates pizza"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-saw",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "What exhibit did Jonah see?",
+      "gold": [
+        "saw"
+      ],
+      "must_not": [],
+      "why": "The pottery note is the exhibit. The risotto note is a different fact about Jonah.",
+      "metrics": [
+        "recall"
+      ]
+    }
+  ],
+  "links": {
+    "must": [
+      {
+        "a": "saw",
+        "b": "hates",
+        "why": "Both notes name Jonah, so they share that person."
+      }
+    ],
+    "must_not": [
+      {
+        "a": "saw",
+        "b": "priya",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      },
+      {
+        "a": "hates",
+        "b": "priya",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      }
+    ]
+  }
+}

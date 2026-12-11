@@ -1,0 +1,95 @@
+{
+  "id": "identity-cluster-links",
+  "concern": "Name, age, and hometown link. A tea preference does not join that cluster.",
+  "source": "https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f",
+  "scenario": "Durable facts about Sera link through identity. Liking cedar tea is not identity.",
+  "why": "Durable facts about Sera link through identity. Liking cedar tea is not identity.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "name",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "My name is Sera Quill.",
+      "match": "Sera Quill"
+    },
+    {
+      "local_id": "age",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "I am 41 years old.",
+      "match": "41 years"
+    },
+    {
+      "local_id": "home",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "I grew up in Oaxaca.",
+      "match": "Oaxaca"
+    },
+    {
+      "local_id": "tea",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "I like cedar tea.",
+      "match": "cedar tea"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-name",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "What is Sera's name?",
+      "gold": [
+        "name"
+      ],
+      "must_not": [],
+      "why": "The name note is the one that states Sera Quill.",
+      "metrics": [
+        "recall"
+      ]
+    }
+  ],
+  "links": {
+    "must": [
+      {
+        "a": "name",
+        "b": "age",
+        "why": "Name and age are both durable facts about the speaker, so they share the identity cluster."
+      },
+      {
+        "a": "name",
+        "b": "home",
+        "why": "Name and hometown are both durable facts about the speaker, so they share the identity cluster."
+      },
+      {
+        "a": "age",
+        "b": "home",
+        "why": "Age and hometown are both durable facts about the speaker, so they share the identity cluster."
+      }
+    ],
+    "must_not": [
+      {
+        "a": "name",
+        "b": "tea",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      },
+      {
+        "a": "age",
+        "b": "tea",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      },
+      {
+        "a": "home",
+        "b": "tea",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      }
+    ]
+  }
+}

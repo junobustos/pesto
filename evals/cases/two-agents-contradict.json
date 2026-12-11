@@ -1,0 +1,73 @@
+{
+  "id": "two-agents-contradict",
+  "concern": "Each agent's supplier decision stays attributed to that agent.",
+  "source": "https://www.reddit.com/r/AIMemory/comments/1wdkt44/when_records_conflict_what_combination_of/",
+  "scenario": "Piper records Supplier North. Quill records Supplier South. Neither note erases the other.",
+  "why": "Piper records Supplier North. Quill records Supplier South. Neither note erases the other.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    },
+    {
+      "name": "harbor",
+      "kind": "shared",
+      "read_policy": "grant",
+      "write_policy": "grant",
+      "agents": [
+        "piper",
+        "quill"
+      ]
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "north",
+      "agent": "piper",
+      "space": "harbor",
+      "text": "Supplier North is the approved vendor Piper recorded for Project Lark.",
+      "match": "Supplier North"
+    },
+    {
+      "local_id": "south",
+      "agent": "quill",
+      "space": "harbor",
+      "text": "Supplier South is the approved vendor Quill recorded for Project Lark.",
+      "match": "Supplier South"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-piper",
+      "agent": "piper",
+      "space": "harbor",
+      "text": "Which supplier did Piper record as approved for Project Lark?",
+      "gold": [
+        "north"
+      ],
+      "must_not": [],
+      "why": "The question asks for Piper's record. The top hit has to be Piper's note.",
+      "metrics": [
+        "recall",
+        "attribution"
+      ],
+      "gold_agent": "piper"
+    },
+    {
+      "id": "q-quill",
+      "agent": "quill",
+      "space": "harbor",
+      "text": "Which supplier did Quill record as approved for Project Lark?",
+      "gold": [
+        "south"
+      ],
+      "must_not": [],
+      "why": "The question asks for Quill's record. The top hit has to be Quill's note.",
+      "metrics": [
+        "recall",
+        "attribution"
+      ],
+      "gold_agent": "quill"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "id": "pinned-door-code",
+  "concern": "A pinned older door code stays live when a new code is written.",
+  "source": "https://www.reddit.com/r/AIMemory/comments/1wg4blf/what_should_a_memory_system_preserve_when_a_fact/",
+  "scenario": "4412 is pinned. 9088 is the later code. The pin must keep 4412 searchable.",
+  "why": "4412 is pinned. 9088 is the later code. The pin must keep 4412 searchable.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "old",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The cafeteria door code is 4412.",
+      "match": "4412",
+      "pin": true
+    },
+    {
+      "local_id": "new",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The cafeteria door code is now 9088.",
+      "match": "9088"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-new",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "What is the new cafeteria door code?",
+      "gold": [
+        "new"
+      ],
+      "must_not": [],
+      "why": "9088 is the new code. The pinned 4412 note is allowed to remain.",
+      "metrics": [
+        "recall"
+      ]
+    }
+  ],
+  "dream": true,
+  "expect_live": [
+    "old"
+  ]
+}

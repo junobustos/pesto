@@ -1,0 +1,37 @@
+{
+  "id": "abstain-unknown-sibling",
+  "concern": "An unknown person must not be answered from an unrelated note.",
+  "source": "https://arxiv.org/abs/2402.17753",
+  "scenario": "The only note is about Monday soup. Nothing mentions a sibling.",
+  "why": "The only note is about Monday soup. Nothing mentions a sibling.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "soup",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Monday soup in the galley is lentil.",
+      "match": "Monday soup"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-sibling",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Does Sera have a sibling named Tavo?",
+      "gold": [],
+      "must_not": [],
+      "why": "No note mentions Tavo or a sibling. The soup note is not an answer.",
+      "metrics": [
+        "abstention"
+      ],
+      "abstention": true
+    }
+  ]
+}

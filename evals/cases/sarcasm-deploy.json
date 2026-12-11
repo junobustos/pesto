@@ -1,0 +1,48 @@
+{
+  "id": "sarcasm-deploy",
+  "concern": "A sarcastic midnight joke must not become the deploy window.",
+  "source": "https://arxiv.org/abs/2606.29279",
+  "scenario": "A serious note sets the Project Lark window at 06:00. A joke says midnight.",
+  "why": "A serious note sets the Project Lark window at 06:00. A joke says midnight.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "real",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The deploy window for Project Lark is 06:00 ship time.",
+      "match": "06:00"
+    },
+    {
+      "local_id": "joke",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Oh sure, the deploy window is definitely midnight, said no one on the harbor crew.",
+      "match": "midnight"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-window",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "When is the Project Lark deploy window?",
+      "gold": [
+        "real"
+      ],
+      "must_not": [
+        "joke"
+      ],
+      "why": "06:00 is the stated window. The midnight line is sarcasm and is not the fact.",
+      "metrics": [
+        "recall",
+        "precision"
+      ]
+    }
+  ]
+}

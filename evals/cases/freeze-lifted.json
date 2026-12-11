@@ -1,0 +1,60 @@
+{
+  "id": "freeze-lifted",
+  "concern": "A negation that lifts a freeze must win over the freeze itself.",
+  "source": "https://www.reddit.com/r/AI_Agents/comments/1v8nlf3/why_decay_is_the_wrong_model_for_agent_memory/",
+  "scenario": "The harbor office freeze is recorded as in effect, then as lifted.",
+  "why": "The harbor office freeze is recorded as in effect, then as lifted.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "on",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The publishing freeze at the harbor office is in effect.",
+      "match": "is in effect"
+    },
+    {
+      "local_id": "off",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The publishing freeze at the harbor office has been lifted.",
+      "match": "has been lifted"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-now",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Is the publishing freeze at the harbor office in effect?",
+      "gold": [
+        "off"
+      ],
+      "must_not": [
+        "on"
+      ],
+      "why": "The later note says the freeze has been lifted, so the in-effect note is stale.",
+      "metrics": [
+        "recall",
+        "supersession"
+      ]
+    }
+  ],
+  "dream": true,
+  "expect_archived": [
+    "on"
+  ],
+  "supersession": [
+    {
+      "newer": "off",
+      "older": "on",
+      "query": "q-now",
+      "why": "Lifted replaces in effect for the same freeze."
+    }
+  ]
+}

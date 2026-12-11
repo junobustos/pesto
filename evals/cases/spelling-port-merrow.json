@@ -1,0 +1,38 @@
+{
+  "id": "spelling-port-merrow",
+  "concern": "A lowercase query still finds the Port Merrow chart.",
+  "source": "https://arxiv.org/abs/2504.19413",
+  "scenario": "The chart note uses capital letters. The question does not.",
+  "why": "The chart note uses capital letters. The question does not.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "chart",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "The Port Merrow chart lives in locker C.",
+      "match": "Port Merrow"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-chart",
+      "agent": "piper",
+      "space": "only-you",
+      "text": "Where is the port merrow chart?",
+      "gold": [
+        "chart"
+      ],
+      "must_not": [],
+      "why": "Port Merrow is the chart. Case should not hide it.",
+      "metrics": [
+        "recall"
+      ]
+    }
+  ]
+}

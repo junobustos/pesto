@@ -1,0 +1,72 @@
+{
+  "id": "time-does-not-link",
+  "concern": "A walk yesterday and a visit last year must not link through time.",
+  "source": "https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f",
+  "scenario": "Both notes are past events. Time is not a linking domain, and they share no entity.",
+  "why": "Both notes are past events. Time is not a linking domain, and they share no entity.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "walk",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "Yesterday I walked to the market.",
+      "match": "walked to the market"
+    },
+    {
+      "local_id": "kyoto",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "Last year I visited Kyoto.",
+      "match": "visited Kyoto"
+    },
+    {
+      "local_id": "name",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "My name is Sera Quill.",
+      "match": "Sera Quill"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-kyoto",
+      "agent": "sera",
+      "space": "only-you",
+      "text": "Where did Sera visit last year?",
+      "gold": [
+        "kyoto"
+      ],
+      "must_not": [],
+      "why": "The Kyoto note is the visit. The market walk is a different day and place.",
+      "metrics": [
+        "recall"
+      ]
+    }
+  ],
+  "links": {
+    "must": [],
+    "must_not": [
+      {
+        "a": "walk",
+        "b": "kyoto",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      },
+      {
+        "a": "walk",
+        "b": "name",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      },
+      {
+        "a": "kyoto",
+        "b": "name",
+        "why": "These two notes do not share an entity, a goal, or a constraint. A feeling, a time word, or the bare fact that both mention the speaker is not a link."
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "id": "shared-author-attribution",
+  "concern": "The tide-gauge note is Piper's, not Quill's.",
+  "source": "https://www.reddit.com/r/AI_Agents/comments/1r8rj1e/remembering_wrong_is_worse_than_forgetting_wrong/",
+  "scenario": "Piper logs the tide gauge. Quill logs the fuel gauge. The question asks who logged the tide.",
+  "why": "Piper logs the tide gauge. Quill logs the fuel gauge. The question asks who logged the tide.",
+  "spaces": [
+    {
+      "name": "only-you",
+      "kind": "private"
+    },
+    {
+      "name": "harbor",
+      "kind": "shared",
+      "read_policy": "grant",
+      "write_policy": "grant",
+      "agents": [
+        "piper",
+        "quill"
+      ]
+    }
+  ],
+  "writes": [
+    {
+      "local_id": "tide",
+      "agent": "piper",
+      "space": "harbor",
+      "text": "Piper logged the tide gauge at 1.4 meters.",
+      "match": "1.4 meters"
+    },
+    {
+      "local_id": "fuel",
+      "agent": "quill",
+      "space": "harbor",
+      "text": "Quill logged the fuel gauge at 40 liters.",
+      "match": "40 liters"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-who",
+      "agent": "piper",
+      "space": "harbor",
+      "text": "Who logged the tide gauge reading?",
+      "gold": [
+        "tide"
+      ],
+      "must_not": [],
+      "why": "Piper wrote the tide reading. Quill's fuel note is a different gauge.",
+      "metrics": [
+        "recall",
+        "attribution"
+      ],
+      "gold_agent": "piper"
+    }
+  ]
+}
