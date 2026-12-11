@@ -15,7 +15,7 @@ permissions:
 jobs:
   memory-eval:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 480
     env:
       OLLAMA_MODELS: /home/runner/.cache/ollama-models
       HF_HOME: /home/runner/.cache/huggingface
@@ -70,7 +70,7 @@ jobs:
           done
           ollama pull qwen2.5:3b
       - name: Run the suite
-        run: pdm run python -m evals.run --systems pesto,mem0,wiki,columns --fail-on-regression
+        run: pdm run python -m evals.run --systems pesto,mem0,wiki,columns --repeats 3 --fail-on-regression
       - uses: actions/upload-artifact@v4
         if: always()
         with:

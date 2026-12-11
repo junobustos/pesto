@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from evals.causes import explain
 from evals.metrics import GATES
 
 
@@ -30,79 +31,8 @@ def _gate_mark(name: str, value) -> str:
     return "PASS" if ok else "FAIL"
 
 
-PESTO_CAUSE = {
-    "miss": (
-        "The gold phrase never entered the top 5. Ranking is "
-        "activation_retrieval._rank_candidates (domain votes, capped gist "
-        "vote, salience, link bonus). The trace query_rf is the frame the "
-        "query extractor produced in reference_frame/logic.py."
-    ),
-    "contamination": (
-        "A forbidden phrase is in the top 5. Check trace text_scores and "
-        "link_neighbors: whole-text similarity or a link bonus kept the "
-        "wrong memory (activation_retrieval.py, links.py)."
-    ),
-    "supersession": (
-        "The older wording is still in the top 5 after dream. Supersession "
-        "pairs come from consolidation/supersede.py (exact subject-tag "
-        "overlap, not a span) and the model verdict in dreamer._run_supersession. "
-        "identity and job are generic tags and do not qualify."
-    ),
-    "archive": (
-        "The older row is still live. Dream did not soft-archive it. See "
-        "consolidation/dreamer.py _run_supersession and candidate_pairs. A "
-        "pinned row is left live on purpose."
-    ),
-    "pin": (
-        "Dream archived a row this case requires to stay. Pins are "
-        "actions.pinned_at via set_memory_pinned. dreamer._run_supersession "
-        "should report supersessions_pinned and leave the row in search."
-    ),
-    "link_fp": (
-        "An action_links edge exists that the gold forbids. Edges are written "
-        "in _postgres_memory.add_memory when links.shares_any_tag matches, and "
-        "REM may add two-hop edges in dreamer._run_rem. Feeling and time are "
-        "not in LINKING_DOMAINS. markers.py should strip you/me/self and should "
-        "not treat a feeling as identity."
-    ),
-    "link_fn": (
-        "A required edge is missing. The extractor did not put a shared goal, "
-        "entity, or constraint on both frames (reference_frame/logic.py), and "
-        "markers.py did not add identity or job. pairs_from_shared_tags then "
-        "had nothing to join."
-    ),
-    "leakage": (
-        "A memory from another scope was returned. Private search filters "
-        "agent_id and namespace_id IS NULL in activate_by_domain. Namespace "
-        "search does not re-check grants; pesto_server/access.py does that "
-        "before retrieval. This run calls that same check."
-    ),
-    "attribution": (
-        "The top hit's source_agent_id is not the author the question asked "
-        "for. That field is the writing agent on the action row. A gist can "
-        "be stored under the dream agent instead."
-    ),
-    "abstention": (
-        "Search returned neighbors for a question the corpus does not answer. "
-        "retrieve_by_activation has no score floor, so the nearest memory is "
-        "always eligible."
-    ),
-    "race": (
-        "Concurrent adds through two MemoryBase queues into one store raised "
-        "or dropped the fact. The write path is short_term_memory plus "
-        "_postgres_memory.add_memory."
-    ),
-    "error": "The case raised before scoring. The traceback is the actual result.",
-}
-
-
-def _cause(system: str, kind: str) -> str:
-    if system != "pesto":
-        return (
-            "Not a Pesto failure. The hit texts are the whole observation for "
-            "this baseline."
-        )
-    return PESTO_CAUSE.get(kind, "See the retrieved texts and the trace.")
+def _cause(system: str, failure: dict, case: dict) -> str:
+    return explain(system, failure, case)
 
 
 def _table(systems: dict) -> list[str]:
@@ -133,18 +63,21 @@ def _table(systems: dict) -> list[str]:
             lines.append(f"| {name} | unavailable: {payload['unavailable']} |")
             continue
         metrics = payload["metrics"]
+        variance = payload.get("variance") or {}
         cells = []
         for key, _label in columns:
+            band = variance.get(key) if isinstance(variance.get(key), dict) else None
+            shown = _fmt(metrics.get(key))
+            if band:
+                shown = f"{shown} [{_fmt(band.get('min'))}–{_fmt(band.get('max'))}]"
             if key == "meets_standard":
                 cells.append("PASS" if metrics.get(key) else "FAIL")
             elif key == "cases_passed":
-                cells.append(f"{metrics.get('cases_passed')}/{metrics.get('cases')}")
+                cells.append(f"{shown}/{metrics.get('cases')}")
             elif key in GATES:
-                cells.append(
-                    f"{_fmt(metrics.get(key))} {_gate_mark(key, metrics.get(key))}"
-                )
+                cells.append(f"{shown} {_gate_mark(key, metrics.get(key))}")
             else:
-                cells.append(_fmt(metrics.get(key)))
+                cells.append(shown)
         lines.append(f"| {name} | " + " | ".join(cells) + " |")
     return lines
 
@@ -191,6 +124,28 @@ def render_markdown(results: dict) -> str:
     lines.append("")
     lines.extend(_table(results["systems"]))
     lines.append("")
+    lines.append("## Run-to-run flips")
+    lines.append("")
+    lines.append(
+        "A flip passed on some repeats and failed on others. The case table "
+        "counts passes over repeats. Failure write-ups use one failing repeat."
+    )
+    lines.append("")
+    any_flip = False
+    for name, payload in results["systems"].items():
+        flips = (payload.get("variance") or {}).get("flips") or []
+        if not flips:
+            lines.append(f"- {name}: no case changed pass/fail across repeats.")
+            continue
+        any_flip = True
+        for flip in flips:
+            passed = flip.get("passed") or []
+            lines.append(
+                f"- {name} `{flip['id']}` passed {sum(passed)}/{len(passed)}: {passed}"
+            )
+    if not any_flip:
+        lines.append("")
+    lines.append("")
     if results.get("regressions"):
         lines.append("## Regressions against baseline")
         lines.append("")
@@ -211,10 +166,25 @@ def render_markdown(results: dict) -> str:
         lines.append("| Case | Result | Concern |")
         lines.append("|---|---|---|")
         for case in payload["cases"]:
-            mark = "PASS" if case["passed"] else "FAIL"
+            passes = case.get("repeat_passes")
+            if passes and not all(passes) and any(passes):
+                mark = f"FLIP {sum(passes)}/{len(passes)}"
+            elif passes and not all(passes):
+                mark = f"FAIL {sum(passes)}/{len(passes)}"
+            elif passes:
+                mark = f"PASS {sum(passes)}/{len(passes)}"
+            else:
+                mark = "PASS" if case["passed"] else "FAIL"
             lines.append(f"| `{case['id']}` | {mark} | {case['concern']} |")
         lines.append("")
-        fails = [c for c in payload["cases"] if not c["passed"]]
+        fails = [
+            case
+            for case in payload["cases"]
+            if (
+                case.get("repeat_passes") is not None and not all(case["repeat_passes"])
+            )
+            or (case.get("repeat_passes") is None and not case["passed"])
+        ]
         if not fails:
             lines.append("No failing cases.")
             lines.append("")
@@ -225,6 +195,12 @@ def render_markdown(results: dict) -> str:
             lines.append(f"##### `{case['id']}`")
             lines.append("")
             lines.append(f"Concern: {case['concern']} ({case['source']})")
+            passes = case.get("repeat_passes")
+            if passes:
+                lines.append(
+                    "Repeats passed "
+                    f"{sum(bool(item) for item in passes)}/{len(passes)}."
+                )
             lines.append("")
             for failure in case["failures"]:
                 kind = failure.get("kind")
@@ -236,7 +212,7 @@ def render_markdown(results: dict) -> str:
                 lines.append(f"  - actual: `{failure.get('actual')}`")
                 if failure.get("detail"):
                     lines.append(f"  - why this was the gold: {failure['detail']}")
-                lines.append(f"  - likely cause: {_cause(name, kind)}")
+                lines.append(f"  - likely cause: {_cause(name, failure, case)}")
             for query in case["queries"]:
                 if not query["failures"] and not query.get("trace"):
                     continue

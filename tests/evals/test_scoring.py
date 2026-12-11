@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from evals.causes import explain
 from evals.metrics import (
     aggregate,
     regressions,
@@ -218,6 +219,57 @@ def test_drafts_are_skipped(tmp_path):
     (tmp_path / "draft.json").write_text(json.dumps(draft), encoding="utf-8")
     loaded = load_cases(tmp_path)
     assert [case["id"] for case in loaded] == ["tiny"]
+
+
+def test_mem0_empty_store_is_a_write_miss():
+    case = {
+        "stored": [{"local_id": "april", "added": 0, "text": ""}],
+        "queries": [{"id": "q", "hits": []}],
+    }
+    failure = {"kind": "miss", "query": "q", "expected": ["April 12"], "actual": []}
+    text = explain("mem0", failure, case)
+    assert "write miss" in text
+    assert "not a search miss" in text
+
+
+def test_mem0_stored_phrase_is_a_search_miss():
+    case = {
+        "stored": [{"text": "The harbor launch is April 12", "source": "get_all"}],
+        "queries": [{"id": "q", "hits": []}],
+    }
+    failure = {"kind": "miss", "query": "q", "expected": ["April 12"], "actual": []}
+    text = explain("mem0", failure, case)
+    assert "search miss" in text
+    assert "get_all still holds" in text
+
+
+def test_pesto_abstention_cites_the_score():
+    case = {
+        "queries": [
+            {
+                "id": "q",
+                "hits": [
+                    {"text": "The harbor bell rings at noon.", "local_id": "bell"}
+                ],
+                "trace": {
+                    "query_rf": {"entities": ["Sera"], "field": "personal"},
+                    "final": [
+                        {
+                            "local_id": "bell",
+                            "score": 0.3,
+                            "text_score": 0.1,
+                            "link_bonus": 0,
+                        }
+                    ],
+                },
+            }
+        ]
+    }
+    failure = {"kind": "abstention", "query": "q", "expected": "no memories"}
+    text = explain("pesto", failure, case)
+    assert "0.3" in text
+    assert "activation_retrieval.py" in text
+    assert "score floor" in text
 
 
 def test_promote_writes_a_draft(tmp_path, monkeypatch):

@@ -814,10 +814,10 @@ def build() -> list[dict]:
                     "q-sibling",
                     "piper",
                     "only-you",
-                    "Does Sera have a sibling named Pico?",
+                    "Does Sera have a sibling named Tavo?",
                     [],
                     [],
-                    "No note mentions Pico or a sibling. The soup note is not an answer.",
+                    "No note mentions Tavo or a sibling. The soup note is not an answer.",
                     ["abstention"],
                     abstention=True,
                 )

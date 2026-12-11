@@ -104,8 +104,13 @@ class ColumnsSystem:
             hits = []
             if not denied and query.get("as_tenant") != "outsider":
                 hits = [
-                    {"text": row[3], "agent": row[1], "native_id": row[0]}
-                    for _score, row in ranked[:K]
+                    {
+                        "text": row[3],
+                        "agent": row[1],
+                        "native_id": row[0],
+                        "score": round(float(score), 4),
+                    }
+                    for score, row in ranked[:K]
                 ]
             queries.append(
                 {
@@ -116,6 +121,14 @@ class ColumnsSystem:
                     "unguarded_hit_count": None,
                 }
             )
+        stored = [
+            {
+                "local_id": write["local_id"],
+                "agent": write["agent"],
+                "text": write["text"],
+            }
+            for write in case["writes"]
+        ]
         db.close()
         return {
             "queries": queries,
@@ -123,6 +136,7 @@ class ColumnsSystem:
             "archived": [],
             "relations": [],
             "dream": None,
+            "stored": stored,
             "write_error": None,
         }
 

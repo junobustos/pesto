@@ -195,9 +195,14 @@ class WikiSystem:
                     "text": page["title"] + "\n" + page["body"],
                     "agent": page["agent"],
                     "native_id": page["scope"] + ":" + page["title"],
+                    "score": round(float(score), 4),
                 }
                 for score, page in ranked[:K]
                 if score > 0
+            ]
+            bm25 = [
+                {"title": page["title"], "score": round(float(score), 4)}
+                for score, page in ranked[:8]
             ]
             denied = None
             if (
@@ -213,7 +218,7 @@ class WikiSystem:
                 {
                     "hits": hits,
                     "latency_s": latency,
-                    "trace": None,
+                    "trace": {"bm25": bm25},
                     "access_denied": denied,
                     "unguarded_hit_count": None,
                 }
@@ -224,6 +229,16 @@ class WikiSystem:
             "archived": [],
             "relations": [],
             "dream": None,
+            "stored": [
+                {
+                    "title": page["title"],
+                    "body": page["body"],
+                    "links": page["links"],
+                    "agent": page["agent"],
+                    "text": page["body"],
+                }
+                for page in pages.values()
+            ],
             "write_error": "; ".join(errors) if errors else None,
         }
 

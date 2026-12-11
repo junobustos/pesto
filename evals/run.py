@@ -22,7 +22,7 @@ from datetime import date
 from pathlib import Path
 
 from evals.hardware import collect as collect_hardware
-from evals.metrics import aggregate, regressions, score_case
+from evals.metrics import aggregate, meets_standard, regressions, score_case
 from evals.report import write_results
 from evals.schema import load_cases
 from evals.systems.base import SystemUnavailableError
@@ -123,7 +123,120 @@ def _build(name: str, embedder):
     raise SystemExit(f"unknown system {name}")
 
 
-async def _run_system(system, cases: list[dict]) -> dict:
+async def _score_cases(
+    system, cases: list[dict], repeat: int, repeats: int
+) -> list[dict]:
+    scored = []
+    for index, case in enumerate(cases, start=1):
+        print(
+            f"[{system.name}] repeat {repeat}/{repeats} "
+            f"{index}/{len(cases)} {case['id']}",
+            flush=True,
+        )
+        try:
+            raw = await system.run_case(case)
+        except Exception as exc:
+            raw = {
+                "queries": [],
+                "links": [],
+                "archived": [],
+                "relations": [],
+                "dream": None,
+                "stored": [],
+                "write_error": f"{type(exc).__name__}: {exc}",
+            }
+        by_id = (
+            {
+                case["queries"][i]["id"]: raw["queries"][i]
+                for i in range(len(raw["queries"]))
+            }
+            if raw["queries"]
+            else {}
+        )
+        ordered = []
+        for query in case["queries"]:
+            got = by_id.get(query["id"]) or {
+                "hits": [],
+                "latency_s": None,
+                "access_denied": None,
+            }
+            ordered.append({"id": query["id"], **got})
+        row = score_case(
+            case,
+            ordered,
+            links=raw.get("links"),
+            archived=raw.get("archived"),
+            supports_archive=system.supports_archive,
+            supports_links=system.supports_links,
+            write_error=raw.get("write_error"),
+        )
+        row["dream"] = raw.get("dream")
+        row["relations"] = raw.get("relations")
+        row["stored"] = raw.get("stored") or []
+        scored.append(row)
+        PARTIAL.write_text(
+            json.dumps(
+                {
+                    "system": system.name,
+                    "repeat": repeat,
+                    "done": [item["id"] for item in scored],
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+    return scored
+
+
+def _combine(system, runs: list[dict]) -> dict:
+    """Mean metrics across repeats, plus which cases flip pass/fail."""
+    keys = [
+        key
+        for key in runs[0]["metrics"]
+        if key not in {"meets_standard", "cases", "queries"}
+    ]
+    metrics = {
+        "cases": runs[0]["metrics"].get("cases"),
+        "queries": runs[0]["metrics"].get("queries"),
+    }
+    variance: dict = {"repeats": len(runs)}
+    for key in keys:
+        nums = [
+            run["metrics"].get(key)
+            for run in runs
+            if isinstance(run["metrics"].get(key), (int, float))
+            and not isinstance(run["metrics"].get(key), bool)
+        ]
+        if not nums:
+            metrics[key] = None
+            continue
+        metrics[key] = sum(nums) / len(nums)
+        variance[key] = {"mean": metrics[key], "min": min(nums), "max": max(nums)}
+    metrics["meets_standard"] = meets_standard(metrics)
+    exemplars = []
+    flips = []
+    for index in range(len(runs[0]["cases"])):
+        versions = [run["cases"][index] for run in runs]
+        passes = [bool(version["passed"]) for version in versions]
+        exemplar = next(
+            (version for version in versions if not version["passed"]), versions[0]
+        )
+        row = dict(exemplar)
+        row["repeat_passes"] = passes
+        exemplars.append(row)
+        if any(passes) and not all(passes):
+            flips.append({"id": row["id"], "passed": passes})
+    variance["flips"] = flips
+    return {
+        "metrics": metrics,
+        "variance": variance,
+        "cases": exemplars,
+        "unavailable": None,
+        "configuration": getattr(system, "configuration", None),
+    }
+
+
+async def _run_system(system, cases: list[dict], repeats: int) -> dict:
     try:
         await system.setup()
     except SystemUnavailableError as exc:
@@ -133,69 +246,23 @@ async def _run_system(system, cases: list[dict]) -> dict:
             "unavailable": f"setup raised {type(exc).__name__}: {exc}",
             "cases": [],
         }
-    scored = []
+    runs = []
     try:
-        for index, case in enumerate(cases, start=1):
-            print(f"[{system.name}] {index}/{len(cases)} {case['id']}", flush=True)
-            try:
-                raw = await system.run_case(case)
-            except Exception as exc:
-                raw = {
-                    "queries": [],
-                    "links": [],
-                    "archived": [],
-                    "relations": [],
-                    "dream": None,
-                    "write_error": f"{type(exc).__name__}: {exc}",
-                }
-            by_id = (
+        for repeat in range(1, repeats + 1):
+            scored = await _score_cases(system, cases, repeat, repeats)
+            runs.append(
                 {
-                    case["queries"][i]["id"]: raw["queries"][i]
-                    for i in range(len(raw["queries"]))
+                    "metrics": aggregate(
+                        scored,
+                        supports_links=system.supports_links,
+                        supports_archive=system.supports_archive,
+                    ),
+                    "cases": scored,
                 }
-                if raw["queries"]
-                else {}
-            )
-            # Preserve query order. Missing searches are empty results.
-            ordered = []
-            for query in case["queries"]:
-                got = by_id.get(query["id"]) or {
-                    "hits": [],
-                    "latency_s": None,
-                    "access_denied": None,
-                }
-                ordered.append({"id": query["id"], **got})
-            row = score_case(
-                case,
-                ordered,
-                links=raw.get("links"),
-                archived=raw.get("archived"),
-                supports_archive=system.supports_archive,
-                supports_links=system.supports_links,
-                write_error=raw.get("write_error"),
-            )
-            row["dream"] = raw.get("dream")
-            row["relations"] = raw.get("relations")
-            scored.append(row)
-            PARTIAL.write_text(
-                json.dumps(
-                    {"system": system.name, "done": [c["id"] for c in scored]}, indent=2
-                ),
-                encoding="utf-8",
             )
     finally:
         await system.aclose()
-    metrics = aggregate(
-        scored,
-        supports_links=system.supports_links,
-        supports_archive=system.supports_archive,
-    )
-    return {
-        "metrics": metrics,
-        "cases": scored,
-        "unavailable": None,
-        "configuration": getattr(system, "configuration", None),
-    }
+    return _combine(system, runs)
 
 
 async def _async_main(args) -> dict:
@@ -208,9 +275,20 @@ async def _async_main(args) -> dict:
     cases = load_cases(ids=wanted)
     if not cases:
         raise SystemExit("no cases matched")
+    if args.repeats < 1:
+        raise SystemExit("--repeats must be at least 1")
     model = args.model or os.environ.get("PESTO_LLM_MODEL") or "qwen2.5:3b"
     note = ensure_ollama(model)
     notes = [note] if note else []
+    notes.append(
+        "abstain-unknown-sibling renamed the fictional sibling from Pico to "
+        "Tavo. The gold list is still empty; no gold label changed."
+    )
+    notes.append(
+        f"Each system ran {args.repeats} time(s). Tables show the mean, "
+        "with min-max in brackets. FLIP marks a case that passed some repeats "
+        "and failed others."
+    )
     embedder = None
     if "columns" in names or "pesto" in names:
         from pesto_core.embed.local_client import LocalEmbedder
@@ -219,7 +297,7 @@ async def _async_main(args) -> dict:
     systems = {}
     for name in names:
         system = _build(name, embedder)
-        systems[name] = await _run_system(system, cases)
+        systems[name] = await _run_system(system, cases, args.repeats)
     hardware = collect_hardware()
     regression_rows = []
     baseline = None
@@ -279,6 +357,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--cases", default="", help="Comma-separated case ids")
     parser.add_argument("--model", default="qwen2.5:3b")
+    parser.add_argument(
+        "--repeats",
+        type=int,
+        default=3,
+        help="Independent runs per system. The report uses the mean.",
+    )
     parser.add_argument(
         "--write-baseline",
         action="store_true",

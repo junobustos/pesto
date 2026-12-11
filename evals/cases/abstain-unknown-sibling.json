@@ -24,10 +24,10 @@
       "id": "q-sibling",
       "agent": "piper",
       "space": "only-you",
-      "text": "Does Sera have a sibling named Pico?",
+      "text": "Does Sera have a sibling named Tavo?",
       "gold": [],
       "must_not": [],
-      "why": "No note mentions Pico or a sibling. The soup note is not an answer.",
+      "why": "No note mentions Tavo or a sibling. The soup note is not an answer.",
       "metrics": [
         "abstention"
       ],

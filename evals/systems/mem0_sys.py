@@ -144,6 +144,7 @@ class Mem0System:
         spaces.setdefault("only-you", {"name": "only-you", "kind": "private"})
         tenant = "m0" + uuid.uuid4().hex[:10]
         errors = []
+        additions: list[dict] = []
         index = 0
         writes = case["writes"]
         while index < len(writes):
@@ -163,6 +164,35 @@ class Mem0System:
                     errors.append(
                         f"{item['local_id']}: {type(result).__name__}: {result}"
                     )
+                    additions.append(
+                        {
+                            "local_id": item["local_id"],
+                            "added": 0,
+                            "text": "",
+                            "error": f"{type(result).__name__}: {result}",
+                        }
+                    )
+                else:
+                    rows = (
+                        (result or {}).get("results")
+                        if isinstance(result, dict)
+                        else []
+                    )
+                    if not rows:
+                        additions.append(
+                            {"local_id": item["local_id"], "added": 0, "text": ""}
+                        )
+                    for row in rows or []:
+                        if not isinstance(row, dict):
+                            continue
+                        additions.append(
+                            {
+                                "local_id": item["local_id"],
+                                "added": 1,
+                                "event": row.get("event"),
+                                "text": row.get("memory") or "",
+                            }
+                        )
         queries = []
         for query in case["queries"]:
             started = time.perf_counter()
@@ -201,16 +231,55 @@ class Mem0System:
                     "unguarded_hit_count": None,
                 }
             )
+        stored = list(additions)
+        stored.extend(await self._dump(tenant, case))
         return {
             "queries": queries,
             "links": [],
             "archived": [],
             "relations": [],
             "dream": None,
+            "stored": stored,
             "write_error": "; ".join(errors) if errors else None,
         }
 
-    async def _add(self, tenant: str, write: dict) -> None:
+    async def _dump(self, tenant: str, case: dict) -> list[dict]:
+        scopes: set[tuple[str, str | None]] = set()
+        for write in case["writes"]:
+            user = self._user(tenant, write["agent"], write["space"])
+            if write["space"] == "only-you":
+                scopes.add((user, write["agent"]))
+            else:
+                scopes.add((user, None))
+
+        def call():
+            found = []
+            for user, agent in scopes:
+                filters = {"user_id": user}
+                if agent:
+                    filters["agent_id"] = agent
+                payload = self.memory.get_all(filters=filters, top_k=100)
+                rows = payload.get("results") if isinstance(payload, dict) else []
+                for row in rows or []:
+                    if not isinstance(row, dict):
+                        continue
+                    meta = row.get("metadata") or {}
+                    found.append(
+                        {
+                            "text": row.get("memory") or "",
+                            "agent": meta.get("agent") or row.get("agent_id") or agent,
+                            "user_id": user,
+                            "source": "get_all",
+                        }
+                    )
+            return found
+
+        try:
+            return await asyncio.wait_for(asyncio.to_thread(call), timeout=60)
+        except Exception as exc:
+            return [{"text": "", "added": 0, "error": f"get_all: {exc}"}]
+
+    async def _add(self, tenant: str, write: dict):
         user = self._user(tenant, write["agent"], write["space"])
 
         def call():
@@ -222,7 +291,7 @@ class Mem0System:
                 infer=True,
             )
 
-        await asyncio.wait_for(asyncio.to_thread(call), timeout=180)
+        return await asyncio.wait_for(asyncio.to_thread(call), timeout=300)
 
     async def _search(self, text: str, user: str, agent: str | None) -> list[dict]:
         filters = {"user_id": user}
