@@ -10,6 +10,8 @@ export PESTO_LLM_PROVIDER=local
 export PESTO_LLM_BASE_URL=http://127.0.0.1:11434/v1
 export PESTO_LLM_MODEL=qwen2.5:3b
 uv pip install --python .venv/bin/python -r evals/requirements.txt
+# requirements.txt includes spaCy en_core_web_sm and fastembed so Mem0's
+# default BM25 channel is on. The runner refuses to score Mem0 without them.
 python -m evals.run --systems pesto,mem0,wiki,columns
 ```
 

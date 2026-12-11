@@ -33,6 +33,14 @@ BASELINE = ROOT / "baseline.json"
 PARTIAL = Path("/tmp/pesto-eval-partial.json")
 
 
+def _report_path(day: str, model: str) -> Path:
+    """3b keeps the dated name CI uploads. Any other model gets its own file."""
+    if model in {"", "qwen2.5:3b"}:
+        return REPORTS / f"{day}.json"
+    safe = model.replace(":", "-").replace("/", "-")
+    return REPORTS / f"{day}-{safe}.json"
+
+
 def _ollama_up() -> bool:
     try:
         with urllib.request.urlopen(
@@ -182,7 +190,12 @@ async def _run_system(system, cases: list[dict]) -> dict:
         supports_links=system.supports_links,
         supports_archive=system.supports_archive,
     )
-    return {"metrics": metrics, "cases": scored, "unavailable": None}
+    return {
+        "metrics": metrics,
+        "cases": scored,
+        "unavailable": None,
+        "configuration": getattr(system, "configuration", None),
+    }
 
 
 async def _async_main(args) -> dict:
@@ -230,7 +243,7 @@ async def _async_main(args) -> dict:
         "regressions": regression_rows,
         "standard": "evals/STANDARD.md",
     }
-    report_path = REPORTS / f"{results['date']}.json"
+    report_path = _report_path(results["date"], hardware.get("llm_model") or "")
     write_results(report_path, results)
     if args.write_baseline:
         payload = {

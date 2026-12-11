@@ -2,3 +2,8 @@
 # Install into the project venv: uv pip install --python .venv/bin/python -r evals/requirements.txt
 mem0ai==2.0.1
 ollama==0.6.1
+# Mem0's documented OSS defaults: spaCy en_core_web_sm for entities and BM25
+# lemmas, and fastembed Qdrant/bm25 for the hybrid sparse channel.
+spacy==3.8.14
+en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+fastembed==0.8.0

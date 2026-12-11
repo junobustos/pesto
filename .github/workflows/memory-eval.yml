@@ -51,7 +51,8 @@ jobs:
           path: |
             ~/.cache/huggingface
             ~/.cache/ollama-models
-          key: memory-eval-qwen25-3b-minilm-v1
+            ~/.cache/fastembed
+          key: memory-eval-qwen25-3b-minilm-bm25-v2
       - name: Install Pesto and the eval extras
         run: |
           pdm sync -G server

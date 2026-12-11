@@ -172,6 +172,15 @@ def render_markdown(results: dict) -> str:
     )
     lines.append(f"- Python {hw.get('python')} on {hw.get('platform')}")
     lines.append("")
+    for name, payload in results["systems"].items():
+        config = payload.get("configuration")
+        if not config:
+            continue
+        lines.append(f"## {name} configuration")
+        lines.append("")
+        for key, value in config.items():
+            lines.append(f"- {key}: {value}")
+        lines.append("")
     lines.append("## Scores")
     lines.append("")
     lines.append(

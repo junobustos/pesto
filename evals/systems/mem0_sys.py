@@ -25,6 +25,7 @@ class Mem0System:
 
     def __init__(self) -> None:
         self.memory = None
+        self.configuration = None
 
     async def setup(self) -> None:
         os.environ.setdefault("MEM0_TELEMETRY", "false")
@@ -70,11 +71,63 @@ class Mem0System:
         }
         try:
             self.memory = await asyncio.to_thread(Memory.from_config, config)
+            self.configuration = await asyncio.to_thread(self._confirm, model)
+        except SystemUnavailableError:
+            raise
         except Exception as exc:
             raise SystemUnavailableError(
                 "Mem0 Memory.from_config failed with the local Ollama and "
                 f"MiniLM settings: {type(exc).__name__}: {exc}"
             ) from exc
+
+    def _confirm(self, model: str) -> dict:
+        """Fail closed unless Mem0's default hybrid pieces actually loaded.
+
+        The chat model and the embedder are pinned to the shared local stack.
+        Everything else here is Mem0 2.0.1's own default: infer=True on add,
+        Qdrant with a bm25 sparse slot, fastembed Qdrant/bm25, and spaCy
+        en_core_web_sm for entities and lemma tokenization.
+        """
+        import mem0
+        from mem0.utils.spacy_models import get_nlp_full, get_nlp_lemma
+
+        full = get_nlp_full()
+        lemma = get_nlp_lemma()
+        if full is None or lemma is None:
+            raise SystemUnavailableError(
+                "spaCy en_core_web_sm did not load. Mem0 would lemmatize and "
+                "extract entities without its documented English model. "
+                "Install evals/requirements.txt. No Mem0 numbers were produced."
+            )
+        store = self.memory.vector_store
+        encoder = store._get_bm25_encoder()
+        has_slot = bool(getattr(store, "_has_bm25_slot", False))
+        if encoder is None or not has_slot:
+            raise SystemUnavailableError(
+                "Mem0's BM25 channel is off "
+                f"(encoder={encoder is not None}, bm25_slot={has_slot}). "
+                "fastembed Qdrant/bm25 has to load into a fresh Qdrant "
+                "collection. No Mem0 numbers were produced."
+            )
+        return {
+            "package": getattr(mem0, "__version__", "2.0.1"),
+            "infer": True,
+            "vector_store": "qdrant",
+            "bm25": "fastembed Qdrant/bm25",
+            "bm25_slot": True,
+            "spacy_model": "en_core_web_sm",
+            "llm_provider": "ollama",
+            "llm_model": model,
+            "llm_temperature": 0,
+            "embedder": "huggingface sentence-transformers/all-MiniLM-L6-v2",
+            "documented_default": (
+                "infer=True, Qdrant hybrid search with a bm25 sparse slot, "
+                "fastembed Qdrant/bm25, and spaCy en_core_web_sm are Mem0 "
+                "2.0.1's OSS defaults. The chat model and the dense embedder "
+                "are pinned to the same local stack as Pesto so the comparison "
+                "is the memory layer, not a hosted embedding API."
+            ),
+        }
 
     async def aclose(self) -> None:
         return None
