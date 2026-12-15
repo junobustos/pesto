@@ -46,7 +46,7 @@ jobs:
           python-version: "3.13"
           version: "2.26.6"
           cache: true
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cache/huggingface
