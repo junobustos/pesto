@@ -13,9 +13,21 @@ import asyncio
 import os
 import uuid
 
+from evals.ollama_context import (
+    CONTEXT_LENGTH,
+    Mem0ContextError,
+    ThreadObservation,
+    bind_memory_client,
+    raise_if_overflow,
+)
 from evals.systems.base import SystemUnavailableError
 
 K = 5
+
+
+def _stored_count(result) -> int:
+    rows = (result or {}).get("results") if isinstance(result, dict) else []
+    return sum(1 for row in rows or [] if isinstance(row, dict))
 
 
 class Mem0System:
@@ -26,6 +38,7 @@ class Mem0System:
     def __init__(self) -> None:
         self.memory = None
         self.configuration = None
+        self._observation = ThreadObservation()
 
     async def setup(self) -> None:
         os.environ.setdefault("MEM0_TELEMETRY", "false")
@@ -71,6 +84,7 @@ class Mem0System:
         }
         try:
             self.memory = await asyncio.to_thread(Memory.from_config, config)
+            bind_memory_client(self.memory, self._observation)
             self.configuration = await asyncio.to_thread(self._confirm, model)
         except SystemUnavailableError:
             raise
@@ -119,6 +133,7 @@ class Mem0System:
             "llm_provider": "ollama",
             "llm_model": model,
             "llm_temperature": 0,
+            "llm_context_length": CONTEXT_LENGTH,
             "embedder": "huggingface sentence-transformers/all-MiniLM-L6-v2",
             "documented_default": (
                 "infer=True, Qdrant hybrid search with a bm25 sparse slot, "
@@ -160,6 +175,8 @@ class Mem0System:
                 *(self._add(tenant, item) for item in batch), return_exceptions=True
             )
             for item, result in zip(batch, results):
+                if isinstance(result, Mem0ContextError):
+                    raise result
                 if isinstance(result, Exception):
                     errors.append(
                         f"{item['local_id']}: {type(result).__name__}: {result}"
@@ -283,13 +300,26 @@ class Mem0System:
         user = self._user(tenant, write["agent"], write["space"])
 
         def call():
-            return self.memory.add(
-                write["text"],
-                user_id=user,
-                agent_id=write["agent"],
-                metadata={"local_id": write["local_id"], "agent": write["agent"]},
-                infer=True,
+            self._observation.reset()
+            try:
+                result = self.memory.add(
+                    write["text"],
+                    user_id=user,
+                    agent_id=write["agent"],
+                    metadata={"local_id": write["local_id"], "agent": write["agent"]},
+                    infer=True,
+                )
+            except Mem0ContextError:
+                raise
+            except Exception as exc:
+                raise_if_overflow(self._observation, error=exc, stored=0)
+                raise
+            raise_if_overflow(
+                self._observation,
+                error=None,
+                stored=_stored_count(result),
             )
+            return result
 
         return await asyncio.wait_for(asyncio.to_thread(call), timeout=300)
 

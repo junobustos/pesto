@@ -18,6 +18,10 @@ jobs:
     timeout-minutes: 480
     env:
       OLLAMA_MODELS: /home/runner/.cache/ollama-models
+      # Mem0's extraction prompt is about 8000 tokens. The 4096 default
+      # truncates it and every add() stores nothing. 16384 covers
+      # qwen2.5:3b and qwen2.5:7b. The eval also sends num_ctx.
+      OLLAMA_CONTEXT_LENGTH: "16384"
       HF_HOME: /home/runner/.cache/huggingface
       DATABASE_URL: postgresql://pesto_test:ephemeral-ci-only@localhost:5432/pesto_test
       PESTO_LLM_PROVIDER: local

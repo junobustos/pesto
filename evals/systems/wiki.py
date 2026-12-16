@@ -106,9 +106,9 @@ class WikiSystem:
             raise SystemUnavailableError(
                 "PESTO_LLM_BASE_URL and PESTO_LLM_MODEL must name the local model."
             )
-        from pesto_core.llm.local_client import LocalLLMClient
+        from evals.llm import ContextLockedLLM
 
-        self.llm = LocalLLMClient()
+        self.llm = ContextLockedLLM()
 
     async def aclose(self) -> None:
         return None
