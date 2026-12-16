@@ -23,6 +23,13 @@ from pathlib import Path
 
 from evals.hardware import collect as collect_hardware
 from evals.metrics import aggregate, meets_standard, regressions, score_case
+from evals.ollama_context import (
+    Mem0ContextError,
+    abort_if_invalid,
+    loaded_context,
+    pin_server_context,
+    run_settings,
+)
 from evals.report import write_results
 from evals.schema import load_cases
 from evals.systems.base import SystemUnavailableError
@@ -51,11 +58,26 @@ def _ollama_up() -> bool:
         return False
 
 
+def observed_context(model: str) -> int | None:
+    return loaded_context(model)
+
+
+def _invalid_result(system, exc: Mem0ContextError) -> dict:
+    return {
+        "unavailable": str(exc),
+        "invalid": True,
+        "cases": [],
+        "configuration": getattr(system, "configuration", None),
+    }
+
+
 def ensure_ollama(model: str) -> str | None:
     """Start a local Ollama and pull `model` when the binary exists.
 
     Returns an error string when the model server is not usable.
+    The server this process starts inherits OLLAMA_CONTEXT_LENGTH=16384.
     """
+    pin_server_context()
     if not os.environ.get("PESTO_LLM_BASE_URL"):
         os.environ["PESTO_LLM_BASE_URL"] = "http://127.0.0.1:11434/v1"
     if not os.environ.get("PESTO_LLM_MODEL"):
@@ -135,6 +157,8 @@ async def _score_cases(
         )
         try:
             raw = await system.run_case(case)
+        except Mem0ContextError:
+            raise
         except Exception as exc:
             raw = {
                 "queries": [],
@@ -239,6 +263,8 @@ def _combine(system, runs: list[dict]) -> dict:
 async def _run_system(system, cases: list[dict], repeats: int) -> dict:
     try:
         await system.setup()
+    except Mem0ContextError as exc:
+        return _invalid_result(system, exc)
     except SystemUnavailableError as exc:
         return {"unavailable": str(exc), "cases": []}
     except Exception as exc:
@@ -260,6 +286,8 @@ async def _run_system(system, cases: list[dict], repeats: int) -> dict:
                     "cases": scored,
                 }
             )
+    except Mem0ContextError as exc:
+        return _invalid_result(system, exc)
     finally:
         await system.aclose()
     return _combine(system, runs)
@@ -316,6 +344,9 @@ async def _async_main(args) -> dict:
     results = {
         "date": date.today().isoformat(),
         "hardware": hardware,
+        "run_settings": run_settings(
+            observed=observed_context(hardware.get("llm_model") or "")
+        ),
         "systems": systems,
         "notes": notes,
         "regressions": regression_rows,
@@ -337,6 +368,7 @@ async def _async_main(args) -> dict:
         }
         BASELINE.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {report_path} and {report_path.with_suffix('.md')}", flush=True)
+    abort_if_invalid(systems)
     if args.fail_on_regression and regression_rows:
         print("REGRESSIONS:", flush=True)
         for row in regression_rows:

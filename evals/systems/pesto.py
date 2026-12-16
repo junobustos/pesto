@@ -78,11 +78,11 @@ class PestoSystem:
                 "PESTO_LLM_BASE_URL and PESTO_LLM_MODEL must name the local "
                 "model. Nothing was scored."
             )
+        from evals.llm import ContextLockedLLM
         from pesto_core.embed.local_client import LocalEmbedder
-        from pesto_core.llm.local_client import LocalLLMClient
         from pesto_core.long_term.postgres_store import PostgresMemoryStore
 
-        self.llm = _LockedTemperature(LocalLLMClient())
+        self.llm = _LockedTemperature(ContextLockedLLM())
         self.embedder = LocalEmbedder()
         self.store = PostgresMemoryStore(connection_string=url)
         await self.store.setup()

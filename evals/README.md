@@ -20,6 +20,13 @@ installed and the server is down. It does not install Postgres. The database
 must already be a disposable pgvector instance. Do not point it at a database
 you care about.
 
+Ollama's context is locked at 16384 tokens for `qwen2.5:3b` and
+`qwen2.5:7b`. Pesto, Mem0, and the wiki send `num_ctx`, and a server this
+runner starts also gets `OLLAMA_CONTEXT_LENGTH=16384`. Mem0's extraction
+prompt is about 8000 tokens and does not fit in the 4096 default. If a
+Mem0 `add()` fails or stores nothing because that prompt was too long, the
+run is invalid and Mem0 is not scored.
+
 Results land in `evals/reports/<date>.md` and `.json`. `--write-baseline`
 overwrites `evals/baseline.json` with that measurement. `--fail-on-regression`
 exits 1 when a gated metric gets worse than the baseline by the slack in the

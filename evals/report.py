@@ -105,6 +105,18 @@ def render_markdown(results: dict) -> str:
     )
     lines.append(f"- Python {hw.get('python')} on {hw.get('platform')}")
     lines.append("")
+    settings = results.get("run_settings") or {}
+    if settings:
+        lines.append("## Run settings")
+        lines.append("")
+        if settings.get("ollama_context_length") is not None:
+            lines.append(
+                f"- Ollama context length: {settings['ollama_context_length']}"
+            )
+        observed = settings.get("ollama_context_length_observed")
+        if observed is not None:
+            lines.append(f"- Ollama context length observed: {observed}")
+        lines.append("")
     for name, payload in results["systems"].items():
         config = payload.get("configuration")
         if not config:
