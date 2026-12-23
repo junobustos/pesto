@@ -1,0 +1,90 @@
+name: Publish host image
+
+# Publishes ghcr.io/junobustos/pesto-host. A published GitHub release tags the
+# image with the release tag, and with latest when the release is not a
+# prerelease. Manual runs tag the given name, or sha-<commit> when the tag
+# input is empty. This workflow does not create a GitHub release.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag to publish. Leave empty to use sha-<commit>.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.release.tag_name || github.sha }}
+      - name: Prepare disposable runner disk space
+        run: bash .github/scripts/prepare_image_disk.sh
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Resolve image tags
+        id: tags
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
+          DISPATCH_TAG: ${{ inputs.tag }}
+        run: |
+          image="ghcr.io/junobustos/pesto-host"
+          tags=""
+          add_tag() {
+            tag="$1"
+            case "$tag" in
+              ""|*[!A-Za-z0-9._-]*)
+                echo "Invalid image tag: $tag" >&2
+                exit 1
+                ;;
+            esac
+            if [ -z "$tags" ]; then
+              tags="${image}:${tag}"
+            else
+              tags="${tags},${image}:${tag}"
+            fi
+          }
+          if [ "$EVENT_NAME" = "release" ]; then
+            add_tag "$RELEASE_TAG"
+            if [ "$RELEASE_PRERELEASE" != "true" ]; then
+              add_tag "latest"
+            fi
+          else
+            if [ -n "${DISPATCH_TAG:-}" ]; then
+              add_tag "$DISPATCH_TAG"
+            else
+              add_tag "sha-$(printf '%s' "$GITHUB_SHA" | cut -c1-12)"
+            fi
+          fi
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+          echo "Publishing $tags"
+      - name: Build and push the host image
+        env:
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          # TAGS is a comma-separated list of fully qualified image names.
+          build_args=()
+          IFS=,
+          for tag in $TAGS; do
+            build_args+=(-t "$tag")
+          done
+          unset IFS
+          docker build --progress=plain "${build_args[@]}" .
+          IFS=,
+          for tag in $TAGS; do
+            docker push "$tag"
+          done

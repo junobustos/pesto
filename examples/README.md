@@ -30,4 +30,7 @@ scope so you can inspect and remove only that example memory in the playground.
 No database-wide reset command is provided.
 
 The HTTP contract is covered by mocked tests. Real local-model validation remains
-part of the [release checklist](../README.md#release-status).
+part of the release checks in [README.md](../README.md).
+
+For a live meetup, use the fictional kit in
+[meetup-demo/](meetup-demo/).

@@ -19,18 +19,45 @@
 <p align="center">
   <a href="https://litica.org">Litica</a>
   ·
+  <a href="https://discord.gg/JNWecpmZm">Discord</a>
+  ·
+  <a href="https://www.meetup.com/litica/">Events</a>
+  ·
+  <a href="#five-minute-quickstart">5-minute quickstart</a>
+  ·
   <a href="#installation">Install</a>
   ·
-  <a href="#quick-start">Quick start</a>
+  <a href="ROADMAP.md">Roadmap</a>
   ·
-  <a href="#api-and-mcp">Docs</a>
+  <a href="CHANGELOG.md">Changelog</a>
   ·
   <a href="https://github.com/junobustos/pesto/releases">Releases</a>
   ·
   <a href="https://github.com/junobustos/pesto/issues">Issues</a>
 </p>
 
+**Builders:** join [Litica](https://litica.org), talk on [Litica's Discord](https://discord.gg/JNWecpmZm), and come to the [monthly events](https://www.meetup.com/litica/). Start a local host in about five minutes with the [quickstart](#five-minute-quickstart) and the prebuilt image `ghcr.io/junobustos/pesto-host`. The live meetup script is in [examples/meetup-demo/](examples/meetup-demo/). See [ROADMAP.md](ROADMAP.md) and [CHANGELOG.md](CHANGELOG.md).
+
 Pesto is Litica's self-hosted memory server for AI agents and people. One host runs the server, Postgres with pgvector, and a local model. Agents and people reach it over HTTP and over MCP at `/mcp`. A write is accepted and processed in the background. Search ranks stored memories by relevance, with salience, rehearsal, and age as smaller signals. This is early software. Keep another copy of anything you cannot lose.
+
+## Five-minute quickstart
+
+Docker must already be running. From a source checkout:
+
+```sh
+git clone https://github.com/junobustos/pesto.git
+cd pesto
+export PESTO_IMAGE=ghcr.io/junobustos/pesto-host:latest
+if docker compose pull; then
+  docker compose up -d
+else
+  echo "The published image is not available. Building from source."
+  docker compose up --build -d
+fi
+docker compose exec server python scripts/create_api_key.py local host
+```
+
+Then store and recall one fictional memory. A source checkout listens on `127.0.0.1:8080`. The longer install notes are below, and [QUICKSTART.md](QUICKSTART.md) is the same path with the first `pesto` commands.
 
 ## How it works
 
@@ -99,7 +126,7 @@ On macOS, with Docker running:
 curl -fsSL https://github.com/junobustos/pesto/releases/download/v0.1.0/install-host.sh | sh
 ```
 
-The installer downloads the release source and checks its SHA-256 sum. It starts Compose project `pesto-host` from `~/.local/share/pesto/host/src/docker-compose.yml`, binds the server to `127.0.0.1:18080`, and pulls `qwen2.5:7b`, or `qwen2.5:3b` when Docker reports under 10 GiB of memory. The first start builds the image and downloads the model, which takes several minutes. It prints an API key once and saves it at `~/.config/pesto/host-api-key` (mode 600). A rerun keeps a working key and does not print it again. It installs `pesto` and `pesto-host` in `/usr/local/bin` when that directory is writable, otherwise in `~/.local/bin`.
+The installer downloads the release source and checks its SHA-256 sum. It starts Compose project `pesto-host` from `~/.local/share/pesto/host/src/docker-compose.yml`, binds the server to `127.0.0.1:18080`, and pulls `qwen2.5:7b`, or `qwen2.5:3b` when Docker reports under 10 GiB of memory. The installer pulls `ghcr.io/junobustos/pesto-host` for the release tag when that image is published, and builds from source if the pull fails. The first start still downloads the model, which takes several minutes. It prints an API key once and saves it at `~/.config/pesto/host-api-key` (mode 600). A rerun keeps a working key and does not print it again. It installs `pesto` and `pesto-host` in `/usr/local/bin` when that directory is writable, otherwise in `~/.local/bin`.
 
 `pesto-host` talks to that Compose project:
 
@@ -127,9 +154,16 @@ The host is the same Docker Compose stack on every system. From a source checkou
 ```sh
 git clone https://github.com/junobustos/pesto.git
 cd pesto
-docker compose up --build -d
+export PESTO_IMAGE=ghcr.io/junobustos/pesto-host:latest
+if docker compose pull; then
+  docker compose up -d
+else
+  docker compose up --build -d
+fi
 docker compose exec server python scripts/create_api_key.py local host
 ```
+
+`docker compose up --build -d` still builds `pesto:local` from this checkout when `PESTO_IMAGE` is unset.
 
 A source checkout listens on `127.0.0.1:8080`. The key is printed once.
 
@@ -297,7 +331,7 @@ A receipt names the agent and API key that wrote the memory, the session and sou
 
 Stdio MCP is `python -m pesto_server.stdio`. It refuses to start until `PESTO_API_KEY` or `PESTO_STDIO_AUTH=local` is set. The default Compose stack does not publish Postgres, so HTTP MCP is the path for a containerized host.
 
-See [docs/wiki-import.md](docs/wiki-import.md) for the import format and [examples/README.md](examples/README.md) for a small HTTP example.
+See [docs/wiki-import.md](docs/wiki-import.md) for the import format, [examples/README.md](examples/README.md) for a small HTTP example, and [examples/meetup-demo/](examples/meetup-demo/) for the five-minute meetup demo.
 
 ## Desktop app
 
@@ -321,7 +355,7 @@ The desktop crate is `desktop/src-tauri`. The lite CLI crate is `cli/`. CI is [`
 
 ## Related projects
 
-[Litica](https://litica.org) builds human-inspired memory for AI agents. Its line is "Next-gen approach to biological, sustainable, and easy AI." Pesto is the self-hosted server.
+[Litica](https://litica.org) builds human-inspired memory for AI agents. Its line is "Next-gen approach to biological, sustainable, and easy AI." Pesto is the self-hosted server. Builders meet on [Litica's Discord](https://discord.gg/JNWecpmZm) and at the [monthly events](https://www.meetup.com/litica/).
 
 ## License
 
