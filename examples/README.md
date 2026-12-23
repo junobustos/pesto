@@ -12,7 +12,7 @@ Enter your key at the hidden prompt. Use a tenant-admin key (the default from
 a fresh agent id, so a key bound to a different agent is rejected with 403.
 The example uses the HTTP API directly;
 it does not connect to Postgres or import the memory engine. It stores one
-fictional fact, waits for processing, searches for the fact, and deletes the
+sample fact, waits for processing, searches for the fact, and deletes the
 memory IDs returned in its own randomly named agent scope. Existing agents and
 other tenants are not targeted. It never follows redirects or uses HTTP proxies.
 
@@ -32,5 +32,5 @@ No database-wide reset command is provided.
 The HTTP contract is covered by mocked tests. Real local-model validation remains
 part of the release checks in [README.md](../README.md).
 
-For a live meetup, use the fictional kit in
-[meetup-demo/](meetup-demo/).
+For a five-minute product demo, use
+[quickstart-demo/](quickstart-demo/).

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Live meetup walkthrough against a local Pesto host.
+# Five-minute product walkthrough against a local Pesto host.
 # Run seed_demo.py first. The script never prints the API key.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-STATE="${PESTO_DEMO_STATE:-$ROOT/.meetup-demo-state.json}"
+STATE="${PESTO_DEMO_STATE:-$ROOT/.quickstart-demo-state.json}"
 URL="${PESTO_URL:-http://127.0.0.1:8080}"
 KEY="${PESTO_API_KEY:-}"
 
@@ -16,7 +16,7 @@ if [ -z "$KEY" ]; then
   exit 1
 fi
 if [ ! -f "$STATE" ]; then
-  echo "Missing $STATE. Run: python3 examples/meetup-demo/seed_demo.py --url $URL" >&2
+  echo "Missing $STATE. Run: python3 examples/quickstart-demo/seed_demo.py --url $URL" >&2
   exit 1
 fi
 
@@ -45,28 +45,28 @@ echo
 echo
 echo "== Recall in Only you =="
 ONLY_YOU_QUERY="$(json_field queries.only_you)"
-auth_get "$URL/memories/search?$(python3 -c 'import urllib.parse,sys; print(urllib.parse.urlencode({"query": sys.argv[1], "agent_id": "meetup-demo", "top_k": "5"}))' "$ONLY_YOU_QUERY")"
+auth_get "$URL/memories/search?$(python3 -c 'import urllib.parse,sys; print(urllib.parse.urlencode({"query": sys.argv[1], "agent_id": "quickstart-demo", "top_k": "5"}))' "$ONLY_YOU_QUERY")"
 echo
 
 echo
 echo "== Space filtering: Harbor workshop =="
 HARBOR_ID="$(json_field "spaces.Harbor workshop")"
 HARBOR_QUERY="$(json_field queries.harbor)"
-auth_get "$URL/memories/search?$(python3 -c 'import urllib.parse,sys; print(urllib.parse.urlencode({"query": sys.argv[1], "agent_id": "meetup-demo", "namespace_id": sys.argv[2], "top_k": "5"}))' "$HARBOR_QUERY" "$HARBOR_ID")"
+auth_get "$URL/memories/search?$(python3 -c 'import urllib.parse,sys; print(urllib.parse.urlencode({"query": sys.argv[1], "agent_id": "quickstart-demo", "namespace_id": sys.argv[2], "top_k": "5"}))' "$HARBOR_QUERY" "$HARBOR_ID")"
 echo
 
 echo
 echo "== Space filtering: Garden plot =="
 GARDEN_ID="$(json_field "spaces.Garden plot")"
 GARDEN_QUERY="$(json_field queries.garden)"
-auth_get "$URL/memories/search?$(python3 -c 'import urllib.parse,sys; print(urllib.parse.urlencode({"query": sys.argv[1], "agent_id": "meetup-demo", "namespace_id": sys.argv[2], "top_k": "5"}))' "$GARDEN_QUERY" "$GARDEN_ID")"
+auth_get "$URL/memories/search?$(python3 -c 'import urllib.parse,sys; print(urllib.parse.urlencode({"query": sys.argv[1], "agent_id": "quickstart-demo", "namespace_id": sys.argv[2], "top_k": "5"}))' "$GARDEN_QUERY" "$GARDEN_ID")"
 echo
 
-OLDER_ID="$(json_field older_meetup_id)"
-MEETUP_QUERY="$(json_field queries.meetup)"
+OLDER_ID="$(json_field older_session_id)"
+SESSION_QUERY="$(json_field queries.session)"
 
-search_meetup() {
-  auth_get "$URL/memories/search?$(python3 -c 'import urllib.parse,sys; print(urllib.parse.urlencode({"query": sys.argv[1], "agent_id": "meetup-demo", "namespace_id": sys.argv[2], "top_k": "10"}))' "$MEETUP_QUERY" "$HARBOR_ID")"
+search_session() {
+  auth_get "$URL/memories/search?$(python3 -c 'import urllib.parse,sys; print(urllib.parse.urlencode({"query": sys.argv[1], "agent_id": "quickstart-demo", "namespace_id": sys.argv[2], "top_k": "10"}))' "$SESSION_QUERY" "$HARBOR_ID")"
 }
 
 search_has() {
@@ -77,8 +77,8 @@ sys.exit(0 if any(needle in str(row.get("text","")).lower() for row in rows) els
 }
 
 echo
-echo "== Meetup time before undo =="
-BEFORE="$(search_meetup)"
+echo "== Workshop time before undo =="
+BEFORE="$(search_session)"
 printf '%s\n' "$BEFORE"
 if printf '%s' "$BEFORE" | search_has "6:30"; then
   echo "The 6:30 note is still in search. Re-run seed_demo.py before the walkthrough." >&2
@@ -91,7 +91,7 @@ fi
 echo "Before undo: Harbor workshop search returns 7:00 and not 6:30."
 
 echo
-echo "== Receipt for the replaced meetup time =="
+echo "== Receipt for the replaced workshop time =="
 RECEIPT="$(auth_get "$URL/memories/${OLDER_ID}/receipt")"
 printf '%s\n' "$RECEIPT"
 python3 -c 'import json,sys
@@ -107,12 +107,12 @@ print("Receipt shows the 7:00 replacement and the soft delete.")
 echo
 echo "== Undo the delete =="
 auth_post "$URL/memories/${OLDER_ID}/undelete" \
-  "{\"reason\": \"Meetup demo: restore the earlier posted start time.\"}"
+  "{\"reason\": \"Restore the earlier posted start time.\"}"
 echo
 
 echo
-echo "== Meetup time after undo =="
-AFTER="$(search_meetup)"
+echo "== Workshop time after undo =="
+AFTER="$(search_session)"
 printf '%s\n' "$AFTER"
 if ! printf '%s' "$AFTER" | search_has "6:30"; then
   echo "The 6:30 note did not return to search after undelete." >&2
@@ -142,10 +142,10 @@ key. Use port 18080 after the macOS installer.
 }
 
 Equivalent pesto CLI commands, after pesto login:
-  pesto search "Where is the spare demo laptop key?"
+  pesto search "Where is the spare laptop key?"
   pesto search "Where are the spare goggles?" --namespace <harbor-space-id>
-  pesto search "When does the January meetup start?" --namespace <harbor-space-id>
-  pesto receipt <older-meetup-id>
-  pesto undo delete <older-meetup-id> --reason "Meetup demo"
-  pesto search "When does the January meetup start?" --namespace <harbor-space-id>
+  pesto search "When does the Thursday workshop start?" --namespace <harbor-space-id>
+  pesto receipt <older-session-id>
+  pesto undo delete <older-session-id> --reason "Restore the earlier start time"
+  pesto search "When does the Thursday workshop start?" --namespace <harbor-space-id>
 EOF

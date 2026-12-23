@@ -178,7 +178,7 @@ if ($DryRun -or $env:PESTO_HOST_DRY_RUN -eq '1') {
     Write-Output "dry-run: docker is $dockerState"
     Write-Output "dry-run: would install the host with Docker Compose and would not install Docker"
     Write-Output "Docker Desktop for Windows: https://docs.docker.com/desktop/setup/install/windows-install/"
-    Write-Output "Docker Desktop uses WSL2. install-host.sh stops in WSL. Start the host there from a source checkout with docker compose up --build -d."
+    Write-Output "Docker Desktop uses WSL2. In WSL, use install-host.sh or a source checkout."
     exit 0
 }
 
@@ -190,7 +190,7 @@ switch ($dockerState) {
         Write-PestoFailure @"
 Docker is not installed. This installer does not install Docker.
 Install Docker Desktop: https://docs.docker.com/desktop/setup/install/windows-install/
-Docker Desktop uses the WSL2 engine. install-host.sh stops in WSL. Start the host there from a source checkout with docker compose up --build -d.
+Docker Desktop uses the WSL2 engine. In WSL, use install-host.sh or a source checkout.
 "@
     }
     'stopped' {

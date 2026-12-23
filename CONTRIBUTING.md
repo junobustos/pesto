@@ -3,7 +3,7 @@
 Use Python 3.13 and PDM 2.26.6 or later. Work on a feature branch and keep changes
 focused. Open a pull request describing the user-visible change and validation.
 Use Node.js 22 for the playground tests and install gitleaks for secret scanning.
-The end-user Docker quickstart does not require these development tools.
+The end-user Docker quickstart in [docs/quickstart.md](docs/quickstart.md) does not require these development tools.
 
 ```sh
 pdm sync -G server -G cli -G documents -G gemini

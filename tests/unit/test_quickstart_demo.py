@@ -1,4 +1,4 @@
-"""The meetup demo kit stays local, fictional, and free of real keys."""
+"""The quickstart demo stays local, sample-only, and free of real keys."""
 
 import argparse
 import importlib.util
@@ -11,12 +11,13 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-DEMO = ROOT / "examples" / "meetup-demo"
+DEMO = ROOT / "examples" / "quickstart-demo"
+FORBIDDEN = ("Houston", "meetup", "presenter", "fictional", "meetup-demo")
 
 
 def _seed_module():
     path = DEMO / "seed_demo.py"
-    spec = importlib.util.spec_from_file_location("meetup_seed_demo", path)
+    spec = importlib.util.spec_from_file_location("quickstart_seed_demo", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -30,11 +31,14 @@ def test_seed_demo_rejects_nonlocal_urls():
     assert seed.local_url("http://127.0.0.1:8080") == "http://127.0.0.1:8080"
 
 
-def test_meetup_demo_files_are_fictional_and_document_mcp():
+def test_quickstart_demo_files_use_sample_notes_and_document_mcp():
     seed = (DEMO / "seed_demo.py").read_text()
     walk = (DEMO / "demo_walkthrough.sh").read_text()
     readme = (DEMO / "README.md").read_text()
     module = _seed_module()
+    blob = "\n".join((seed, walk, readme)).lower()
+    for term in FORBIDDEN:
+        assert term.lower() not in blob
     assert "Harbor workshop" in seed
     assert "Garden plot" in seed
     assert "Only you" in seed
@@ -194,8 +198,8 @@ def test_seed_records_supersede_then_soft_deletes_the_older_note(demo_host):
     url, handler = demo_host
     host = seed.Host(url, "demo-key", timeout=5)
     state = seed.seed(host, timeout=5)
-    older_id = state["older_meetup_id"]
-    newer_id = state["newer_meetup_id"]
+    older_id = state["older_session_id"]
+    newer_id = state["newer_session_id"]
     assert (newer_id, older_id) in handler.relations
     assert handler.memories[older_id]["deleted_at"]
     assert handler.memories[newer_id]["deleted_at"] is None
@@ -217,9 +221,9 @@ def test_seed_records_supersede_then_soft_deletes_the_older_note(demo_host):
         host,
         timeout=5,
         previous={
-            "older_meetup_id": older_id,
-            "newer_meetup_id": newer_id,
+            "older_session_id": older_id,
+            "newer_session_id": newer_id,
         },
     )
-    assert again["older_meetup_id"] == older_id
+    assert again["older_session_id"] == older_id
     assert handler.calls.count(("DELETE", f"/memories/{older_id}")) == 1

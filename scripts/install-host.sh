@@ -2,10 +2,9 @@
 # Host installer. Starts the Pesto server with plain Docker and prints
 # the URL and admin key for clients. Safe to rerun: an existing working key
 # is kept. sudo is used only after a prompt on /dev/tty.
-# v0.1.0 is a preview. This installer runs the host on macOS. On Linux it
-# stops with a message before anything is downloaded, because the release
-# has no Linux pesto CLI. The host itself runs on Linux with Docker Compose
-# from a source checkout.
+# v0.1.0 is a preview. This installer runs the host on macOS and Linux.
+# The v0.1.0 release has no Linux pesto CLI, so Linux installs the host
+# and pesto-host helper only.
 set -eu
 
 # v0.1.0 is a pre-release, and GitHub's "latest" skips pre-releases, so the
@@ -119,17 +118,15 @@ if [ "${PESTO_HOST_DRY_RUN:-}" = "1" ]; then
       esac
     fi
   else
-    echo "dry-run: this installer stops on Linux before downloading anything"
-    echo "dry-run: the host runs on Linux from a source checkout with docker compose up --build -d"
+    echo "dry-run: would install the host with Docker Compose"
+    echo "dry-run: the v0.1.0 release has no Linux pesto CLI, so the installer skips that binary"
   fi
   exit 0
 fi
 
-if [ "$(uname -s)" != "Darwin" ]; then
-  echo "This host installer runs on macOS. The v0.1.0 release has no Linux pesto CLI, so this installer stops here instead of downloading files that do not exist." >&2
-  echo "The host runs on Linux and Windows with Docker. Start it from a source checkout:" >&2
-  echo "  git clone https://github.com/junobustos/pesto.git && cd pesto && docker compose up --build -d" >&2
-  exit 1
+if [ "$(uname -s)" = "Linux" ]; then
+  PESTO_HOST_SKIP_CLI=1
+  export PESTO_HOST_SKIP_CLI
 fi
 
 case "$(uname -s)" in
