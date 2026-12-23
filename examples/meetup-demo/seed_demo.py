@@ -1,8 +1,9 @@
 """Seed a fictional meetup workspace through the Pesto HTTP API.
 
 The script talks only to a local Pesto host. It creates two Spaces, writes
-Only you notes, related facts, and one superseded fact. It never prints the
-API key.
+Only you notes, related facts, and one replaced meetup time. POST /relations
+records the supersede link. The older note is then soft-deleted so it leaves
+search. The walkthrough undoes that delete. It never prints the API key.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ GOGGLES = "The Harbor workshop stores spare goggles on the blue shelf."
 OLDER_TIME = "The January meetup starts at 6:30 in the Harbor workshop."
 NEWER_TIME = "The January meetup starts at 7:00 in the Harbor workshop."
 ONLY_YOU_NOTE = "The spare demo laptop key is in the blue tin beside the door."
+DELETE_REASON = "Meetup demo: hide the earlier start time after the 7:00 update."
 STATE_NAME = ".meetup-demo-state.json"
 
 
@@ -72,6 +74,7 @@ class Host:
         *,
         query: dict[str, str] | None = None,
         body: dict | None = None,
+        allow_404: bool = False,
     ) -> object:
         url = self.base_url + path
         if query:
@@ -85,6 +88,8 @@ class Host:
             with urlopen(request, timeout=self.timeout) as response:
                 raw = response.read()
         except HTTPError as error:
+            if allow_404 and error.code == 404:
+                return None
             detail = error.read().decode("utf-8", "replace")
             raise SystemExit(
                 f"{method} {path} failed ({error.code}): {detail}"
@@ -184,7 +189,60 @@ def supersede(host: Host, newer_id: int, older_id: int) -> None:
     )
 
 
-def seed(host: Host, timeout: float) -> dict:
+def receipt(host: Host, memory_id: int) -> dict | None:
+    payload = host.request("GET", f"/memories/{memory_id}/receipt", allow_404=True)
+    if payload is None:
+        return None
+    assert isinstance(payload, dict)
+    return payload
+
+
+def memory_from_receipt(host: Host, memory_id: int, text: str) -> dict | None:
+    row = receipt(host, memory_id)
+    if row is None:
+        return None
+    if text.lower() not in str(row.get("text", "")).lower():
+        return None
+    return {"id": int(row["id"]), "text": row.get("text")}
+
+
+def hide_replaced_note(host: Host, memory_id: int) -> None:
+    """Soft-delete the older note so search hides it.
+
+    POST /relations records a supersedes link and writes the receipt. It
+    does not set archived_at. Search still returns the older note until it
+    is archived or deleted. This kit deletes it, because the HTTP API has
+    no archive call. Dream can archive later. Undo of the delete is
+    POST /memories/{id}/undelete.
+    """
+    current = receipt(host, memory_id)
+    if current is None:
+        raise SystemExit(f"Memory {memory_id} has no receipt.")
+    if current.get("deleted_at"):
+        return
+    host.request(
+        "DELETE",
+        f"/memories/{memory_id}",
+        query={"reason": DELETE_REASON},
+    )
+
+
+def load_previous_ids(state_path: Path) -> dict[str, int]:
+    if not state_path.is_file():
+        return {}
+    try:
+        payload = json.loads(state_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    found: dict[str, int] = {}
+    for key in ("older_meetup_id", "newer_meetup_id"):
+        value = payload.get(key)
+        if isinstance(value, int):
+            found[key] = value
+    return found
+
+
+def seed(host: Host, timeout: float, previous: dict[str, int] | None = None) -> dict:
     harbor_id = ensure_space(host, HARBOR)
     garden_id = ensure_space(host, GARDEN)
 
@@ -202,9 +260,19 @@ def seed(host: Host, timeout: float) -> dict:
         namespace_id=garden_id,
         timeout=timeout,
     )
-    older = ensure_memory(host, OLDER_TIME, namespace_id=harbor_id, timeout=timeout)
-    newer = ensure_memory(host, NEWER_TIME, namespace_id=harbor_id, timeout=timeout)
+    previous = previous or {}
+    older = None
+    newer = None
+    if "older_meetup_id" in previous:
+        older = memory_from_receipt(host, previous["older_meetup_id"], OLDER_TIME)
+    if "newer_meetup_id" in previous:
+        newer = memory_from_receipt(host, previous["newer_meetup_id"], NEWER_TIME)
+    if older is None:
+        older = ensure_memory(host, OLDER_TIME, namespace_id=harbor_id, timeout=timeout)
+    if newer is None:
+        newer = ensure_memory(host, NEWER_TIME, namespace_id=harbor_id, timeout=timeout)
     supersede(host, int(newer["id"]), int(older["id"]))
+    hide_replaced_note(host, int(older["id"]))
 
     return {
         "agent_id": AGENT,
@@ -241,15 +309,16 @@ def main() -> int:
     health = host.request("GET", "/health")
     if not isinstance(health, dict) or health.get("status") != "ok":
         raise SystemExit("The host did not return a healthy status.")
-    state = seed(host, args.timeout)
     state_path = Path(args.state)
+    state = seed(host, args.timeout, load_previous_ids(state_path))
     state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
     print("Seeded a fictional meetup workspace.")
     print(f"Harbor workshop Space: {state['spaces'][HARBOR]}")
     print(f"Garden plot Space: {state['spaces'][GARDEN]}")
     print(f"Only you note id: {state['only_you_id']}")
-    print(f"Superseded meetup note id: {state['older_meetup_id']}")
+    print(f"Replaced meetup note id: {state['older_meetup_id']}")
     print(f"Newer meetup note id: {state['newer_meetup_id']}")
+    print("The 6:30 note is soft-deleted and stays out of search until undo.")
     print(f"Wrote {state_path}")
     return 0
 

@@ -26,6 +26,8 @@ Ready for v0.1.1.
   back to a local build when the image is not available.
 - Dependency updates, including GitHub Actions, Ollama, FastEmbed, and
   related evaluation packages.
+- Meetup demo seed soft-deletes the replaced 6:30 note after recording
+  the supersede link, so undo restores a visible search result.
 
 ## [0.1.0] - 2026-12-08
 
