@@ -1,7 +1,6 @@
 # Quickstart demo
 
-A five-minute product demo of Pesto on a local host. Use a disposable
-host. Do not point the scripts at someone else's memory.
+A five-minute product demo of Pesto on a local host. Run this against a disposable local host, not a live workspace.
 
 Join other builders at [litica.org](https://litica.org) and on
 [Litica's Discord](https://discord.gg/JNWecpmZm).
@@ -69,7 +68,7 @@ The walkthrough covers:
 }
 ```
 
-Use `/mcp/` on port `18080` after the macOS installer.
+Use `/mcp/` on port `18080` after the host installer.
 
 ## If a step stalls
 

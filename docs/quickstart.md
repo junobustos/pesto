@@ -42,9 +42,9 @@ curl -sS -G http://127.0.0.1:18080/memories/search \
   --data-urlencode "query=Where are the spare goggles?"
 ```
 
-Use port `8080` after a source checkout. Search without a Space looks in Only you.
+Use port `8080` after a source checkout. Searching without a Space defaults to Only you.
 
-On macOS, the installer also places the `pesto` CLI:
+On macOS, the installer also installs the `pesto` CLI:
 
 ```sh
 pesto login http://127.0.0.1:18080

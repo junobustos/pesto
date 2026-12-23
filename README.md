@@ -4,7 +4,7 @@
 
 <h1 align="center">Pesto</h1>
 
-<p align="center">Self-hosted human memory for AI agents, by <a href="https://litica.org">Litica</a>.</p>
+<p align="center">Local memory for your AI agents, by <a href="https://litica.org">Litica</a>.</p>
 
 <p align="center">
   <a href="https://github.com/junobustos/pesto/releases"><img src="https://img.shields.io/github/v/release/junobustos/pesto?include_prereleases&label=release" alt="Release"></a>
@@ -12,7 +12,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
 </p>
 
-Pesto runs a local memory server for agents and people. Store a note, search it, and connect Claude Code, Codex, Cursor, or Claude Desktop over MCP. Namespaces are Spaces. Private memory is Only you.
+Pesto runs a local memory server on your machine. Store notes, search them, and connect Claude Code, Codex, Cursor, or Claude Desktop over MCP. Organize shared context into Spaces, and keep private memory in Only you.
 
 ## Install
 
@@ -60,10 +60,13 @@ MCP clients use `http://127.0.0.1:18080/mcp/` with header `X-API-Key`. The full 
 - [CLI and MCP reference](docs/cli-and-mcp.md)
 - [Architecture](docs/architecture.md)
 - [Self-hosting](docs/self-hosting.md)
+- [Product demo](examples/quickstart-demo/)
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 
 ## Community
+
+Built by [Litica](https://litica.org), a community for sustainability, creativity, and AI.
 
 [litica.org](https://litica.org) · [Discord](https://discord.gg/JNWecpmZm) · [Community events](https://www.meetup.com/litica/)
 

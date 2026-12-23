@@ -19,7 +19,7 @@ PUBLIC_DOCS = [
 def test_readme_is_short_and_leads_with_install():
     lines = README.splitlines()
     assert 65 <= len(lines) <= 95
-    assert "Self-hosted human memory for AI agents, by" in README
+    assert "Local memory for your AI agents, by" in README
     assert "include_prereleases" in README
     assert "https://github.com/junobustos/pesto/releases" in README
     assert "releases/latest" not in README
