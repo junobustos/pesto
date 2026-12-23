@@ -62,9 +62,9 @@ With `--lenient`:
 
 `validate --lenient` reports the remaining errors and exits 0 when only warnings are left.
 
-## Where the current personal wiki differs from OKF v0.3
+## A common personal vault compared with OKF v0.3
 
-This is the observed vault shape (folder layout, frontmatter, `[[slug]]` links, `index.md`, and `log.md`). It is not a copy of that vault. Strict import refuses it until the log headings change. Faithful links and source files also need `--lenient`.
+This is a typical vault shape (folder layout, frontmatter, `[[slug]]` links, `index.md`, and `log.md`). Strict import refuses it until the log headings change. Faithful links and source files also need `--lenient`.
 
 | Current vault | OKF v0.3 |
 | --- | --- |

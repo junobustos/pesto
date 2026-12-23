@@ -1,9 +1,10 @@
-"""Seed a fictional meetup workspace through the Pesto HTTP API.
+"""Seed a sample workspace through the Pesto HTTP API.
 
 The script talks only to a local Pesto host. It creates two Spaces, writes
-Only you notes, related facts, and one replaced meetup time. POST /relations
-records the supersede link. The older note is then soft-deleted so it leaves
-search. The walkthrough undoes that delete. It never prints the API key.
+an Only you note, related facts, and one replaced workshop start time.
+POST /relations records the supersede link. The older note is then
+soft-deleted so it leaves search. The walkthrough undoes that delete. It
+never prints the API key.
 """
 
 from __future__ import annotations
@@ -18,15 +19,15 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
-AGENT = "meetup-demo"
+AGENT = "quickstart-demo"
 HARBOR = "Harbor workshop"
 GARDEN = "Garden plot"
 GOGGLES = "The Harbor workshop stores spare goggles on the blue shelf."
-OLDER_TIME = "The January meetup starts at 6:30 in the Harbor workshop."
-NEWER_TIME = "The January meetup starts at 7:00 in the Harbor workshop."
-ONLY_YOU_NOTE = "The spare demo laptop key is in the blue tin beside the door."
-DELETE_REASON = "Meetup demo: hide the earlier start time after the 7:00 update."
-STATE_NAME = ".meetup-demo-state.json"
+OLDER_TIME = "The Thursday workshop starts at 6:30 in the Harbor workshop."
+NEWER_TIME = "The Thursday workshop starts at 7:00 in the Harbor workshop."
+ONLY_YOU_NOTE = "The spare laptop key is in the blue tin beside the door."
+DELETE_REASON = "Hide the earlier start time after the 7:00 update."
+STATE_NAME = ".quickstart-demo-state.json"
 
 
 def local_url(value: str) -> str:
@@ -235,7 +236,7 @@ def load_previous_ids(state_path: Path) -> dict[str, int]:
     except (OSError, json.JSONDecodeError):
         return {}
     found: dict[str, int] = {}
-    for key in ("older_meetup_id", "newer_meetup_id"):
+    for key in ("older_session_id", "newer_session_id"):
         value = payload.get(key)
         if isinstance(value, int):
             found[key] = value
@@ -263,10 +264,10 @@ def seed(host: Host, timeout: float, previous: dict[str, int] | None = None) -> 
     previous = previous or {}
     older = None
     newer = None
-    if "older_meetup_id" in previous:
-        older = memory_from_receipt(host, previous["older_meetup_id"], OLDER_TIME)
-    if "newer_meetup_id" in previous:
-        newer = memory_from_receipt(host, previous["newer_meetup_id"], NEWER_TIME)
+    if "older_session_id" in previous:
+        older = memory_from_receipt(host, previous["older_session_id"], OLDER_TIME)
+    if "newer_session_id" in previous:
+        newer = memory_from_receipt(host, previous["newer_session_id"], NEWER_TIME)
     if older is None:
         older = ensure_memory(host, OLDER_TIME, namespace_id=harbor_id, timeout=timeout)
     if newer is None:
@@ -281,13 +282,13 @@ def seed(host: Host, timeout: float, previous: dict[str, int] | None = None) -> 
         "goggles_id": int(goggles["id"]),
         "kettle_id": int(kettle["id"]),
         "garden_id": int(garden["id"]),
-        "older_meetup_id": int(older["id"]),
-        "newer_meetup_id": int(newer["id"]),
+        "older_session_id": int(older["id"]),
+        "newer_session_id": int(newer["id"]),
         "queries": {
-            "only_you": "Where is the spare demo laptop key?",
+            "only_you": "Where is the spare laptop key?",
             "harbor": "Where are the spare goggles?",
             "garden": "Where are the spare gloves?",
-            "meetup": "When does the January meetup start?",
+            "session": "When does the Thursday workshop start?",
         },
     }
 
@@ -312,12 +313,12 @@ def main() -> int:
     state_path = Path(args.state)
     state = seed(host, args.timeout, load_previous_ids(state_path))
     state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-    print("Seeded a fictional meetup workspace.")
+    print("Seeded a sample workspace.")
     print(f"Harbor workshop Space: {state['spaces'][HARBOR]}")
     print(f"Garden plot Space: {state['spaces'][GARDEN]}")
     print(f"Only you note id: {state['only_you_id']}")
-    print(f"Replaced meetup note id: {state['older_meetup_id']}")
-    print(f"Newer meetup note id: {state['newer_meetup_id']}")
+    print(f"Replaced workshop note id: {state['older_session_id']}")
+    print(f"Newer workshop note id: {state['newer_session_id']}")
     print("The 6:30 note is soft-deleted and stays out of search until undo.")
     print(f"Wrote {state_path}")
     return 0

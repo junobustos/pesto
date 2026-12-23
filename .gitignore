@@ -46,8 +46,8 @@ evals/longitudinal/archive/
 evals/longitudinal/datasets/llm_cache*.jsonl
 node_modules/
 
-# Local meetup demo ids. Recreated by seed_demo.py.
-examples/meetup-demo/.meetup-demo-state.json
+# Local quickstart demo ids. Recreated by seed_demo.py.
+examples/quickstart-demo/.quickstart-demo-state.json
 
 # Desktop build artifacts
 desktop/src-tauri/target/

@@ -88,7 +88,7 @@ switch ($Command) {
     }
     'upgrade' {
         Write-Output "Download the new install-host.ps1 for the release tag and run it again."
-        Write-Output "Inside WSL, install-host.sh stops. Start the host from a source checkout with docker compose pull and docker compose up -d, or docker compose up --build -d if the image is not published yet."
+        Write-Output "Inside WSL, rerun install-host.sh."
         Write-Output "A rerun keeps a working key and updates project pesto-host."
     }
     default {

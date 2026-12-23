@@ -91,6 +91,9 @@ def test_host_installer_uses_plain_docker_and_prompts_before_sudo():
     assert "sudo apt-get install -y docker.io" in HOST
     assert "ghcr.io/junobustos/pesto-host" in HOST
     assert 'docker pull "$PESTO_IMAGE"' in HOST
+    install_ps = (ROOT / "scripts" / "install.ps1").read_text()
+    assert "install-host.ps1" in install_ps
+    assert "PESTO_RELEASE_TAG" in install_ps
     assert 'docker tag "$PESTO_IMAGE" pesto:local' in HOST
     assert "up --build -d" in HOST
     assert "${PESTO_IMAGE:-pesto:local}" in COMPOSE
@@ -180,7 +183,7 @@ def test_windows_host_installer_detects_docker_and_offers_wsl():
     assert "install-host.sh" in RELEASE
     assert "pesto-cli-linux-x86_64" in RELEASE
     assert "Pesto-macos-universal.dmg" in RELEASE
-    assert "ghcr.io/junobustos/pesto-host" in HOST_SH
+    assert "install-host.sh" in HOST_SH
 
 
 def test_publish_image_workflow_pushes_ghcr_on_release_and_dispatch():
@@ -342,7 +345,7 @@ def test_macos_host_uses_a_writable_system_bin_and_refreshes_the_home_copy(tmp_p
     assert not (tmp_path / "sudo-called").exists()
 
 
-def test_linux_installers_stop_with_a_message_before_any_download(tmp_path):
+def test_linux_client_installer_stops_before_any_download(tmp_path):
     bindir = tmp_path / "bin"
     bindir.mkdir()
     (bindir / "uname").write_text('#!/bin/sh\nprintf "%s\\n" Linux\n')
@@ -362,19 +365,17 @@ def test_linux_installers_stop_with_a_message_before_any_download(tmp_path):
         "PESTO_HOST_DRY_RUN",
     ):
         env.pop(name, None)
-    for script in ("install-host.sh", "install-client.sh"):
-        result = subprocess.run(
-            ["/bin/sh", str(ROOT / "scripts" / script)],
-            check=False,
-            capture_output=True,
-            text=True,
-            env=env,
-        )
-        assert result.returncode == 1, script
-        assert "stops here" in result.stderr, script
-        assert "Linux and Windows" in result.stderr, script
-        assert "no Linux build" not in result.stderr, script
-        assert "404" not in result.stderr
+    result = subprocess.run(
+        ["/bin/sh", str(ROOT / "scripts" / "install-client.sh")],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert result.returncode == 1
+    assert "stops here" in result.stderr
+    assert "Linux and Windows" in result.stderr
+    assert "docs/self-hosting.md" in result.stderr
     assert not (tmp_path / "curl-called").exists()
     dry = subprocess.run(
         ["/bin/sh", str(ROOT / "scripts" / "install-host.sh")],
@@ -384,6 +385,7 @@ def test_linux_installers_stop_with_a_message_before_any_download(tmp_path):
         env={**env, "PESTO_HOST_DRY_RUN": "1"},
     )
     assert dry.returncode == 0, dry.stderr
-    assert "would install the Linux host" not in dry.stdout
-    assert "stops on Linux" in dry.stdout
+    assert "would install the host with Docker Compose" in dry.stdout
+    assert "stops on Linux" not in dry.stdout
+    assert "PESTO_HOST_SKIP_CLI=1" in HOST
     assert not (tmp_path / "curl-called").exists()

@@ -152,6 +152,7 @@ jobs:
           Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
           Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
           $results = foreach ($path in @(
+              'scripts/install.ps1',
               'scripts/install-host.ps1',
               'scripts/pesto-host.ps1'
           )) {

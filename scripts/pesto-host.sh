@@ -83,13 +83,8 @@ case "$cmd" in
     echo "Saved to $KEYFILE. Clients still using the previous key must be updated."
     ;;
   upgrade)
-    if [ "$(uname -s)" = "Darwin" ]; then
-      echo "Download the new install-host.sh from https://github.com/junobustos/pesto/releases and run it again."
-      echo "A rerun keeps a working key and rebuilds project pesto-host."
-    else
-      echo "install-host.sh stops on Linux. Update the source checkout, pull ghcr.io/junobustos/pesto-host if it is published, and run: docker compose up -d"
-      echo "If the pull fails, build from source with: docker compose up --build -d"
-    fi
+    echo "Download the new install-host.sh from https://github.com/junobustos/pesto/releases and run it again."
+    echo "A rerun keeps a working key and rebuilds project pesto-host."
     ;;
   help|*)
     echo "Usage: pesto-host status|logs|doctor|start|stop|backup|rotate-key|upgrade"

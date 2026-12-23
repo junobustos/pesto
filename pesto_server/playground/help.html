@@ -13,5 +13,5 @@ docker compose exec server python scripts/create_api_key.py local playground</pr
 <p>Use <code>http://localhost:8080/mcp/</code> as the Streamable HTTP MCP endpoint. Set the <code>X-API-Key</code> header to your key in your client's private configuration. HTTP API documentation is at <a href="/docs">/docs</a>.</p>
 <h2>Data and models</h2>
 <p>Docker volumes retain your database and models between restarts. The default stack uses a local model. Changing the model endpoint or enabling Gemini sends text to that configured provider. Initial image and model downloads require internet.</p>
-<p>For native Ollama acceleration, offline setup, backup, restore, and upgrades, read the repository's <code>README.md</code>. Do not remove Docker volumes unless you intend to delete their contents.</p>
+<p>For native Ollama acceleration, offline setup, backup, restore, and upgrades, read <code>docs/self-hosting.md</code>. Do not remove Docker volumes unless you intend to delete their contents.</p>
 </main></body></html>

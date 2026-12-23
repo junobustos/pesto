@@ -1,6 +1,6 @@
 # Pesto Playground
 
-Start the local stack using the [root quickstart](../../README.md), create a local
+Start the local stack using the [quickstart](../../docs/quickstart.md), create a local
 API key, and open `/playground/`. No hosted account is required. Keys are validated
 against `/tenant` and saved only in this tab's sessionStorage. A tenant-admin
 key uses the private `default` agent and can mint a key for a named agent. A

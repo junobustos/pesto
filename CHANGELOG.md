@@ -5,29 +5,21 @@ All notable changes to Pesto are recorded here. The format follows
 
 ## [Unreleased]
 
-Ready for v0.1.1.
-
 ### Added
 
-- Phase 1 receipts and undo: every memory keeps a receipt of who wrote it
-  and why it changed, and an archived, deleted, or superseded memory can
-  be restored.
-- Memory evaluation suite, with the local Ollama context locked at 16384
-  tokens so extraction is not truncated.
-- Prebuilt host image `ghcr.io/junobustos/pesto-host`, published to GHCR
-  on a GitHub release and on manual workflow dispatch.
-- Five-minute builder onboarding in the README and `QUICKSTART.md`.
-- Houston meetup demo kit in `examples/meetup-demo/`.
+- Receipts and undo. Every memory keeps a receipt of who wrote it and why
+  it changed. An archived, deleted, or superseded memory can be restored.
+- Prebuilt host image `ghcr.io/junobustos/pesto-host`.
+- Five-minute setup in the README and [docs/quickstart.md](docs/quickstart.md).
+- Product demo in [examples/quickstart-demo/](examples/quickstart-demo/).
 
 ### Changed
 
 - New glass logo.
-- Host installers and Compose can pull the prebuilt GHCR image and fall
-  back to a local build when the image is not available.
-- Dependency updates, including GitHub Actions, Ollama, FastEmbed, and
-  related evaluation packages.
-- Meetup demo seed soft-deletes the replaced 6:30 note after recording
-  the supersede link, so undo restores a visible search result.
+- Host installers and Compose pull the prebuilt GHCR image and fall back
+  to a local build when the image is not available.
+- Linux host install via `install-host.sh`. Windows one-line install via
+  `scripts/install.ps1`.
 
 ## [0.1.0] - 2026-12-08
 

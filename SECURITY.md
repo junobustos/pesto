@@ -1,13 +1,11 @@
 # Security
 
-Pesto is currently a pre-release local application. No released version has a
-completed security review yet. Security fixes will target the latest release.
+Pesto is a local application. Security fixes target the latest release.
 
 Do not put vulnerabilities, credentials, database dumps, or private memory text in
-public issues. Once this repository is published, use GitHub's **Security → Report
-a vulnerability** private reporting feature. Maintainers must enable it before
-publication. If it is unavailable, request a private reporting channel without
-disclosing the vulnerability. No response-time SLA is currently offered.
+public issues. Use GitHub's **Security → Report a vulnerability** private
+reporting feature. If it is unavailable, request a private reporting channel
+without disclosing the vulnerability. No response-time SLA is currently offered.
 
 The default Compose file publishes only the application on `127.0.0.1`; PostgreSQL
 and Ollama are internal. API keys control tenant access and are stored hashed in
