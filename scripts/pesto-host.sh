@@ -87,7 +87,8 @@ case "$cmd" in
       echo "Download the new install-host.sh from https://github.com/junobustos/pesto/releases and run it again."
       echo "A rerun keeps a working key and rebuilds project pesto-host."
     else
-      echo "install-host.sh stops on Linux. Update the source checkout and run: docker compose up --build -d"
+      echo "install-host.sh stops on Linux. Update the source checkout, pull ghcr.io/junobustos/pesto-host if it is published, and run: docker compose up -d"
+      echo "If the pull fails, build from source with: docker compose up --build -d"
     fi
     ;;
   help|*)

@@ -263,8 +263,22 @@ Remove-Item Env:\PESTO_LLM_API_KEY -ErrorAction SilentlyContinue
 Remove-Item Env:\GEMINI_API_KEY -ErrorAction SilentlyContinue
 
 $compose = Join-Path $src 'docker-compose.yml'
-Write-Output "Starting the host. The first build can take several minutes."
-& docker compose -p $project -f $compose up --build -d
+if (-not $env:PESTO_IMAGE) {
+    $imageTag = if ($env:PESTO_RELEASE_TAG) { $env:PESTO_RELEASE_TAG } else { 'latest' }
+    $env:PESTO_IMAGE = "ghcr.io/junobustos/pesto-host:$imageTag"
+}
+Write-Output "Pulling $($env:PESTO_IMAGE)."
+& docker pull $env:PESTO_IMAGE
+if ($LASTEXITCODE -eq 0) {
+    # Older release Compose files still name the image pesto:local.
+    & docker tag $env:PESTO_IMAGE pesto:local
+    if ($LASTEXITCODE -ne 0) { Write-PestoFailure "Could not tag the pulled host image." }
+    Write-Output "Starting the host from the pulled image."
+    & docker compose -p $project -f $compose up -d
+} else {
+    Write-Output "Could not pull $($env:PESTO_IMAGE). Building from source. The first build can take several minutes."
+    & docker compose -p $project -f $compose up --build -d
+}
 if ($LASTEXITCODE -ne 0) { Write-PestoFailure "Docker Compose did not start the host." }
 
 $ready = $false

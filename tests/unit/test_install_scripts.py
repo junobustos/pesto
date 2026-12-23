@@ -10,7 +10,10 @@ CLIENT = (ROOT / "scripts" / "install-client.sh").read_text()
 HOST = (ROOT / "scripts" / "install-host.sh").read_text()
 HOST_PS = (ROOT / "scripts" / "install-host.ps1").read_text()
 HOST_CMD = (ROOT / "scripts" / "pesto-host.ps1").read_text()
+HOST_SH = (ROOT / "scripts" / "pesto-host.sh").read_text()
 RELEASE = (ROOT / ".github" / "workflows" / "release-desktop.yml").read_text()
+PUBLISH = (ROOT / ".github" / "workflows" / "publish-image.yml").read_text()
+COMPOSE = (ROOT / "docker-compose.yml").read_text()
 
 
 def _asset_parser(text: str) -> str:
@@ -86,6 +89,11 @@ def test_host_installer_uses_plain_docker_and_prompts_before_sudo():
     assert "PESTO_HOST_DRY_RUN" in HOST
     assert "pesto-cli-macos-universal" in HOST
     assert "sudo apt-get install -y docker.io" in HOST
+    assert "ghcr.io/junobustos/pesto-host" in HOST
+    assert 'docker pull "$PESTO_IMAGE"' in HOST
+    assert 'docker tag "$PESTO_IMAGE" pesto:local' in HOST
+    assert "up --build -d" in HOST
+    assert "${PESTO_IMAGE:-pesto:local}" in COMPOSE
 
 
 def test_app_mode_does_not_install_docker_or_print_commands(tmp_path):
@@ -151,6 +159,10 @@ def test_windows_host_installer_detects_docker_and_offers_wsl():
     assert "--replace-label" in HOST_PS
     assert "It is not printed again." in HOST_PS
     assert "pesto-host.ps1" in HOST_PS
+    assert "ghcr.io/junobustos/pesto-host" in HOST_PS
+    assert "docker pull $env:PESTO_IMAGE" in HOST_PS
+    assert "docker tag $env:PESTO_IMAGE pesto:local" in HOST_PS
+    assert "up --build -d" in HOST_PS
     assert "apt-get" not in HOST_PS
     for command in (
         "status",
@@ -168,6 +180,19 @@ def test_windows_host_installer_detects_docker_and_offers_wsl():
     assert "install-host.sh" in RELEASE
     assert "pesto-cli-linux-x86_64" in RELEASE
     assert "Pesto-macos-universal.dmg" in RELEASE
+    assert "ghcr.io/junobustos/pesto-host" in HOST_SH
+
+
+def test_publish_image_workflow_pushes_ghcr_on_release_and_dispatch():
+    assert "ghcr.io/junobustos/pesto-host" in PUBLISH
+    assert "packages: write" in PUBLISH
+    assert "GITHUB_TOKEN" in PUBLISH
+    assert "types: [published]" in PUBLISH
+    assert "workflow_dispatch:" in PUBLISH
+    assert "latest" in PUBLISH
+    assert "prerelease" in PUBLISH
+    memory_eval = (ROOT / ".github" / "workflows" / "memory-eval.yml").read_text()
+    assert "ghcr.io/junobustos/pesto-host" not in memory_eval
 
 
 def test_macos_host_installer_does_not_install_docker(tmp_path):

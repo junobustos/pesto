@@ -423,8 +423,22 @@ export PESTO_RF_CONCURRENCY=1
 unset PESTO_LLM_API_KEY || true
 unset GEMINI_API_KEY || true
 
-echo "Starting the host. The first build can take several minutes."
-docker compose -p "$COMPOSE_PROJECT" -f "$ROOT/src/docker-compose.yml" up --build -d
+# Prefer the published GHCR image so the first start does not rebuild the
+# server from source. Fall back to a local build when the pull fails.
+if [ -z "${PESTO_IMAGE:-}" ]; then
+  PESTO_IMAGE="ghcr.io/junobustos/pesto-host:${PESTO_RELEASE_TAG}"
+fi
+export PESTO_IMAGE
+echo "Pulling ${PESTO_IMAGE}."
+if docker pull "$PESTO_IMAGE"; then
+  # Older release Compose files still name the image pesto:local.
+  docker tag "$PESTO_IMAGE" pesto:local
+  echo "Starting the host from the pulled image."
+  docker compose -p "$COMPOSE_PROJECT" -f "$ROOT/src/docker-compose.yml" up -d
+else
+  echo "Could not pull ${PESTO_IMAGE}. Building from source. The first build can take several minutes."
+  docker compose -p "$COMPOSE_PROJECT" -f "$ROOT/src/docker-compose.yml" up --build -d
+fi
 
 host_ready() {
   if [ "$(uname -s)" = "Darwin" ] && ! command -v python3 >/dev/null 2>&1; then

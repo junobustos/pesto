@@ -2,7 +2,7 @@ name: pesto
 
 services:
   init:
-    image: pesto:local
+    image: ${PESTO_IMAGE:-pesto:local}
     build: .
     command: ["python", "scripts/init_secrets.py"]
     volumes:
@@ -36,7 +36,7 @@ services:
     restart: unless-stopped
 
   server:
-    image: pesto:local
+    image: ${PESTO_IMAGE:-pesto:local}
     build: .
     ports:
       - "127.0.0.1:${PESTO_PORT:-8080}:8080"
