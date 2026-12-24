@@ -146,7 +146,8 @@ class TestGenerateReferenceFrameWithMockLLM:
         )
         assert isinstance(result, ReferenceFrame)
         assert result.goals == ["find a job", "learn skills"]
-        assert result.entities == ["resume", "computer", "job"]
+        assert result.entities == ["resume", "computer"]
+        assert "job" not in result.entities
         assert result.field == "work"
         mock_client.generate.assert_called_once()
 

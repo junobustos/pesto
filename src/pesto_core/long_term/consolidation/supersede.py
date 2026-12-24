@@ -14,6 +14,9 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from ..links import is_temporal_tag, tags_share
+from ..stance import is_nonfactual
+
 # Shared strings that are not "the same fact, updated". Pairing on a
 # feeling would ask the model about every pleasant memory. "job" and
 # "identity" do create action_links (a work cluster, a durable-self
@@ -44,13 +47,22 @@ def _norm(value: str) -> str:
 
 
 def subject_tags(values: list[str]) -> set[str]:
-    """Normalized linking tags that can mean 'same subject'."""
+    """Linking tags that can mean 'same subject'.
+
+    Time words are not a subject. Pairing uses the same overlap as the
+    linker, including a whole-word span, so ``soup`` and ``Monday soup``
+    can be judged as one menu.
+    """
     tags = set()
     for value in values:
         text = _norm(str(value))
-        if text and text not in GENERIC_SUBJECT_TAGS:
+        if text and text not in GENERIC_SUBJECT_TAGS and not is_temporal_tag(text):
             tags.add(text)
     return tags
+
+
+def _tags_overlap(left: set[str], right: set[str]) -> bool:
+    return any(tags_share(a, b) for a in left for b in right)
 
 
 def _when(fact: dict) -> tuple:
@@ -71,6 +83,8 @@ def candidate_pairs(facts: list[dict], *, limit: int) -> list[tuple[dict, dict]]
         return []
     prepared = []
     for fact in facts:
+        if is_nonfactual(str(fact.get("text") or ""), fact.get("provenance")):
+            continue
         tags = subject_tags(list(fact.get("tags") or []))
         if tags:
             prepared.append((fact, tags))
@@ -78,7 +92,7 @@ def candidate_pairs(facts: list[dict], *, limit: int) -> list[tuple[dict, dict]]
     seen: set[tuple[int, int]] = set()
     for index, (left, left_tags) in enumerate(prepared):
         for right, right_tags in prepared[index + 1 :]:
-            if not (left_tags & right_tags):
+            if not _tags_overlap(left_tags, right_tags):
                 continue
             if _when(left) >= _when(right):
                 newer, older = left, right

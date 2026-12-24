@@ -10,7 +10,9 @@ a real tag still links, including a short tag such as ``AI``.
 
 ``job`` and ``identity`` match only as a whole tag. They are cluster markers,
 not prefixes, so ``job`` does not swallow ``job offer``. Feeling words and
-the closed field and time vocabularies are not tags here. See
+the closed field and time vocabularies are not tags here. A tag whose every
+token is a calendar or clock word is also not a subject: March does not
+link a lens replacement to a galley menu. See
 ``reference_frame/markers.py`` for when those markers are written.
 """
 
@@ -116,7 +118,48 @@ _NON_PLURAL_S = frozenset(
     }
 )
 
+# A tag made only of these words is a time, not a shared subject.
+_TEMPORAL_TOKENS = frozenset(
+    {
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+        "january",
+        "february",
+        "march",
+        "april",
+        "may",
+        "june",
+        "july",
+        "august",
+        "september",
+        "october",
+        "november",
+        "december",
+        "yesterday",
+        "today",
+        "tomorrow",
+        "tonight",
+        "morning",
+        "afternoon",
+        "evening",
+        "night",
+        "noon",
+        "midnight",
+        "week",
+        "month",
+        "year",
+        "daily",
+        "weekly",
+    }
+)
+
 _TOKEN_RE = re.compile(r"[0-9a-z]+", re.IGNORECASE)
+_YEAR_RE = re.compile(r"^(?:19|20)\d{2}$")
 
 
 def _stem(token: str) -> str:
@@ -152,11 +195,21 @@ def normalize_tag(value: str) -> tuple[str, ...]:
     return tuple(tokens)
 
 
+def is_temporal_tag(value: str) -> bool:
+    """True when every token is a calendar, clock, or year word."""
+    tokens = normalize_tag(value)
+    if not tokens:
+        return False
+    return all(token in _TEMPORAL_TOKENS or _YEAR_RE.match(token) for token in tokens)
+
+
 def _keep(norm: tuple[str, ...]) -> bool:
     """False for empty tags, stopword-only tags, and closed vocabularies."""
     if not norm:
         return False
     if len(norm) == 1 and is_closed_vocabulary(norm[0]):
+        return False
+    if all(token in _TEMPORAL_TOKENS or _YEAR_RE.match(token) for token in norm):
         return False
     return any(token not in _STOPWORDS for token in norm)
 
@@ -227,7 +280,7 @@ def linking_tags(frame: dict) -> set[str]:
 
     Closed vocabulary that landed in a linking slot ("positive", "work")
     is dropped here as well as at sanitation, so a leftover filler cannot
-    become an edge.
+    become an edge. Pure time tags are dropped for the same reason.
     """
     tags: set[str] = set()
     for domain in LINKING_DOMAINS:
@@ -240,7 +293,7 @@ def linking_tags(frame: dict) -> set[str]:
             if value is None:
                 continue
             text = str(value).strip()
-            if text and not is_closed_vocabulary(text):
+            if text and not is_closed_vocabulary(text) and not is_temporal_tag(text):
                 tags.add(text)
     return tags
 

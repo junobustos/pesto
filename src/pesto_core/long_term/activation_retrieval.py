@@ -103,6 +103,7 @@ async def _rank_candidates(
     exclude_action_ids: set[int] | None = None,
     trace: RetrievalTrace | None = None,
     apply_topic_gist_bonus: bool = False,
+    include_archived: bool = False,
 ) -> list[tuple[int, float]]:
     """Steps 1–4b: embed query RF, activate, vote, apply salience + link spreading.
 
@@ -175,6 +176,7 @@ async def _rank_candidates(
     # and dropping them yields exactly the top-ACTIVATION_POOL_SIZE of a store
     # without those rows, because per-row similarity scores are independent.
     pool_size = ACTIVATION_POOL_SIZE + len(exclude)
+    archive_kw = {"include_archived": True} if include_archived else {}
     for domain, qvec in domains_qvec:
         activation_tasks.append(
             store.activate_by_domain(
@@ -185,6 +187,7 @@ async def _rank_candidates(
                 agent_id=agent_id,
                 namespace_id=namespace_id,
                 candidate_action_ids=None,
+                **archive_kw,
             )
         )
     if query_text_vec is not None:
@@ -195,6 +198,7 @@ async def _rank_candidates(
                 top_k=pool_size,
                 agent_id=agent_id,
                 namespace_id=namespace_id,
+                **archive_kw,
             )
         )
     if activation_tasks:
@@ -365,6 +369,67 @@ async def _rank_candidates(
     return [(aid, score) for score, aid in combined[:top_k]]
 
 
+# User-facing search looks past the first k neighbors so a later eligible
+# hit can replace a nearer neighbor that does not answer the question.
+_ELIGIBLE_POOL = 25
+
+
+async def _eligible_ranking(
+    store: "MemoryStore",
+    tenant_id: str,
+    ranked: list[tuple[int, float]],
+    *,
+    query_text: str | None,
+    query_rf: dict,
+    text_scores: dict[int, float],
+    domain_scores: dict[int, dict[str, float]],
+    top_k: int,
+    trace: RetrievalTrace | None,
+) -> list[tuple[int, float]]:
+    """Drop ranked neighbors that do not answer the question.
+
+    Dream replay calls ``rank_candidates`` directly and does not use this
+    gate. User-facing retrieve does, so an unsupported nearest neighbor
+    cannot fill an empty answer.
+    """
+    from .relevance import hit_is_supported
+
+    if not ranked:
+        return []
+    if not query_text:
+        kept = ranked[:top_k]
+        if trace is not None:
+            trace.final = list(kept)
+        return kept
+    ids = [aid for aid, _ in ranked]
+    subgraphs = await store.get_action_subgraphs(tenant_id, ids)
+    by_id = {sg["id"]: sg for sg in subgraphs if "id" in sg}
+    if not by_id:
+        # Older test doubles return subgraphs in request order without ids.
+        by_id = {
+            action_id: sg
+            for action_id, sg in zip(ids, subgraphs)
+            if isinstance(sg, dict)
+        }
+    kept: list[tuple[int, float]] = []
+    for action_id, score in ranked:
+        sg = by_id.get(action_id) or {}
+        text = str(sg.get("action_text") or "")
+        if hit_is_supported(
+            query_text=query_text,
+            memory_text=text,
+            text_score=text_scores.get(action_id),
+            domain_scores=domain_scores.get(action_id),
+            provenance=sg.get("provenance"),
+        ):
+            kept.append((action_id, score))
+        if len(kept) >= top_k:
+            break
+    if trace is not None:
+        trace.final = list(kept)
+    return kept
+
+
 async def rank_candidates(
     store: "MemoryStore",
     tenant_id: str,
@@ -380,6 +445,7 @@ async def rank_candidates(
     exclude_action_ids: set[int] | None = None,
     trace: RetrievalTrace | None = None,
     apply_topic_gist_bonus: bool = False,
+    include_archived: bool = False,
 ) -> list[tuple[int, float]]:
     """Side-effect-free ranking: the full activation pipeline returning ranked
     (action_id, final_score) pairs WITHOUT recording rehearsal or logging the
@@ -413,6 +479,7 @@ async def rank_candidates(
         exclude_action_ids=exclude_action_ids,
         trace=trace,
         apply_topic_gist_bonus=apply_topic_gist_bonus,
+        include_archived=include_archived,
     )
 
 
@@ -481,18 +548,35 @@ async def retrieve_by_activation(
     Pass half_life_hours=None to disable temporal decay.
     Pass query_text + query_agent_id to record the query for observability.
     """
+    from .relevance import query_seeks_past
+
+    pool = max(top_k, _ELIGIBLE_POOL) if query_text else top_k
+    trace = RetrievalTrace() if query_text else None
     ranked = await _rank_candidates(
         store,
         tenant_id,
         query_reference_frame,
         embedder,
-        top_k,
+        pool,
         agent_id=agent_id,
         namespace_id=namespace_id,
         domain_weights=domain_weights,
         half_life_hours=half_life_hours,
         query_text=query_text,
+        trace=trace,
         apply_topic_gist_bonus=True,
+        include_archived=query_seeks_past(query_text, query_reference_frame),
+    )
+    ranked = await _eligible_ranking(
+        store,
+        tenant_id,
+        ranked,
+        query_text=query_text,
+        query_rf=query_reference_frame,
+        text_scores=dict(trace.text_scores) if trace is not None else {},
+        domain_scores=dict(trace.domain_scores) if trace is not None else {},
+        top_k=top_k,
+        trace=trace,
     )
     winning_ids = [aid for aid, _ in ranked]
 
@@ -540,19 +624,41 @@ async def retrieve_by_activation_with_ids(
     Pass half_life_hours=None to disable temporal decay.
     Pass query_text + query_agent_id to record the query for observability.
     """
+    from .relevance import query_seeks_past
+
+    pool = max(top_k, _ELIGIBLE_POOL) if query_text else top_k
+    ranking_trace = (
+        trace if trace is not None else (RetrievalTrace() if query_text else None)
+    )
     ranked = await _rank_candidates(
         store,
         tenant_id,
         query_reference_frame,
         embedder,
-        top_k,
+        pool,
         agent_id=agent_id,
         namespace_id=namespace_id,
         domain_weights=domain_weights,
         half_life_hours=half_life_hours,
         query_text=query_text,
-        trace=trace,
+        trace=ranking_trace,
         apply_topic_gist_bonus=True,
+        include_archived=query_seeks_past(query_text, query_reference_frame),
+    )
+    ranked = await _eligible_ranking(
+        store,
+        tenant_id,
+        ranked,
+        query_text=query_text,
+        query_rf=query_reference_frame,
+        text_scores=dict(ranking_trace.text_scores)
+        if ranking_trace is not None
+        else {},
+        domain_scores=(
+            dict(ranking_trace.domain_scores) if ranking_trace is not None else {}
+        ),
+        top_k=top_k,
+        trace=trace if trace is not None else ranking_trace,
     )
     winning_ids = [aid for aid, _ in ranked]
 

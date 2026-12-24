@@ -36,6 +36,7 @@ from .schema import (
     topic_memories,
     topics,
 )
+from .stance import may_link
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncEngine
@@ -167,9 +168,32 @@ class PostgresMemoryOps:
                     for other_id, value in (await conn.execute(existing_q)).fetchall():
                         if value:
                             other_tags.setdefault(other_id, set()).add(value)
+            other_meta: dict[int, tuple[str, dict | None]] = {}
+            if other_tags:
+                meta_rows = (
+                    await conn.execute(
+                        select(
+                            actions.c.id,
+                            actions.c.action_text,
+                            actions.c.provenance,
+                        ).where(actions.c.id.in_(list(other_tags)))
+                    )
+                ).fetchall()
+                other_meta = {
+                    row[0]: (row[1] or "", row[2] if isinstance(row[2], dict) else None)
+                    for row in meta_rows
+                }
+            new_prov = (
+                memory.provenance.model_dump()
+                if memory.provenance is not None
+                else None
+            )
             linked_ids: set[int] = set()
             for other_id, tags in other_tags.items():
                 if not shares_any_tag(new_tags, tags):
+                    continue
+                other_text, other_prov = other_meta.get(other_id, ("", None))
+                if not may_link(action_text, other_text, new_prov, other_prov):
                     continue
                 linked_ids.add(other_id)
                 # store link with lower id first to satisfy the CHECK constraint
@@ -522,6 +546,7 @@ class PostgresMemoryOps:
         agent_id: str | None = None,
         candidate_action_ids: list[int] | None = None,
         namespace_id: str | None = None,
+        include_archived: bool = False,
     ) -> list[tuple[int, float]]:
         if domain not in DOMAINS:
             raise ValueError(f"domain must be one of {DOMAINS}, got {domain!r}")
@@ -534,14 +559,15 @@ class PostgresMemoryOps:
             select(a.c.id, func.max(1 - dist_expr).label("score"))
             .select_from(domain_table.join(a, a.c.id == domain_table.c.action_id))
             .where(a.c.tenant_id == tenant_id)
-            # Dormant (soft-archived) memories never compete in activation
-            # (ADR-015 Phase 1) — they are consolidated into a gist, recoverable.
-            .where(a.c.archived_at.is_(None))
             .where(a.c.deleted_at.is_(None))
             .group_by(a.c.id)
             .order_by(func.max(1 - dist_expr).desc())
             .limit(top_k)
         )
+        if not include_archived:
+            # Dormant memories leave current search. A past question asks
+            # for the earlier value, so that path sets include_archived.
+            q = q.where(a.c.archived_at.is_(None))
         if namespace_id is not None:
             q = q.where(a.c.namespace_id == namespace_id)
         elif agent_id is not None:
@@ -601,17 +627,19 @@ class PostgresMemoryOps:
         *,
         agent_id: str | None = None,
         namespace_id: str | None = None,
+        include_archived: bool = False,
     ) -> list[tuple[int, float]]:
         dist_expr = actions.c.text_embedding.cosine_distance(query_embedding)
         q = (
             select(actions.c.id, (1 - dist_expr).label("score"))
             .where(actions.c.tenant_id == tenant_id)
             .where(actions.c.text_embedding.is_not(None))
-            .where(actions.c.archived_at.is_(None))
             .where(actions.c.deleted_at.is_(None))
             .order_by((1 - dist_expr).desc())
             .limit(top_k)
         )
+        if not include_archived:
+            q = q.where(actions.c.archived_at.is_(None))
         if namespace_id is not None:
             q = q.where(actions.c.namespace_id == namespace_id)
         elif agent_id is not None:
