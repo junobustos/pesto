@@ -214,7 +214,8 @@ async def test_add_events_feed_joins_graph(store, tenant, api_key, http_client):
     assert body["cursor"] == ev["id"] > cursor
     assert ev["source"] == "rest"
     assert ev["session_id"] == "viz-int"
-    assert ev["rf"]["entities"] == ["deploys", "pipeline", "job"]
+    assert ev["rf"]["entities"] == ["deploys", "pipeline"]
+    assert "job" not in ev["rf"]["entities"]
     assert ev["salience"] is not None
     assert isinstance(ev["links_created"], int)
 

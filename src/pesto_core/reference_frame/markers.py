@@ -5,10 +5,12 @@ Two product clusters are not a shared person, place, or limit:
 - Durable facts about the speaker (name, age, hometown, occupation, role)
   share the entity ``identity``. A preference, a feeling, or a fact about
   someone else does not. There is no ``you``, ``me``, or ``self`` tag.
-- Memories in the narrow field ``work`` share the entity ``job``. Personal
-  and social do not: personal mixes food, music, and errands, and social
-  memories already meet through the people they name. ``job`` is exact-only
-  in the linker, so it does not swallow a longer tag such as ``job offer``.
+- An occupation and a workplace limit share the entity ``job``. Other
+  sentences the model filed as work do not: a job offer is not the role
+  someone holds, and a project note already meets related notes through
+  the names they share. Personal and social do not get the marker.
+  ``job`` is exact-only in the linker, so it does not swallow a longer
+  tag such as ``job offer``.
 
 Feeling and time stay out of both clusters. The markers are ordinary entity
 strings so the map can draw the edge; dream supersession ignores them, so a
@@ -248,6 +250,16 @@ def adjust_field(text: str, field: str) -> str:
     return current
 
 
+def is_occupation_statement(text: str) -> bool:
+    """True when the sentence states the speaker's occupation or role."""
+    return bool(text and text.strip() and _is_occupation(text))
+
+
+def is_age_statement(text: str) -> bool:
+    """True when the sentence states the speaker's age."""
+    return bool(text and _AGE.search(text))
+
+
 def is_identity_statement(text: str) -> bool:
     """True for a durable fact about the speaker, not a preference or a mood."""
     if not text or not text.strip():
@@ -302,7 +314,9 @@ def annotate_frame(text: str, frame: dict | None) -> dict:
     entities = _without_markers(source.get("entities"))
     if is_identity_statement(text or ""):
         entities.append(IDENTITY_TAG)
-    if field == "work":
+    # Occupation and a workplace limit share the work cluster. A work-field
+    # label alone is not enough: a job offer is not the role someone holds.
+    if is_occupation_statement(text or "") or _WORKPLACE.search(text or ""):
         entities.append(WORK_TOPIC_TAG)
     deduped: list[str] = []
     for value in entities:

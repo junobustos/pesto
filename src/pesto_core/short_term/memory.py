@@ -29,6 +29,7 @@ from loguru import logger
 
 from ..document.decompose import DEFAULT_MAX_DEPTH, SplitResult, decompose_step
 from ..document.fragments import looks_fragmentary
+from ..long_term.stance import inferred_provenance
 from ..memory_base.schemas import Memory, MemoryProvenance
 from ..reference_frame.schemas import ReferenceFrame
 
@@ -36,6 +37,15 @@ if TYPE_CHECKING:
     from ..embed import Embedder
     from ..encoding import Encoder
     from ..long_term import LongTermMemory
+
+
+def _provenance_for(text: str, provenance) -> MemoryProvenance | dict | None:
+    """Keep a caller claim. Otherwise mark jokes, chat, and rumors."""
+    if provenance is not None:
+        return provenance
+    inferred = inferred_provenance(text)
+    return inferred
+
 
 RFGenerator = Callable[[str], Awaitable[ReferenceFrame]]
 # Decomposes one document node given (content, parent_rf, parent_gist);
@@ -327,7 +337,7 @@ class ShortTermMemory:
         memory = Memory(
             action=row["content"],
             reference_frame=rf,
-            provenance=row.get("provenance"),
+            provenance=_provenance_for(row["content"], row.get("provenance")),
         )
         self.recent.append(memory)
         started = time.monotonic()
@@ -399,7 +409,7 @@ class ShortTermMemory:
                 memory = Memory(
                     action=leaf_text,
                     reference_frame=result.reference_frame,
-                    provenance=row.get("provenance"),
+                    provenance=_provenance_for(leaf_text, row.get("provenance")),
                 )
                 self.recent.append(memory)
                 started = time.monotonic()
@@ -466,7 +476,11 @@ class ShortTermMemory:
             rf = await self._generate_rf(action)
         else:
             rf = ReferenceFrame()
-        memory = Memory(action=action, reference_frame=rf, provenance=provenance)
+        memory = Memory(
+            action=action,
+            reference_frame=rf,
+            provenance=_provenance_for(action, provenance),
+        )
         self.recent.append(memory)
         ok, error, _ = await self._encode_with_retry(
             memory, namespace_id, topic_id=topic_id

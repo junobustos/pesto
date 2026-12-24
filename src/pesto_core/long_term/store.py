@@ -101,6 +101,7 @@ class MemoryStorage(Protocol):
         agent_id: str | None = None,
         candidate_action_ids: list[int] | None = None,
         namespace_id: str | None = None,
+        include_archived: bool = False,
     ) -> list[tuple[int, float]]:
         """Vector similarity in DB for one domain.
 
@@ -135,10 +136,13 @@ class MemoryStorage(Protocol):
         *,
         agent_id: str | None = None,
         namespace_id: str | None = None,
+        include_archived: bool = False,
     ) -> list[tuple[int, float]]:
         """Whole-sentence gist similarity (ADR-013): cosine between the query
         text embedding and actions.text_embedding. Returns (action_id, score);
-        rows with NULL text_embedding are skipped."""
+        rows with NULL text_embedding are skipped. ``include_archived`` is
+        the past-question path: a superseded value can still answer what
+        used to be true."""
 
     async def filter_by_field(
         self,

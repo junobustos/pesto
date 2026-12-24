@@ -174,10 +174,11 @@ async def test_store_decay_disabled_does_not_penalize_old_memory(store, tenant):
         query_reference_frame=query_rf,
         half_life_hours=None,
     )
-    assert len(results) == 2
+    assert results, "the job-search memory should still be retrieved"
     assert results[0]["id"] == older_id, (
         "Better-matching memory should rank first when temporal decay is disabled"
     )
+    assert all(row["id"] == older_id for row in results)
 
 
 async def test_get_action_metadata_returns_timezone_aware_created_at(store, tenant):

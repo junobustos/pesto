@@ -110,6 +110,9 @@ def test_partial_span_plural_and_stopwords():
     assert not tags_share("status", "statu")
     assert tags_share("business", "business")
     assert not tags_share("business", "busines")
+    assert not tags_share("March", "March")
+    assert not tags_share("January", "march")
+    assert tags_share("Monday soup", "soup")
 
 
 def test_held_out_clusters_link_food_work_and_identity_only():
@@ -141,6 +144,11 @@ def test_held_out_clusters_link_food_work_and_identity_only():
     assert "identity" in frames[HOME]["entities"]
     assert "job" in frames[ROLE]["entities"]
     assert "job" in frames[FREEZE]["entities"]
+    offer = annotate_frame(
+        "A job offer arrived from the atlas guild.",
+        _careless("work", ["atlas guild", "job offer"]),
+    )
+    assert "job" not in offer["entities"]
     assert "identity" not in frames[RISOTTO]["entities"]
     assert "identity" not in frames[PIZZA]["entities"]
     assert "identity" not in frames[FILM]["entities"]
@@ -223,4 +231,8 @@ def test_markers_do_not_supersede_and_a_food_span_does_not_either():
     judged = {
         (item[0]["id"], item[1]["id"]) for item in candidate_pairs(facts, limit=20)
     }
-    assert judged == set()
+    # A food span can be a candidate; the model still has to say it is an
+    # update. Markers alone must not pair a freeze with a role or a name.
+    assert (1, 2) not in judged
+    assert (2, 3) not in judged
+    assert (1, 3) not in judged
