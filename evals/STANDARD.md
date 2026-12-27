@@ -55,13 +55,15 @@ A case **fails** when any of its assertions fail: a gold phrase missing, a forbi
 
 ## Regressions
 
-`evals/baseline.json` is the last committed measurement, not the gates. The weekly job fails when:
+The gates above are the public standard. A local baseline file is optional
+and is not committed. When `--fail-on-regression` is used with a baseline,
+the run fails when:
 
 - a higher-is-better gated metric drops by more than **0.10**
 - contamination rises by more than **0.10**
 - leakage events or live retention move the wrong way at all
 
-0.10 is the slack for residual paraphrase variance at temperature 0, which the reference-frame code already documents. It is not a license to ignore a real drop. Latency is reported and not compared. A system that was in the baseline and does not start is a regression. A missing `evals/baseline.json` fails the job.
+0.10 is the slack for residual paraphrase variance at temperature 0, which the reference-frame code already documents. It is not a license to ignore a real drop. Latency is reported and not compared. A system that was in the baseline and does not start is a regression. A missing baseline skips the regression check.
 
 ## Out of scope
 

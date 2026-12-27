@@ -16,7 +16,7 @@ datasets, model binaries, or database dumps. Run Ruff, relevant tests, and
 disposable databases and synthetic data. Never claim a skipped check passed.
 
 The source and image build must not depend on local untracked files. Before public
-release, complete the checks in the README's release status section, including
-container-layer scanning, fresh-machine setup, real local inference, and
-backup/restore. Keep the source focused on supported runtime features; do not
-reintroduce hosted sign-in, mock UI mode, or deleted evaluation machinery.
+release, complete container-layer scanning, fresh-machine setup, real local
+inference, and backup/restore. Keep the source focused on supported runtime
+features; do not reintroduce hosted sign-in, mock UI mode, or deleted evaluation
+machinery. Do not commit eval reports, baselines, or other internal run artifacts.

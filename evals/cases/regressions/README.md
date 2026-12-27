@@ -13,9 +13,8 @@ python -m evals.promote_failure evals/reports/<date>.json \
 3. Read the stub. The gold is copied from the case that failed, plus the
    observed hits. If the gold is still the right contract, set `"status"`
    to `"active"` and commit the file.
-4. Drafts are not scored. Active files are part of every later run, including
-   the weekly workflow.
+4. Drafts are not scored. Active files are part of every later run.
 
-The workflow uploads the report and fails when a gated metric regresses
-against `evals/baseline.json`. It does not commit new stubs, and it is not a
-required status check.
+Reports stay local and are not committed. The optional weekly workflow
+uploads its report as a CI artifact. It does not commit new stubs, and it is
+not a required status check.

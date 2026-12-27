@@ -32,10 +32,9 @@ SHA-256-indexed `manifest.json` and `files/` notice tree with the release; metad
 license labels alone do not replace upstream notices. Review missing files and
 unknown/custom terms explicitly. The collector does not grant distribution rights.
 
-See `docs/distribution-compliance.md` for bounded reproduction commands, inspected
-image identity, unresolved notice evidence, and the exact Debian source acquisition
-plan. Matching complete source, applicable build/patch/relinking materials, and
-required notices must be prepared and distributed through a reviewed mechanism
-before release. The metadata-only source planner does not download archives or
-fulfill source obligations; this project is not making an unsupported written
-source offer. A notice scan or successful test run is not legal clearance.
+See `docs/distribution-compliance.md` for notice collection and source delivery.
+Matching complete source, applicable build, patch, and relinking materials, and
+required notices must be prepared and distributed with the image. The
+metadata-only source planner does not download archives or fulfill source
+obligations. This project is not making a written source offer in place of that
+delivery. A notice scan or successful test run is not legal clearance.

@@ -53,6 +53,8 @@ jobs:
           fetch-depth: 0
       - name: Reject private files and symlinks in release source
         run: python3 scripts/check_release.py --paths-only
+      - name: Reject committed eval results and internal artifacts
+        run: python3 scripts/check_public_artifacts.py
       - name: Scan all repository history
         run: >-
           docker run --rm -v "$PWD:/repo:ro"
