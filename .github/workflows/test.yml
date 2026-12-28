@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   tests:
     # Avoid changing the test host during ubuntu-latest migrations.
@@ -130,18 +134,23 @@ jobs:
           cargo test --locked --manifest-path cli/Cargo.toml
 
   macos-host-installer:
-    runs-on: macos-15
+    # These scripts detect Darwin with uname. ubuntu-24.04 already has
+    # shellcheck, and a uname shim exercises the macOS dry-run path.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Shellcheck the host installer and dry-run it
         run: |
-          curl -fsSL -o "$RUNNER_TEMP/shellcheck.tar.xz" \
-            https://github.com/koalaman/shellcheck/releases/download/v0.10.0/shellcheck-v0.10.0.darwin.aarch64.tar.xz
-          tar -xJf "$RUNNER_TEMP/shellcheck.tar.xz" -C "$RUNNER_TEMP"
-          install -m 0755 "$RUNNER_TEMP/shellcheck-v0.10.0/shellcheck" "$RUNNER_TEMP/shellcheck"
-          "$RUNNER_TEMP/shellcheck" -s sh scripts/install-host.sh scripts/pesto-host.sh
-          PESTO_HOST_DRY_RUN=1 sh scripts/install-host.sh
+          shellcheck -s sh scripts/install-host.sh scripts/pesto-host.sh
+          shim="${RUNNER_TEMP}/darwin-uname"
+          mkdir -p "$shim"
+          printf '%s\n' '#!/bin/sh' 'printf "%s\n" Darwin' > "$shim/uname"
+          chmod 755 "$shim/uname"
+          dry_run="$(PATH="$shim:$PATH" PESTO_HOST_DRY_RUN=1 sh scripts/install-host.sh)"
+          printf '%s\n' "$dry_run"
+          printf '%s\n' "$dry_run" | grep -q 'dry-run: os=Darwin'
+          printf '%s\n' "$dry_run" | grep -q 'would not install Docker'
 
   windows-host-installer:
     runs-on: windows-latest
@@ -170,9 +179,9 @@ jobs:
           }
 
   macos-client-fetch:
-    # macOS 11 has neither a current GitHub CLI nor a Python we should require.
-    # This runner is newer, but the PATH contains only POSIX tools.
-    runs-on: macos-15
+    # The fetch helper is POSIX-only. A restricted PATH proves it needs neither
+    # python3 nor gh. A uname shim keeps the macOS PATH and zshrc placement path.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -212,18 +221,24 @@ jobs:
           grep Pesto_0.1.0_aarch64.dmg "${RUNNER_TEMP}/SHA256SUMS"
       - name: Place the CLI on PATH, including a missing directory and a zsh fallback
         run: |
+          shim="${RUNNER_TEMP}/darwin-uname"
+          mkdir -p "$shim"
+          printf '%s\n' '#!/bin/sh' 'printf "%s\n" Darwin' > "$shim/uname"
+          chmod 755 "$shim/uname"
           src="${RUNNER_TEMP}/pesto-src"
           printf '#!/bin/sh\necho pesto-cli\n' > "$src"
           chmod 755 "$src"
           home="${RUNNER_TEMP}/client-home"
           bin="${RUNNER_TEMP}/usr-local-bin"
           mkdir -p "$home"
-          HOME="$home" PESTO_CLI_DIR="$bin" PESTO_CLIENT_PLACE_ONLY="$src" \
+          PATH="$shim:$PATH" HOME="$home" PESTO_CLI_DIR="$bin" \
+            PESTO_CLIENT_PLACE_ONLY="$src" \
             sh scripts/install-client.sh
           test -x "$bin/pesto"
           parent="${RUNNER_TEMP}/missing-parent"
           mkdir -p "$parent"
-          HOME="$home" PESTO_CLI_DIR="$parent/bin" PESTO_CLIENT_PLACE_ONLY="$src" \
+          PATH="$shim:$PATH" HOME="$home" PESTO_CLI_DIR="$parent/bin" \
+            PESTO_CLIENT_PLACE_ONLY="$src" \
             sh scripts/install-client.sh
           test -x "$parent/bin/pesto"
           locked="${RUNNER_TEMP}/locked"
@@ -235,9 +250,13 @@ jobs:
           chmod 755 "$fake/sudo"
           home2="${RUNNER_TEMP}/fallback-home"
           mkdir -p "$home2"
-          PATH="$fake:$PATH" HOME="$home2" PESTO_CLI_DIR="$locked" \
+          PATH="$shim:$fake:$PATH" HOME="$home2" PESTO_CLI_DIR="$locked" \
             PESTO_CLIENT_PLACE_ONLY="$src" \
             sh scripts/install-client.sh > "${RUNNER_TEMP}/place.out"
           test -x "$home2/.local/bin/pesto"
           grep 'export PATH="$HOME/.local/bin:$PATH"' "${RUNNER_TEMP}/place.out"
           grep zshrc "${RUNNER_TEMP}/place.out"
+          if grep -q 'sudo may ask' "${RUNNER_TEMP}/place.out"; then
+            echo "macOS placement must not ask for sudo" >&2
+            exit 1
+          fi
