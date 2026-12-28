@@ -55,8 +55,9 @@ MCP wrappers call the same tool implementations. Changes to retrieval, memory
 durability, or consolidation need tests that exercise the real production path.
 
 Never commit credentials, model binaries, database dumps, personal memory text,
-or private logs. Use synthetic fixtures. Run `python scripts/check_release.py` before
-submitting. Commit hooks also scan staged changes when gitleaks is installed.
+private logs, eval reports, or eval baselines. Use synthetic fixtures. Run
+`python scripts/check_release.py` and `python scripts/check_public_artifacts.py`
+before submitting. Commit hooks also scan staged changes when gitleaks is installed.
 Enable them with `pdm run pre-commit install`. The source scan is not a history
 or container-layer scan; both are required before a public release.
 

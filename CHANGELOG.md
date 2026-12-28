@@ -20,6 +20,8 @@ All notable changes to Pesto are recorded here. The format follows
   to a local build when the image is not available.
 - Linux host install via `install-host.sh`. Windows one-line install via
   `scripts/install.ps1`.
+- Public docs now keep licensing information and the memory benchmark method.
+  Eval reports and local baselines stay out of the repository.
 
 ## [0.1.0] - 2026-12-08
 

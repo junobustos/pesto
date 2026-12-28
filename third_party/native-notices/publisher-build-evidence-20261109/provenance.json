@@ -48,22 +48,6 @@
       "expected_sha256": null
     },
     {
-      "path": "psycopg-publisher/run-22139268435-metadata.json",
-      "size": 11957,
-      "sha256": "327c4cad723d686b4f6e2689c198c7e013468ac6576cb589b3fac010d20059f1",
-      "url": "https://api.github.com/repos/psycopg/psycopg/actions/runs/22139268435",
-      "final_url": "https://api.github.com/repos/psycopg/psycopg/actions/runs/22139268435",
-      "expected_sha256": null
-    },
-    {
-      "path": "psycopg-publisher/run-22139268435-artifacts.json",
-      "size": 32,
-      "sha256": "244563f989470892c537c9a4622920af0d228ee4528f7d00c64a06d6cd95856c",
-      "url": "https://api.github.com/repos/psycopg/psycopg/actions/runs/22139268435/artifacts",
-      "final_url": "https://api.github.com/repos/psycopg/psycopg/actions/runs/22139268435/artifacts",
-      "expected_sha256": null
-    },
-    {
       "path": "libxcrypt-4.1.1-6.el8.src.rpm",
       "size": 228407,
       "sha256": "3c492b21903329f611e7945134ed851beb2f8a38a2909109fb94c5fa20ae08bb",
@@ -102,6 +86,6 @@
       "error": "HTTP Error 404: Not Found"
     }
   ],
-  "bytes_saved": 7060873,
+  "bytes_saved": 7048884,
   "free_bytes_after": 7359614976
 }

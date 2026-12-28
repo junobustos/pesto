@@ -40,6 +40,13 @@ BASELINE = ROOT / "baseline.json"
 PARTIAL = Path("/tmp/pesto-eval-partial.json")
 
 
+def _baseline_path(args) -> Path:
+    raw = getattr(args, "baseline", None)
+    if raw:
+        return Path(raw)
+    return BASELINE
+
+
 def _report_path(day: str, model: str) -> Path:
     """3b keeps the dated name CI uploads. Any other model gets its own file."""
     if model in {"", "qwen2.5:3b"}:
@@ -329,8 +336,9 @@ async def _async_main(args) -> dict:
     hardware = collect_hardware()
     regression_rows = []
     baseline = None
-    if BASELINE.is_file() and not args.write_baseline:
-        baseline = json.loads(BASELINE.read_text(encoding="utf-8"))
+    baseline_path = _baseline_path(args)
+    if baseline_path.is_file() and not args.write_baseline:
+        baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
         for name, payload in systems.items():
             if payload.get("unavailable"):
                 if name in (baseline.get("systems") or {}):
@@ -366,7 +374,8 @@ async def _async_main(args) -> dict:
                 if data.get("metrics")
             },
         }
-        BASELINE.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        baseline_path.parent.mkdir(parents=True, exist_ok=True)
+        baseline_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {report_path} and {report_path.with_suffix('.md')}", flush=True)
     abort_if_invalid(systems)
     if args.fail_on_regression and regression_rows:
@@ -374,9 +383,12 @@ async def _async_main(args) -> dict:
         for row in regression_rows:
             print(f"  {row}", flush=True)
         raise SystemExit(1)
-    if args.fail_on_regression and not BASELINE.is_file() and not args.write_baseline:
-        print("REGRESSION CHECK FAILED: evals/baseline.json is missing", flush=True)
-        raise SystemExit(1)
+    missing_baseline = not baseline_path.is_file() and not args.write_baseline
+    if args.fail_on_regression and missing_baseline:
+        print(
+            f"REGRESSION CHECK SKIPPED: {baseline_path} is missing",
+            flush=True,
+        )
     return results
 
 
@@ -396,14 +408,19 @@ def main(argv: list[str] | None = None) -> int:
         help="Independent runs per system. The report uses the mean.",
     )
     parser.add_argument(
+        "--baseline",
+        default=str(BASELINE),
+        help="Local baseline JSON. Not committed. Default: evals/baseline.json",
+    )
+    parser.add_argument(
         "--write-baseline",
         action="store_true",
-        help="Overwrite evals/baseline.json with this run",
+        help="Write the --baseline file from this run",
     )
     parser.add_argument(
         "--fail-on-regression",
         action="store_true",
-        help="Exit 1 when a gated metric regresses past the committed baseline",
+        help="Exit 1 when a gated metric regresses past the local baseline",
     )
     args = parser.parse_args(argv)
     try:

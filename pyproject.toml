@@ -1,7 +1,7 @@
 [project]
 name = "pesto-core"
 version = "0.1.0"
-description = "Biologically inspired, self-hosted memory for AI agents"
+description = "Local memory for your AI agents"
 authors = [
     {name = "Pesto contributors"},
 ]

@@ -29,8 +29,8 @@ unreachable, a queued write can finish later. The script prints its unique agent
 scope so you can inspect and remove only that example memory in the playground.
 No database-wide reset command is provided.
 
-The HTTP contract is covered by mocked tests. Real local-model validation remains
-part of the release checks in [README.md](../README.md).
+The HTTP contract is covered by mocked tests. Real local-model validation is a
+release check: run this example against a local model before publishing.
 
 For a five-minute product demo, use
 [quickstart-demo/](quickstart-demo/).

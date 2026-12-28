@@ -1,6 +1,6 @@
 """Turn one failing result into a draft regression case.
 
-    python -m evals.promote_failure evals/reports/2026-12-10.json \
+    python -m evals.promote_failure evals/reports/<date>.json \
         --system pesto --case stale-launch-date
 
 The stub lands in evals/cases/regressions/ with status "draft". The suite

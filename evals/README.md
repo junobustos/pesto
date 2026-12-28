@@ -2,6 +2,7 @@
 
 One command scores Pesto against Mem0, an LLM wiki, and a plain column table.
 The question, the gates, and the reasons are in [STANDARD.md](STANDARD.md).
+The public method is in [BENCHMARK.md](BENCHMARK.md).
 The complaints the cases come from are in [SOURCES.md](SOURCES.md).
 
 ```sh
@@ -27,21 +28,15 @@ prompt is about 8000 tokens and does not fit in the 4096 default. If a
 Mem0 `add()` fails or stores nothing because that prompt was too long, the
 run is invalid and Mem0 is not scored.
 
-Results land in `evals/reports/<date>.md` and `.json`. `--write-baseline`
-overwrites `evals/baseline.json` with that measurement. `--fail-on-regression`
-exits 1 when a gated metric gets worse than the baseline by the slack in the
-standard. Missing the standard's own gates does not, by itself, change the
-exit code: the report is the verdict.
+Results land in `evals/reports/<date>.md` and `.json`. Those files stay
+local and are not committed. `--write-baseline` writes a local `--baseline`
+file for a later `--fail-on-regression` check. Missing the standard's own
+gates does not, by itself, change the exit code: the report is the verdict.
 
 Mem0 is optional at import time. If it cannot be constructed, the report says
 why and leaves its scores blank. Those blanks are not estimates.
 
-## Weekly run
-
-`.github/workflows/memory-eval.yml` runs on Monday and on `workflow_dispatch`.
-It is not a required status check. It uses `qwen2.5:3b`, caches pip, the
-MiniLM weights, and the Ollama weights, uploads the report, and fails when
-the numbers regress. New failures become cases through
+New failures become cases through
 [cases/regressions/README.md](cases/regressions/README.md).
 
 ```sh

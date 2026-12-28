@@ -37,13 +37,9 @@ backups/
 *.tfvars
 *.log
 .DS_Store
-# Scratch reruns stay untracked. Dated reports and result JSON are the
-# committed record of a run (see evals/STANDARD.md).
-evals/reports/*
-!evals/reports/*.md
-!evals/reports/*.json
-evals/longitudinal/archive/
-evals/longitudinal/datasets/llm_cache*.jsonl
+# Eval reports and local baselines stay untracked.
+evals/baseline.json
+evals/reports/
 node_modules/
 
 # Local quickstart demo ids. Recreated by seed_demo.py.

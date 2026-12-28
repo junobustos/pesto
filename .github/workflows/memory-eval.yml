@@ -1,6 +1,6 @@
 # Weekly memory measurement. Not a required status check.
-# Smallest local model, cached weights, one job. Fails only on regression
-# against evals/baseline.json (see evals/STANDARD.md).
+# Smallest local model, cached weights, one job. Reports are uploaded as
+# artifacts and are not committed. See evals/STANDARD.md.
 
 name: Memory eval
 

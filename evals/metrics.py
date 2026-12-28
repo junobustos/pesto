@@ -480,7 +480,7 @@ def meets_standard(metrics: dict) -> bool:
 
 
 def regressions(current: dict, baseline: dict, *, system: str) -> list[str]:
-    """Return human-readable regressions of current against the committed baseline."""
+    """Return human-readable regressions of current against a local baseline."""
     previous = (baseline.get("systems") or {}).get(system)
     if previous is None:
         return [f"{system}: no baseline entry"]
