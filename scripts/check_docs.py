@@ -1,4 +1,7 @@
-"""Check Pesto docs navigation, frontmatter, and relative links.
+"""Check remaining repository docs for relative links and public-copy rules.
+
+User documentation lives at https://litica.org/pesto/docs. This repository
+keeps contributor and compliance pages only.
 
 Run from the repository root:
 
@@ -8,13 +11,42 @@ Run from the repository root:
 from __future__ import annotations
 
 import argparse
-import json
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-NAV_PATH = ROOT / "docs" / "nav.json"
-FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
+DOC_PATHS = (
+    "README.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "docs/architecture.md",
+    "docs/distribution-compliance.md",
+    "evals/BENCHMARK.md",
+    "evals/README.md",
+    "examples/README.md",
+    "examples/quickstart-demo/README.md",
+    "pesto_server/playground/README.md",
+)
+REMOVED_DOC_PAGES = (
+    "docs/README.md",
+    "docs/quickstart.md",
+    "docs/install.md",
+    "docs/desktop-app.md",
+    "docs/connect-agents.md",
+    "docs/cli-and-mcp.md",
+    "docs/http-api.md",
+    "docs/configuration.md",
+    "docs/spaces.md",
+    "docs/receipts-and-undo.md",
+    "docs/dreaming.md",
+    "docs/topics.md",
+    "docs/wiki-import.md",
+    "docs/self-hosting.md",
+    "docs/troubleshooting.md",
+    "docs/releases.md",
+    "docs/benchmark.md",
+    "docs/nav.json",
+)
 HEADING = re.compile(r"^#{1,6} (.+)$", re.M)
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 CODE_FENCE = re.compile(r"^```.*?^```", re.S | re.M)
@@ -37,94 +69,34 @@ def anchors(path: Path) -> set[str]:
     return {slugify(match) for match in HEADING.findall(text)}
 
 
-def resolve(base: Path, target: str) -> Path:
-    path = (base / target).resolve()
-    return path
-
-
-def load_nav() -> dict:
-    return json.loads(NAV_PATH.read_text(encoding="utf-8"))
-
-
-def nav_pages(nav: dict) -> list[dict]:
-    pages: list[dict] = []
-    for section in nav.get("sections", []):
-        pages.extend(section.get("pages", []))
-    return pages
-
-
 def check() -> list[str]:
     errors: list[str] = []
-    if not NAV_PATH.is_file():
-        return ["docs/nav.json: missing"]
+    for removed in REMOVED_DOC_PAGES:
+        if (ROOT / removed).exists():
+            errors.append(f"{removed}: user documentation belongs on litica.org")
 
-    try:
-        nav = load_nav()
-    except json.JSONDecodeError as exc:
-        return [f"docs/nav.json: invalid JSON ({exc})"]
+    docs_dir = ROOT / "docs"
+    if docs_dir.is_dir():
+        for path in sorted(docs_dir.glob("*")):
+            rel = str(path.relative_to(ROOT))
+            if rel not in {"docs/architecture.md", "docs/distribution-compliance.md"}:
+                errors.append(f"{rel}: unexpected file in docs/")
 
-    if nav.get("schemaVersion") != 1:
-        errors.append("docs/nav.json: schemaVersion must be 1")
-    if nav.get("product") != "pesto":
-        errors.append("docs/nav.json: product must be pesto")
-    if nav.get("basePath") != "/pesto/docs":
-        errors.append("docs/nav.json: basePath must be /pesto/docs")
-    if not isinstance(nav.get("sections"), list) or not nav["sections"]:
-        errors.append("docs/nav.json: sections must be a non-empty list")
-        return errors
-
-    pages = nav_pages(nav)
-    listed_files = [page.get("file") for page in pages]
-    if len(listed_files) != len(set(listed_files)):
-        errors.append("docs/nav.json: duplicate file entries")
-
-    slugs = [page.get("slug") for page in pages]
-    if len(slugs) != len(set(slugs)):
-        errors.append("docs/nav.json: duplicate slugs")
-
-    on_disk = sorted(
-        str(path.relative_to(ROOT)) for path in (ROOT / "docs").glob("*.md")
-    )
-    listed_docs = [path for path in listed_files if path and path.startswith("docs/")]
-    for path in on_disk:
-        if path not in listed_docs:
-            errors.append(f"{path}: not in docs/nav.json")
-
-    required_keys = ("file", "slug", "title", "description")
-    for section in nav["sections"]:
-        if not section.get("id") or not section.get("title"):
-            errors.append("docs/nav.json: each section needs id and title")
-        for page in section.get("pages", []):
-            missing = [key for key in required_keys if key not in page]
-            if missing:
-                errors.append(f"docs/nav.json: page missing {', '.join(missing)}")
-
-    for page in pages:
-        rel = page.get("file")
-        if not rel:
-            continue
+    for rel in DOC_PATHS:
         src = ROOT / rel
         if not src.is_file():
-            errors.append(f"{rel}: listed in nav but missing")
+            errors.append(f"{rel}: missing")
             continue
         text = src.read_text(encoding="utf-8")
         for bad in FORBIDDEN:
             if bad.lower() in text.lower():
                 errors.append(f"{rel}: contains {bad!r}")
-        if rel.startswith("docs/") and rel.endswith(".md"):
-            match = FRONTMATTER.match(text)
-            if (
-                not match
-                or "title:" not in match.group(1)
-                or "description:" not in match.group(1)
-            ):
-                errors.append(f"{rel}: missing title or description frontmatter")
         body = INLINE_CODE.sub("", strip_code(text))
         for target in LINK.findall(body):
             if re.match(r"^[a-z]+:", target):
                 continue
             file_part, _, fragment = target.partition("#")
-            dest = src if not file_part else resolve(src.parent, file_part)
+            dest = src if not file_part else (src.parent / file_part).resolve()
             try:
                 dest.relative_to(ROOT)
             except ValueError:
@@ -141,13 +113,7 @@ def main() -> int:
     errors = check()
     for error in errors:
         print(error)
-    pages = 0
-    if NAV_PATH.is_file():
-        try:
-            pages = len(nav_pages(load_nav()))
-        except json.JSONDecodeError:
-            pages = 0
-    print(f"{pages} pages checked, {len(errors)} problems")
+    print(f"{len(DOC_PATHS)} pages checked, {len(errors)} problems")
     return 1 if errors else 0
 
 

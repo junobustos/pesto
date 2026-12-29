@@ -3,7 +3,7 @@
 Use Python 3.13 and PDM 2.26.6 or later. Work on a feature branch and keep changes
 focused. Open a pull request describing the user-visible change and validation.
 Use Node.js 22 for the playground tests and install gitleaks for secret scanning.
-The end-user Docker install in [docs/install.md](docs/install.md) does not require these development tools.
+The end-user Docker install in the [install guide](https://litica.org/pesto/docs/install) does not require these development tools.
 
 ```sh
 pdm sync -G server -G cli -G documents -G gemini
@@ -74,26 +74,16 @@ node --test desktop/tests/*.test.cjs
 
 ## Documentation
 
-Documentation lives in `docs/` and is the source for the public pages at
-[litica.org/pesto/docs](https://litica.org/pesto/docs). Update the relevant page
-in the same pull request as the behavior change. Link between pages with relative
-`.md` paths, and add new pages to `docs/nav.json`. Record user-visible changes
-under **Unreleased** in [CHANGELOG.md](CHANGELOG.md). Run
-`python scripts/check_docs.py` before submitting.
-
-`docs/nav.json` is a small JSON object:
-
-- `schemaVersion`: currently `1`
-- `product`: `pesto`
-- `basePath`: `/pesto/docs`
-- `sections`: ordered list of `{id, title, pages}`
-- each page: `{file, slug, title, description}`
-
-`file` is a path from the repository root. `slug` is the path under `/pesto/docs`.
-The docs home page uses an empty slug. `CHANGELOG.md` and `CONTRIBUTING.md` stay
-at the repository root and are listed in `nav.json` so the website can render
-them without a second copy. Each Markdown page in `docs/` needs `title` and
-`description` frontmatter.
+User documentation is published at
+[litica.org/pesto/docs](https://litica.org/pesto/docs). If a change affects
+user-facing behavior, update those pages in the Litica website repository and
+link that pull request. This repository keeps contributor and compliance docs:
+[docs/architecture.md](docs/architecture.md),
+[docs/distribution-compliance.md](docs/distribution-compliance.md), and
+[evals/BENCHMARK.md](evals/BENCHMARK.md). Record user-visible changes under
+**Unreleased** in [CHANGELOG.md](CHANGELOG.md). The website fetches
+`CHANGELOG.md` from `main` at build time. Run `python scripts/check_docs.py`
+before submitting.
 
 Questions about contributing belong in
 [GitHub Discussions](https://github.com/junobustos/pesto/discussions).

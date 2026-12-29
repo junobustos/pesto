@@ -14,48 +14,41 @@
 
 Pesto runs a local memory server on your machine. Store notes, search them, and connect agents over MCP. Shared context lives in Spaces. Private memory stays in Only you.
 
-Install steps, the HTTP API, MCP tools, and host operation are in [docs/](docs/README.md). The published documentation is at [litica.org/pesto/docs](https://litica.org/pesto/docs).
+Full documentation: [litica.org/pesto/docs](https://litica.org/pesto/docs). Questions: [GitHub Discussions](https://github.com/junobustos/pesto/discussions).
 
 ## Install
 
 Requires Docker.
 
-macOS:
-
 ```sh
 curl -fsSL https://github.com/junobustos/pesto/releases/download/v0.1.0/install-host.sh | sh
 ```
 
-Linux (the v0.1.0 release installer stops on Linux):
+That command installs Pesto on macOS. Linux, Windows, and source checkout steps are in the [install guide](https://litica.org/pesto/docs/install).
+
+## Quickstart
+
+The installer prints an API key and serves `http://127.0.0.1:18080`.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/junobustos/pesto/main/scripts/install-host.sh | sh
+export PESTO_API_KEY=YOUR_PESTO_API_KEY
+curl -sS http://127.0.0.1:18080/memories \
+  -H "X-API-Key: $PESTO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"content":"The workshop keeps spare goggles on the blue shelf."}'
+curl -sS -G http://127.0.0.1:18080/memories/search \
+  -H "X-API-Key: $PESTO_API_KEY" \
+  --data-urlencode "query=Where are the spare goggles?"
 ```
 
-Windows:
-
-```powershell
-irm https://raw.githubusercontent.com/junobustos/pesto/main/scripts/install.ps1 | iex
-```
-
-From a source checkout:
-
-```sh
-git clone https://github.com/junobustos/pesto.git && cd pesto
-docker compose up --build -d
-docker compose exec ollama ollama pull qwen2.5:7b
-```
-
-The installer prints an API key and serves `http://127.0.0.1:18080`. A source checkout uses port `8080`. See [docs/install.md](docs/install.md) and [docs/quickstart.md](docs/quickstart.md).
+More detail is in the [quickstart](https://litica.org/pesto/docs/quickstart).
 
 ## Docs
 
-- [Documentation](docs/README.md)
-- [Install](docs/install.md)
-- [Quickstart](docs/quickstart.md)
-- [CLI and MCP](docs/cli-and-mcp.md)
+- [User documentation](https://litica.org/pesto/docs)
 - [Architecture](docs/architecture.md)
-- [Self-hosting](docs/self-hosting.md)
+- [Distribution compliance](docs/distribution-compliance.md)
+- [Memory benchmark](evals/BENCHMARK.md)
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 

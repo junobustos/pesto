@@ -375,7 +375,7 @@ def test_linux_client_installer_stops_before_any_download(tmp_path):
     assert result.returncode == 1
     assert "stops here" in result.stderr
     assert "Linux and Windows" in result.stderr
-    assert "docs/self-hosting.md" in result.stderr
+    assert "https://litica.org/pesto/docs/self-hosting" in result.stderr
     assert not (tmp_path / "curl-called").exists()
     dry = subprocess.run(
         ["/bin/sh", str(ROOT / "scripts" / "install-host.sh")],

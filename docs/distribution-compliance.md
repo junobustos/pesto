@@ -1,8 +1,3 @@
----
-title: "Distribution compliance"
-description: "Image notices and source delivery for redistributing Pesto."
----
-
 # Distribution compliance
 
 Pesto's MIT license covers the application source in this repository. It does

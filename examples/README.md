@@ -1,6 +1,6 @@
 # Your first memory over HTTP
 
-Start Pesto and its local model using [docs/install.md](../docs/install.md), then create an API key.
+Start Pesto and its local model using the [install guide](https://litica.org/pesto/docs/install), then create an API key.
 From a development checkout with dependencies installed, run:
 
 ```sh

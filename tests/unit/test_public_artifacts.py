@@ -126,7 +126,7 @@ def test_cleaned_tree_passes(source_snapshot, capsys):
     root, select = source_snapshot
     write_file(root, "README.md", "# Pesto\n")
     write_file(root, "evals/README.md", "# Memory evaluation\n")
-    write_file(root, "docs/benchmark.md", CURATED_TABLE_MD)
+    write_file(root, "evals/BENCHMARK.md", CURATED_TABLE_MD)
     write_file(
         root,
         "evals/cases/stale-launch-date.json",
@@ -136,7 +136,7 @@ def test_cleaned_tree_passes(source_snapshot, capsys):
     select(
         "README.md",
         "evals/README.md",
-        "docs/benchmark.md",
+        "evals/BENCHMARK.md",
         "evals/cases/stale-launch-date.json",
         "tests/fixtures/okf/NOTICE",
     )

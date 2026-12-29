@@ -1,8 +1,3 @@
----
-title: "Architecture"
-description: "How the Pesto host, clients, and memory pipeline fit together."
----
-
 # Architecture
 
 One computer is the host. It runs the Pesto server, Postgres with pgvector, and Ollama in Docker. Clients send requests to the host and do not run Docker, Postgres, or a model.
@@ -34,7 +29,7 @@ Only the server port is published, on `127.0.0.1`. Postgres and Ollama stay insi
 
 **Link.** Two memories in the same scope are linked when they share a goal, an entity, or a constraint. Feeling and time do not create links. There is no speaker node named you.
 
-**Dream.** A [dream pass](dreaming.md) summarizes clusters of older memories, archives outdated notes, and adds links.
+**Dream.** A [dream pass](https://litica.org/pesto/docs/dreaming) summarizes clusters of older memories, archives outdated notes, and adds links.
 
 **Recall.** Search ranks by relevance first. Salience, how often a memory has been used, and how long ago it was used make smaller adjustments. Search can return nothing when no memory fits the question.
 
@@ -52,7 +47,7 @@ A tenant holds agents, Spaces, and keys. Within a tenant, each memory is either 
 | `cli/` | The Rust `pesto` client. |
 | `desktop/` | The Tauri desktop app. |
 | `scripts/` | Installers and maintenance scripts. |
-| `evals/` | The [memory benchmark](benchmark.md) suite. |
+| `evals/` | The [memory benchmark](../evals/BENCHMARK.md) suite. |
 
 HTTP and stdio MCP share the same tool implementations.
 
@@ -61,3 +56,5 @@ HTTP and stdio MCP share the same tool implementations.
 - Memory organization and linking are early. Topics, links, and dream results can be wrong or sparse.
 - Quality depends on a small local model. English works best.
 - A queued write is not stored until processing finishes.
+
+User documentation is at [litica.org/pesto/docs](https://litica.org/pesto/docs).

@@ -1,11 +1,6 @@
----
-title: "Memory benchmark"
-description: "How Pesto's memory behavior is measured."
----
-
 # Memory benchmark
 
-The Pesto memory benchmark checks whether a memory system returns the right notes and keeps the wrong ones out. The suite lives in [`evals/`](../evals/README.md).
+The Pesto memory benchmark checks whether a memory system returns the right notes and keeps the wrong ones out. The suite lives in this directory.
 
 ## What it measures
 
@@ -24,12 +19,12 @@ The Pesto memory benchmark checks whether a memory system returns the right note
 
 ## How it runs
 
-Each system gets the same notes and questions. The default run uses [Qwen2.5 3B](https://ollama.com/library/qwen2.5) through Ollama with a 16,384-token context, [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) embeddings, the top 5 results, and 3 repeats.
+Each system gets the same notes and questions. The default run uses Qwen2.5 3B through Ollama with a 16,384-token context, all-MiniLM-L6-v2 embeddings, the top 5 results, and 3 repeats.
 
 | System | Description |
 |---|---|
 | `pesto` | Pesto's production write, search, and dream path. |
-| `mem0` | [Mem0](https://github.com/mem0ai/mem0) open source, version 2.2.1. |
+| `mem0` | Mem0 open source, version 2.2.1. |
 | `wiki` | An LLM-maintained Markdown wiki searched with BM25. |
 | `columns` | A plain table searched by embedding similarity. |
 
@@ -52,7 +47,7 @@ Each system gets the same notes and questions. The default run uses [Qwen2.5 3B]
 | Concurrent writes | 1.0 |
 | Search latency p95 | at most 30 seconds |
 
-[STANDARD.md](../evals/STANDARD.md) explains each target, and [SOURCES.md](../evals/SOURCES.md) lists where the cases come from. This is a small hand-labeled suite, not a public leaderboard score.
+[STANDARD.md](STANDARD.md) explains each target, and [SOURCES.md](SOURCES.md) lists where the cases come from. This is a small hand-labeled suite, not a public leaderboard score.
 
 ## Results
 

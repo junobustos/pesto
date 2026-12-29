@@ -10,12 +10,12 @@ All notable changes to Pesto are recorded here. The format follows
 - Receipts and undo. Every memory keeps a receipt of who wrote it and why
   it changed. An archived, deleted, or superseded memory can be restored.
 - Prebuilt host image `ghcr.io/junobustos/pesto-host`.
-- Five-minute setup in [docs/quickstart.md](docs/quickstart.md).
+- Five-minute setup in the [quickstart](https://litica.org/pesto/docs/quickstart).
 - Product demo in [examples/quickstart-demo/](examples/quickstart-demo/).
 - Memory benchmark suite in [evals/](evals/README.md). The public method is
-  [docs/benchmark.md](docs/benchmark.md).
-- Full documentation in [docs/](docs/README.md), including `docs/nav.json`
-  for the website.
+  [evals/BENCHMARK.md](evals/BENCHMARK.md).
+- User documentation is published at
+  [litica.org/pesto/docs](https://litica.org/pesto/docs).
 
 ### Changed
 

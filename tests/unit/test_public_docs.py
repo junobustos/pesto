@@ -8,7 +8,9 @@ PUBLIC_DOCS = [
     ROOT / "README.md",
     ROOT / "CHANGELOG.md",
     ROOT / "CONTRIBUTING.md",
-    *sorted((ROOT / "docs").glob("*.md")),
+    ROOT / "docs" / "architecture.md",
+    ROOT / "docs" / "distribution-compliance.md",
+    ROOT / "evals" / "BENCHMARK.md",
     ROOT / "examples" / "README.md",
     ROOT / "examples" / "quickstart-demo" / "README.md",
 ]
@@ -16,25 +18,22 @@ PUBLIC_DOCS = [
 
 def test_readme_is_short_and_leads_with_install():
     lines = README.splitlines()
-    assert 50 <= len(lines) <= 80
+    assert 40 <= len(lines) <= 70
     assert "Local memory for your AI agents, by" in README
     assert "include_prereleases" in README
     assert "https://github.com/junobustos/pesto/releases" in README
     assert "releases/latest" not in README
     assert "curl -fsSL" in README
-    assert "scripts/install.ps1 | iex" in README
-    assert "docker compose up --build -d" in README
-    assert "ollama pull" in README
-    assert "if docker compose pull" not in README
-    assert "The published image is not available" not in README
-    assert "docs/quickstart.md" in README
-    assert "docs/cli-and-mcp.md" in README
+    assert "https://litica.org/pesto/docs" in README
+    assert "https://litica.org/pesto/docs/install" in README
+    assert "https://litica.org/pesto/docs/quickstart" in README
     assert "docs/architecture.md" in README
-    assert "docs/self-hosting.md" in README
-    assert "docs/install.md" in README
     assert "CONTRIBUTING.md" in README
     assert "https://github.com/junobustos/pesto/discussions" in README
     assert "litica.org" in README
+    assert "docs/quickstart.md" not in README
+    assert "docs/install.md" not in README
+    assert "docs/nav.json" not in README
     assert "ROADMAP.md" not in README
     assert "\u2014" not in README
 
@@ -56,7 +55,9 @@ def test_public_docs_avoid_internal_demo_framing():
         assert "\u2014" not in text, f"{path} contains an em dash"
     assert not (ROOT / "ROADMAP.md").exists()
     assert not (ROOT / "QUICKSTART.md").exists()
-    assert not (ROOT / "evals" / "BENCHMARK.md").exists()
-    assert (ROOT / "docs" / "quickstart.md").is_file()
-    assert (ROOT / "docs" / "benchmark.md").is_file()
-    assert (ROOT / "docs" / "nav.json").is_file()
+    assert not (ROOT / "docs" / "quickstart.md").exists()
+    assert not (ROOT / "docs" / "nav.json").exists()
+    assert not (ROOT / "docs" / "benchmark.md").exists()
+    assert (ROOT / "docs" / "architecture.md").is_file()
+    assert (ROOT / "docs" / "distribution-compliance.md").is_file()
+    assert (ROOT / "evals" / "BENCHMARK.md").is_file()
