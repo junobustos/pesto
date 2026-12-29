@@ -43,9 +43,10 @@ def test_client_installer_has_no_host_dependencies():
     assert "sha256sum" in CLIENT
     assert "Pesto_${PESTO_APP_VERSION}_aarch64.dmg" in CLIENT
     assert "Pesto_${PESTO_APP_VERSION}_x64.dmg" in CLIENT
-    assert 'PESTO_APP_VERSION="0.1.0"' in CLIENT
-    assert 'PESTO_RELEASE_TAG="${PESTO_RELEASE_TAG:-v0.1.0}"' in CLIENT
-    assert 'PESTO_RELEASE_TAG="${PESTO_RELEASE_TAG:-v0.1.0}"' in HOST
+    assert 'PESTO_APP_VERSION="0.1.1"' in CLIENT
+    assert 'PESTO_RELEASE_TAG="${PESTO_RELEASE_TAG:-v0.1.0}"' not in CLIENT
+    assert 'PESTO_RELEASE_TAG="${PESTO_RELEASE_TAG:-v0.1.0}"' not in HOST
+    assert "releases/latest/download" in HOST
     assert "pesto-cli-macos-universal" in CLIENT
     assert "AppImage" not in CLIENT
     assert "right-click" in CLIENT
@@ -94,6 +95,9 @@ def test_host_installer_uses_plain_docker_and_prompts_before_sudo():
     install_ps = (ROOT / "scripts" / "install.ps1").read_text()
     assert "install-host.ps1" in install_ps
     assert "PESTO_RELEASE_TAG" in install_ps
+    assert "releases/latest/download/install-host.ps1" in install_ps
+    assert "raw.githubusercontent.com" not in install_ps
+    assert "v0.1.0" not in install_ps
     assert 'docker tag "$PESTO_IMAGE" pesto:local' in HOST
     assert "up --build -d" in HOST
     assert "${PESTO_IMAGE:-pesto:local}" in COMPOSE
@@ -180,9 +184,13 @@ def test_windows_host_installer_detects_docker_and_offers_wsl():
         assert command in HOST_CMD
     assert "pg_dump" in HOST_CMD
     assert "install-host.ps1" in RELEASE
+    assert "install.ps1" in RELEASE
     assert "install-host.sh" in RELEASE
     assert "pesto-cli-linux-x86_64" in RELEASE
-    assert "Pesto-macos-universal.dmg" in RELEASE
+    assert "Pesto_${version}_aarch64.dmg" in RELEASE
+    assert "Pesto_${version}_x64.dmg" in RELEASE
+    assert "Pesto-macos-universal.dmg" not in RELEASE
+    assert "--prerelease" in RELEASE
     assert "install-host.sh" in HOST_SH
 
 
@@ -192,6 +200,7 @@ def test_publish_image_workflow_pushes_ghcr_on_release_and_dispatch():
     assert "GITHUB_TOKEN" in PUBLISH
     assert "types: [published]" in PUBLISH
     assert "workflow_dispatch:" in PUBLISH
+    assert 'tags:\n      - "v*"' in PUBLISH
     assert "latest" in PUBLISH
     assert "prerelease" in PUBLISH
     memory_eval = (ROOT / ".github" / "workflows" / "memory-eval.yml").read_text()
@@ -348,7 +357,10 @@ def test_macos_host_uses_a_writable_system_bin_and_refreshes_the_home_copy(tmp_p
 def test_linux_client_installer_stops_before_any_download(tmp_path):
     bindir = tmp_path / "bin"
     bindir.mkdir()
-    (bindir / "uname").write_text('#!/bin/sh\nprintf "%s\\n" Linux\n')
+    (bindir / "uname").write_text(
+        "#!/bin/sh\n"
+        'if [ "$1" = "-m" ]; then printf "%s\\n" x86_64; else printf "%s\\n" Linux; fi\n'
+    )
     (bindir / "uname").chmod(0o755)
     curl = bindir / "curl"
     curl.write_text(
@@ -375,7 +387,7 @@ def test_linux_client_installer_stops_before_any_download(tmp_path):
     assert result.returncode == 1
     assert "stops here" in result.stderr
     assert "Linux and Windows" in result.stderr
-    assert "docs/self-hosting.md" in result.stderr
+    assert "README" in result.stderr
     assert not (tmp_path / "curl-called").exists()
     dry = subprocess.run(
         ["/bin/sh", str(ROOT / "scripts" / "install-host.sh")],
@@ -385,7 +397,10 @@ def test_linux_client_installer_stops_before_any_download(tmp_path):
         env={**env, "PESTO_HOST_DRY_RUN": "1"},
     )
     assert dry.returncode == 0, dry.stderr
+    assert "dry-run: release=latest" in dry.stdout
     assert "would install the host with Docker Compose" in dry.stdout
+    assert "would install pesto and pesto-host" in dry.stdout
     assert "stops on Linux" not in dry.stdout
     assert "PESTO_HOST_SKIP_CLI=1" in HOST
+    assert "First memory: pesto login" in HOST
     assert not (tmp_path / "curl-called").exists()

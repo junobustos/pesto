@@ -150,7 +150,16 @@ jobs:
           dry_run="$(PATH="$shim:$PATH" PESTO_HOST_DRY_RUN=1 sh scripts/install-host.sh)"
           printf '%s\n' "$dry_run"
           printf '%s\n' "$dry_run" | grep -q 'dry-run: os=Darwin'
+          printf '%s\n' "$dry_run" | grep -q 'dry-run: release=latest'
           printf '%s\n' "$dry_run" | grep -q 'would not install Docker'
+      - name: Dry-run the Linux host installer
+        run: |
+          dry_run="$(PESTO_HOST_DRY_RUN=1 sh scripts/install-host.sh)"
+          printf '%s\n' "$dry_run"
+          printf '%s\n' "$dry_run" | grep -q 'dry-run: os=Linux'
+          printf '%s\n' "$dry_run" | grep -q 'dry-run: release=latest'
+          printf '%s\n' "$dry_run" | grep -q 'would install the host with Docker Compose'
+          printf '%s\n' "$dry_run" | grep -q 'would install pesto and pesto-host'
 
   windows-host-installer:
     runs-on: windows-latest
@@ -173,10 +182,13 @@ jobs:
             $results | Format-Table -AutoSize | Out-String | Write-Output
             exit 1
           }
-          & ./scripts/install-host.ps1 -DryRun
+          $dry = & ./scripts/install-host.ps1 -DryRun | Out-String
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
           }
+          Write-Output $dry
+          if ($dry -notmatch 'dry-run: os=Windows') { throw 'Windows dry-run missed the OS line.' }
+          if ($dry -notmatch 'dry-run: release=latest') { throw 'Windows dry-run did not default to latest.' }
 
   macos-client-fetch:
     # The fetch helper is POSIX-only. A restricted PATH proves it needs neither

@@ -7,7 +7,7 @@ Start a local Pesto host, store one memory, and search it.
 macOS and Linux:
 
 ```sh
-curl -fsSL https://github.com/junobustos/pesto/releases/download/v0.1.0/install-host.sh | sh
+curl -fsSL https://github.com/junobustos/pesto/releases/latest/download/install-host.sh | sh
 ```
 
 The installer serves `http://127.0.0.1:18080` and prints the API key once.
@@ -15,7 +15,7 @@ The installer serves `http://127.0.0.1:18080` and prints the API key once.
 Windows:
 
 ```powershell
-irm https://raw.githubusercontent.com/junobustos/pesto/main/scripts/install.ps1 | iex
+irm https://github.com/junobustos/pesto/releases/latest/download/install-host.ps1 | iex
 ```
 
 Docker Compose:

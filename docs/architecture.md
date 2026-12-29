@@ -43,4 +43,4 @@ A write is accepted and processed in the background. Search ranks stored memorie
 - A desktop client and a small `pesto` CLI that store the key in the OS keychain
 - A host helper, `pesto-host`, for status, logs, doctor, backup, and key rotation
 
-See [cli-and-mcp.md](cli-and-mcp.md) for the command and tool list, and [self-hosting.md](self-hosting.md) for install and remote access.
+Install from the [README](../README.md). User guides live at [litica.org/pesto](https://litica.org/pesto).

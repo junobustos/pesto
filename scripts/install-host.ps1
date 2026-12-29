@@ -174,7 +174,9 @@ function Test-PestoDocker {
 
 $dockerState = Test-PestoDocker
 if ($DryRun -or $env:PESTO_HOST_DRY_RUN -eq '1') {
+    $release = if ($env:PESTO_RELEASE_TAG) { $env:PESTO_RELEASE_TAG } else { 'latest' }
     Write-Output "dry-run: os=Windows"
+    Write-Output "dry-run: release=$release"
     Write-Output "dry-run: docker is $dockerState"
     Write-Output "dry-run: would install the host with Docker Compose and would not install Docker"
     Write-Output "Docker Desktop for Windows: https://docs.docker.com/desktop/setup/install/windows-install/"

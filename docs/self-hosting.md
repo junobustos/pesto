@@ -4,9 +4,9 @@ The host runs in Docker on macOS, Linux, and Windows. Docker Desktop, Colima, an
 
 | | macOS | Linux | Windows |
 |---|---|---|---|
-| Host (Docker) | `install-host.sh` | `install-host.sh` | `scripts/install.ps1` |
+| Host (Docker) | `install-host.sh` | `install-host.sh` | `install-host.ps1` |
 | Desktop app | `.dmg` from the release | Not available | Not available |
-| `pesto` CLI | `pesto-cli-macos-universal` from the release | Build from source | Use WSL, the HTTP API, or a client on another computer |
+| `pesto` CLI | `pesto-cli-macos-universal` from the release | `pesto-cli-linux-x86_64` from the release | Use WSL, the HTTP API, or a client on another computer |
 
 Release files are at [github.com/junobustos/pesto/releases](https://github.com/junobustos/pesto/releases).
 
@@ -15,16 +15,16 @@ Release files are at [github.com/junobustos/pesto/releases](https://github.com/j
 macOS and Linux:
 
 ```sh
-curl -fsSL https://github.com/junobustos/pesto/releases/download/v0.1.0/install-host.sh | sh
+curl -fsSL https://github.com/junobustos/pesto/releases/latest/download/install-host.sh | sh
 ```
 
 Windows:
 
 ```powershell
-irm https://raw.githubusercontent.com/junobustos/pesto/main/scripts/install.ps1 | iex
+irm https://github.com/junobustos/pesto/releases/latest/download/install-host.ps1 | iex
 ```
 
-The installer downloads the release source, checks its SHA-256 sum, starts Compose project `pesto-host`, and binds the server to `127.0.0.1:18080`. It pulls `ghcr.io/junobustos/pesto-host` for the release tag and builds from source if the pull fails. It prints an API key once and saves it at `~/.config/pesto/host-api-key` (mode 600). On macOS it installs `pesto` and `pesto-host`. On Linux it installs `pesto-host`; the v0.1.0 release has no Linux `pesto` binary.
+The installer downloads the release source, checks its SHA-256 sum, starts Compose project `pesto-host`, and binds the server to `127.0.0.1:18080`. It pulls `ghcr.io/junobustos/pesto-host` for the release and builds from source if the pull fails. It prints an API key once and saves it at `~/.config/pesto/host-api-key` (mode 600). On macOS and Linux x86_64 it installs `pesto` and `pesto-host`.
 
 | Command | What it does |
 |---|---|
@@ -47,17 +47,17 @@ docker compose exec server python scripts/create_api_key.py local host
 
 A source checkout listens on `127.0.0.1:8080`.
 
-The `pesto` CLI builds from source on Linux: `cargo build --release --locked --manifest-path cli/Cargo.toml`.
+On Linux x86_64 the host installer also installs the `pesto` CLI. Other Linux CPUs can build it from source: `cargo build --release --locked --manifest-path cli/Cargo.toml`.
 
 To install only the macOS client:
 
 ```sh
-curl -fsSL https://github.com/junobustos/pesto/releases/download/v0.1.0/install-client.sh | sh
+curl -fsSL https://github.com/junobustos/pesto/releases/latest/download/install-client.sh | sh
 ```
 
 ## Desktop app
 
-Download `Pesto_0.1.0_aarch64.dmg` (Apple Silicon) or `Pesto_0.1.0_x64.dmg` (Intel) from the release and drag Pesto to Applications. The app is not signed or notarized. The first time, right-click `Pesto.app`, choose Open, then Open again. In the app, choose Install host.
+Download `Pesto_0.1.1_aarch64.dmg` (Apple Silicon) or `Pesto_0.1.1_x64.dmg` (Intel) from the latest release and drag Pesto to Applications. The app is not signed or notarized. The first time, right-click `Pesto.app`, choose Open, then Open again. In the app, choose Install host.
 
 The desktop app is a client. Its first screen is a profile: a host URL and an API key stored in the OS keychain. Panels are Send, Import, Browse, Status, Agents, API keys, and MCP setup.
 
@@ -99,5 +99,5 @@ Compose sets `PESTO_PLAYGROUND` and `PESTO_API_DOCS`. An installed host serves `
 
 - Memory organization and linking are early. Topics, links, and dream results can be wrong or sparse.
 - The desktop app is macOS only. The Intel build is untested.
-- The v0.1.0 release has no prebuilt Linux or Windows `pesto` CLI or desktop app.
+- There is no prebuilt Windows `pesto` CLI or desktop app. Linux publishes the CLI for x86_64 only.
 - The app and installers are unsigned. The first launch needs right-click, Open.

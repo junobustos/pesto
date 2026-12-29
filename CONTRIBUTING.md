@@ -3,7 +3,7 @@
 Use Python 3.13 and PDM 2.26.6 or later. Work on a feature branch and keep changes
 focused. Open a pull request describing the user-visible change and validation.
 Use Node.js 22 for the playground tests and install gitleaks for secret scanning.
-The end-user Docker quickstart in [docs/quickstart.md](docs/quickstart.md) does not require these development tools.
+The end-user install in the [README](README.md) does not require these development tools.
 
 ```sh
 pdm sync -G server -G cli -G documents -G gemini
@@ -67,8 +67,8 @@ We use conventional commit subjects such as `fix(server): handle invalid keys`.
 
 `migrations/versions/001_initial_schema.py` defines Pesto's complete initial
 database schema with revision ID `pesto_001`. Later revisions (currently
-`pesto_002`, nullable `api_keys.agent_id`) build on it. Startup applies
-every revision automatically.
+`pesto_005`, memory receipts) build on it. Startup applies every revision
+automatically.
 
 Keep Alembic and add a new revision for future schema changes; do not rewrite the
 baseline after release or import mutable application metadata into a migration.

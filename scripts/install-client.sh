@@ -1,15 +1,16 @@
 #!/bin/sh
 # Install the lite Pesto client: the desktop app and the pesto CLI.
-# v0.1.0 preview. macOS client only. Safe to rerun. The command goes in
+# macOS client only. Safe to rerun. The command goes in
 # /usr/local/bin when that directory is already writable, otherwise in
 # ~/.local/bin, and sudo is never used on macOS. Other systems stop with a
 # message before anything is downloaded.
 set -eu
 
-# v0.1.0 is a pre-release, and GitHub's "latest" skips pre-releases, so the
-# installers pin the tag. Set PESTO_RELEASE_TAG to install another release.
-PESTO_RELEASE_TAG="${PESTO_RELEASE_TAG:-v0.1.0}"
-export PESTO_RELEASE_TAG
+# Follow GitHub's latest normal release. Set PESTO_RELEASE_TAG to install a
+# specific tag.
+if [ -n "${PESTO_RELEASE_TAG:-}" ]; then
+  export PESTO_RELEASE_TAG
+fi
 
 # Fetch helper from scripts/release_fetch.sh, inlined so `curl | sh` works.
 pesto_token() {
@@ -237,7 +238,11 @@ if [ -n "${PESTO_CLIENT_PLACE_ONLY:-}" ]; then
   exit 0
 fi
 
-PESTO_APP_VERSION="0.1.0"
+if [ -n "${PESTO_RELEASE_TAG:-}" ]; then
+  PESTO_APP_VERSION="${PESTO_RELEASE_TAG#v}"
+else
+  PESTO_APP_VERSION="0.1.1"
+fi
 DEST="${PESTO_INSTALL_DIR:-$HOME/.local}"
 WORK="${TMPDIR:-/tmp}/pesto-client-install"
 
@@ -262,8 +267,8 @@ check() {
 
 os="$(uname -s)"
 if [ "$os" != "Darwin" ]; then
-  echo "This client installer installs the macOS desktop app and the macOS pesto command. The v0.1.0 release has no desktop app or pesto command for this system, so this installer stops here." >&2
-  echo "The Pesto host runs on Linux and Windows. See docs/self-hosting.md." >&2
+  echo "This client installer installs the macOS desktop app and the macOS pesto command. This release has no desktop app for this system, so this installer stops here." >&2
+  echo "The Pesto host runs on Linux and Windows. See the README." >&2
   exit 1
 fi
 

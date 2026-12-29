@@ -7,7 +7,7 @@
 <p align="center">Local memory for your AI agents, by <a href="https://litica.org">Litica</a>.</p>
 
 <p align="center">
-  <a href="https://github.com/junobustos/pesto/releases"><img src="https://img.shields.io/github/v/release/junobustos/pesto?include_prereleases&label=release" alt="Release"></a>
+  <a href="https://github.com/junobustos/pesto/releases/latest"><img src="https://img.shields.io/github/v/release/junobustos/pesto?label=release" alt="Release"></a>
   <a href="https://github.com/junobustos/pesto/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/junobustos/pesto/test.yml?branch=main&label=CI" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
 </p>
@@ -16,18 +16,18 @@ Pesto runs a local memory server on your machine. Store notes, search them, and 
 
 ## Install
 
-Requires Docker.
+Requires Docker. These commands follow the latest GitHub release.
 
 macOS and Linux:
 
 ```sh
-curl -fsSL https://github.com/junobustos/pesto/releases/download/v0.1.0/install-host.sh | sh
+curl -fsSL https://github.com/junobustos/pesto/releases/latest/download/install-host.sh | sh
 ```
 
 Windows:
 
 ```powershell
-irm https://raw.githubusercontent.com/junobustos/pesto/main/scripts/install.ps1 | iex
+irm https://github.com/junobustos/pesto/releases/latest/download/install-host.ps1 | iex
 ```
 
 Docker Compose, from a source checkout:
@@ -52,15 +52,12 @@ curl -sS -G http://127.0.0.1:18080/memories/search \
   --data-urlencode "query=Where are the spare goggles?"
 ```
 
-MCP clients use `http://127.0.0.1:18080/mcp/` with header `X-API-Key`. The full snippet is in [docs/quickstart.md](docs/quickstart.md).
+MCP clients use `http://127.0.0.1:18080/mcp/` with header `X-API-Key`.
 
 ## Docs
 
-- [Quickstart and install](docs/quickstart.md)
-- [CLI and MCP reference](docs/cli-and-mcp.md)
+- [Pesto on Litica](https://litica.org/pesto)
 - [Architecture](docs/architecture.md)
-- [Self-hosting](docs/self-hosting.md)
-- [Product demo](examples/quickstart-demo/)
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 

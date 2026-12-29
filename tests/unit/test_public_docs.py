@@ -20,19 +20,18 @@ def test_readme_is_short_and_leads_with_install():
     lines = README.splitlines()
     assert 65 <= len(lines) <= 95
     assert "Local memory for your AI agents, by" in README
-    assert "include_prereleases" in README
-    assert "https://github.com/junobustos/pesto/releases" in README
-    assert "releases/latest" not in README
+    assert "include_prereleases" not in README
+    assert "https://github.com/junobustos/pesto/releases/latest" in README
+    assert "releases/latest/download/install-host.sh" in README
+    assert "releases/latest/download/install-host.ps1" in README
     assert "curl -fsSL" in README
-    assert "scripts/install.ps1 | iex" in README
     assert "docker compose up --build -d" in README
     assert "if docker compose pull" not in README
     assert "The published image is not available" not in README
-    assert "docs/quickstart.md" in README
-    assert "docs/cli-and-mcp.md" in README
+    assert "v0.1.0" not in README
     assert "docs/architecture.md" in README
-    assert "docs/self-hosting.md" in README
     assert "CONTRIBUTING.md" in README
+    assert "CHANGELOG.md" in README
     assert "litica.org" in README
     assert "ROADMAP.md" not in README
 

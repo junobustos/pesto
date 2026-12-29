@@ -2,15 +2,15 @@
 # Host installer. Starts the Pesto server with plain Docker and prints
 # the URL and admin key for clients. Safe to rerun: an existing working key
 # is kept. sudo is used only after a prompt on /dev/tty.
-# v0.1.0 is a preview. This installer runs the host on macOS and Linux.
-# The v0.1.0 release has no Linux pesto CLI, so Linux installs the host
-# and pesto-host helper only.
+# This installer runs the host on macOS and Linux. On Linux x86_64 it also
+# installs the pesto CLI from the same release.
 set -eu
 
-# v0.1.0 is a pre-release, and GitHub's "latest" skips pre-releases, so the
-# installers pin the tag. Set PESTO_RELEASE_TAG to install another release.
-PESTO_RELEASE_TAG="${PESTO_RELEASE_TAG:-v0.1.0}"
-export PESTO_RELEASE_TAG
+# Follow GitHub's latest normal release. Set PESTO_RELEASE_TAG to install a
+# specific tag.
+if [ -n "${PESTO_RELEASE_TAG:-}" ]; then
+  export PESTO_RELEASE_TAG
+fi
 
 case "$(uname -s)" in
   Linux|Darwin) ;;
@@ -94,8 +94,16 @@ if [ -n "${PESTO_HOST_PLACE_ONLY:-}" ]; then
   exit 0
 fi
 
+linux_cli_supported() {
+  case "$(uname -m)" in
+    x86_64|amd64) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 if [ "${PESTO_HOST_DRY_RUN:-}" = "1" ]; then
   echo "dry-run: os=$(uname -s)"
+  echo "dry-run: release=${PESTO_RELEASE_TAG:-latest}"
   if command -v docker >/dev/null 2>&1; then
     if docker info >/dev/null 2>&1; then
       echo "dry-run: docker is available"
@@ -119,12 +127,16 @@ if [ "${PESTO_HOST_DRY_RUN:-}" = "1" ]; then
     fi
   else
     echo "dry-run: would install the host with Docker Compose"
-    echo "dry-run: the v0.1.0 release has no Linux pesto CLI, so the installer skips that binary"
+    if linux_cli_supported; then
+      echo "dry-run: would install pesto and pesto-host"
+    else
+      echo "dry-run: this CPU has no published pesto CLI, so the installer skips that binary"
+    fi
   fi
   exit 0
 fi
 
-if [ "$(uname -s)" = "Linux" ]; then
+if [ "$(uname -s)" = "Linux" ] && ! linux_cli_supported; then
   PESTO_HOST_SKIP_CLI=1
   export PESTO_HOST_SKIP_CLI
 fi
@@ -423,7 +435,11 @@ unset GEMINI_API_KEY || true
 # Prefer the published GHCR image so the first start does not rebuild the
 # server from source. Fall back to a local build when the pull fails.
 if [ -z "${PESTO_IMAGE:-}" ]; then
-  PESTO_IMAGE="ghcr.io/junobustos/pesto-host:${PESTO_RELEASE_TAG}"
+  if [ -n "${PESTO_RELEASE_TAG:-}" ]; then
+    PESTO_IMAGE="ghcr.io/junobustos/pesto-host:${PESTO_RELEASE_TAG}"
+  else
+    PESTO_IMAGE="ghcr.io/junobustos/pesto-host:latest"
+  fi
 fi
 export PESTO_IMAGE
 echo "Pulling ${PESTO_IMAGE}."
@@ -532,10 +548,15 @@ if [ "$(uname -s)" = "Darwin" ] || [ "${PESTO_HOST_FROM_APP:-}" = "1" ]; then
     echo "pesto and pesto-host are in ${INSTALLED_BIN_DIR}."
   fi
   print_zsh_path_line
+elif [ "${PESTO_HOST_SKIP_CLI:-}" = "1" ]; then
+  echo "pesto-host is in /usr/local/bin, which is already on PATH."
+  echo "This CPU has no published pesto CLI. Use the HTTP API at http://127.0.0.1:18080."
 else
   echo "pesto and pesto-host are in /usr/local/bin, which is already on PATH."
 fi
-echo "First memory: pesto login http://127.0.0.1:18080"
+if [ "${PESTO_HOST_SKIP_CLI:-}" != "1" ]; then
+  echo "First memory: pesto login http://127.0.0.1:18080"
+fi
 echo "Give clients that URL only from this machine. For other computers:"
 if [ "$(uname -s)" = "Darwin" ]; then
   echo "Install Tailscale: https://tailscale.com/download/mac"
