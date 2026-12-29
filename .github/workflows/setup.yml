@@ -1,0 +1,148 @@
+name: Setup
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-fresh-install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Prepare disposable runner disk space
+        run: bash .github/scripts/prepare_image_disk.sh
+      - name: Remove the preinstalled container runtime
+        run: |
+          sudo systemctl stop docker.socket docker.service containerd.service || true
+          sudo apt-get remove -y --purge \
+            docker-ce docker-ce-cli containerd.io docker-buildx-plugin \
+            docker-compose-plugin docker-ce-rootless-extras docker-model-plugin \
+            docker.io docker-compose docker-compose-v2 docker-doc docker-buildx \
+            podman-docker containerd runc || true
+          sudo rm -rf /var/lib/docker /var/lib/containerd /usr/bin/docker /usr/local/bin/docker
+          hash -r
+          if command -v docker >/dev/null 2>&1; then
+            echo "docker is still installed" >&2
+            command -v docker
+            exit 1
+          fi
+          echo "runtime removed"
+      - name: Stage local host assets from this commit
+        run: |
+          mkdir -p "$RUNNER_TEMP/pesto-assets"
+          git archive --format=tar.gz --output "$RUNNER_TEMP/pesto-assets/pesto-source.tar.gz" \
+            HEAD Dockerfile .dockerignore docker-compose.yml pyproject.toml \
+            pdm.lock README.md LICENSE THIRD_PARTY_NOTICES.md alembic.ini \
+            src pesto_server migrations scripts third_party
+          cp scripts/install-host.sh scripts/ensure-runtime.sh "$RUNNER_TEMP/pesto-assets/"
+          (
+            cd "$RUNNER_TEMP/pesto-assets"
+            sha256sum pesto-source.tar.gz > SHA256SUMS
+          )
+      - name: Install the runtime, start Pesto, and search a memory
+        env:
+          PESTO_LOCAL_ASSETS: ${{ runner.temp }}/pesto-assets
+          PESTO_IMAGE: ghcr.io/junobustos/pesto-host:v0.1.1
+          PESTO_COMPOSE_PROJECT: pesto-host
+        run: |
+          sh scripts/install-host.sh
+          curl -fsS http://127.0.0.1:18080/health | grep -q '"status"'
+          key="$(tr -d '\r\n' < "$HOME/.config/pesto/host-api-key")"
+          case "$key" in
+            lk_*) ;;
+            *) echo "host key was not created" >&2; exit 1 ;;
+          esac
+          curl -fsS http://127.0.0.1:18080/memories \
+            -H "X-API-Key: ${key}" \
+            -H "Content-Type: application/json" \
+            -d '{"content":"The workshop keeps spare goggles on the blue shelf."}'
+          found=0
+          i=0
+          while [ "$i" -lt 90 ]; do
+            body="$(curl -fsS -G http://127.0.0.1:18080/memories/search \
+              -H "X-API-Key: ${key}" \
+              --data-urlencode "query=Where are the spare goggles?" || true)"
+            printf '%s\n' "$body"
+            case "$body" in
+              *goggles*) found=1; break ;;
+            esac
+            i=$((i + 1))
+            sleep 4
+          done
+          if [ "$found" -ne 1 ]; then
+            echo "search did not return the saved memory" >&2
+            exit 1
+          fi
+
+  macos-setup:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+      - name: Dry-run detection, download, and checksum steps
+        run: |
+          sh scripts/ensure-runtime.sh --dry-run
+          sh scripts/ensure-runtime.sh --dry-run | grep -q 'dry-run: runtime=colima'
+          PESTO_RUNTIME_VERIFY_DOWNLOAD=1 sh scripts/ensure-runtime.sh --dry-run | grep -q 'checksum verified'
+          sh scripts/install-host.sh --dry-run | grep -q 'would install the runtime if it is missing'
+          sh scripts/install-host.sh --dry-run --no-install-runtime | grep -q 'would not install a runtime'
+      - name: Runtime already present stays a dry-run
+        run: |
+          if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+            sh scripts/ensure-runtime.sh --dry-run | grep -q 'runtime is ready'
+          else
+            sh scripts/ensure-runtime.sh --dry-run | grep -Eq 'runtime is (not installed|installed but not running)'
+          fi
+      - name: Desktop setup unit tests
+        run: |
+          cargo test --locked --manifest-path desktop/src-tauri/Cargo.toml setup::
+          cargo test --locked --manifest-path desktop/src-tauri/Cargo.toml docker_messages_are_plain_sentences
+          node --test desktop/tests/host-install.test.cjs
+
+  windows-setup:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+      - name: Dry-run detection, download, and checksum steps
+        shell: pwsh
+        run: |
+          $dry = & ./scripts/ensure-runtime.ps1 -DryRun | Out-String
+          Write-Output $dry
+          if ($dry -notmatch 'dry-run: installer-sha256=f4466956220afa71a3faaba6ee37b695dba9ec5e26f8e59081556f107dd9f81a') {
+            throw 'Windows dry-run missed the pinned checksum.'
+          }
+          $env:PESTO_RUNTIME_VERIFY_DOWNLOAD = '1'
+          $verified = & ./scripts/ensure-runtime.ps1 -DryRun | Out-String
+          Write-Output $verified
+          if ($verified -notmatch 'checksum verified') { throw 'Windows checksum verification failed.' }
+          $hostDry = & ./scripts/install-host.ps1 -DryRun | Out-String
+          if ($hostDry -notmatch 'would install the runtime if it is missing') {
+            throw 'Windows host dry-run did not plan a runtime install.'
+          }
+          $old = & ./scripts/install-host.ps1 -DryRun -NoInstallRuntime | Out-String
+          if ($old -notmatch 'would not install a runtime') {
+            throw 'Windows -NoInstallRuntime did not keep the old behavior.'
+          }
+      - name: Runtime already present stays a dry-run
+        shell: pwsh
+        run: |
+          $dry = & ./scripts/ensure-runtime.ps1 -DryRun | Out-String
+          if ($dry -notmatch 'dry-run: runtime is') { throw 'Windows detection did not report a runtime state.' }
+      - name: Desktop setup unit tests
+        shell: pwsh
+        run: |
+          cargo test --locked --manifest-path desktop/src-tauri/Cargo.toml setup::
+          cargo test --locked --manifest-path desktop/src-tauri/Cargo.toml docker_messages_are_plain_sentences
+          node --test desktop/tests/host-install.test.cjs

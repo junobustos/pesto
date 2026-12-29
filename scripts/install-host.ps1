@@ -1,12 +1,14 @@
 # Install a Pesto host with Docker Compose on Windows.
-# Docker Desktop must already be installed. This script does not install Docker.
+# When the container runtime is missing, this installer installs and starts it.
+# Pass -NoInstallRuntime to keep the older check-only behavior.
 # WSL is Linux. scripts/install-host.sh stops there before it downloads anything.
 # In WSL, start the host from a source checkout with Docker Compose.
 # Safe to rerun: an existing working key is kept.
 #Requires -Version 5.1
 [CmdletBinding()]
 param(
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$NoInstallRuntime
 )
 
 $ErrorActionPreference = 'Stop'
@@ -172,40 +174,79 @@ function Test-PestoDocker {
     return 'ok'
 }
 
+function Get-PestoRuntimeHelper {
+    if ($PSScriptRoot) {
+        $beside = Join-Path $PSScriptRoot 'ensure-runtime.ps1'
+        if (Test-Path -LiteralPath $beside) { return $beside }
+    }
+    $local = Join-Path (Get-Location) 'scripts\ensure-runtime.ps1'
+    if (Test-Path -LiteralPath $local) { return $local }
+    if ($env:PESTO_LOCAL_ASSETS) {
+        $asset = Join-Path $env:PESTO_LOCAL_ASSETS 'ensure-runtime.ps1'
+        if (Test-Path -LiteralPath $asset) { return $asset }
+    }
+    $repo = if ($env:PESTO_REPO) { $env:PESTO_REPO } else { 'junobustos/pesto' }
+    $dest = Join-Path $env:TEMP 'pesto-ensure-runtime.ps1'
+    if ($env:PESTO_RELEASE_TAG) {
+        $url = "https://github.com/$repo/releases/download/$($env:PESTO_RELEASE_TAG)/ensure-runtime.ps1"
+    } else {
+        $url = "https://github.com/$repo/releases/latest/download/ensure-runtime.ps1"
+    }
+    try {
+        Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $dest
+        return $dest
+    } catch {
+        Write-PestoFailure "This installer cannot find the runtime helper."
+    }
+}
+
+if ($NoInstallRuntime) { $env:PESTO_NO_INSTALL_RUNTIME = '1' }
+$runtimeHelper = Get-PestoRuntimeHelper
 $dockerState = Test-PestoDocker
 if ($DryRun -or $env:PESTO_HOST_DRY_RUN -eq '1') {
     $release = if ($env:PESTO_RELEASE_TAG) { $env:PESTO_RELEASE_TAG } else { 'latest' }
     Write-Output "dry-run: os=Windows"
     Write-Output "dry-run: release=$release"
     Write-Output "dry-run: docker is $dockerState"
-    Write-Output "dry-run: would install the host with Docker Compose and would not install Docker"
-    Write-Output "Docker Desktop for Windows: https://docs.docker.com/desktop/setup/install/windows-install/"
-    Write-Output "Docker Desktop uses WSL2. In WSL, use install-host.sh or a source checkout."
+    if ($NoInstallRuntime -or $env:PESTO_NO_INSTALL_RUNTIME -eq '1') {
+        & $runtimeHelper -DryRun -NoInstallRuntime
+        Write-Output "dry-run: would not install a runtime"
+    } else {
+        & $runtimeHelper -DryRun
+        Write-Output "dry-run: would install the runtime if it is missing"
+    }
+    Write-Output "dry-run: would install the host with Docker Compose"
+    Write-Output "In WSL, use install-host.sh or a source checkout."
     exit 0
 }
 
-switch ($dockerState) {
-    'missing' {
-        if ($env:PESTO_HOST_FROM_APP -eq '1') {
-            Write-PestoFailure "Docker is not installed. Install Docker, start it, then try again."
+if ($NoInstallRuntime -or $env:PESTO_NO_INSTALL_RUNTIME -eq '1') {
+    switch ($dockerState) {
+        'missing' {
+            if ($env:PESTO_HOST_FROM_APP -eq '1') {
+                Write-PestoFailure "Pesto could not finish setup. Try again."
+            }
+            Write-PestoFailure "The container runtime is not installed. Rerun without -NoInstallRuntime, or install a Docker-compatible runtime first."
         }
-        Write-PestoFailure @"
-Docker is not installed. This installer does not install Docker.
-Install Docker Desktop: https://docs.docker.com/desktop/setup/install/windows-install/
-Docker Desktop uses the WSL2 engine. In WSL, use install-host.sh or a source checkout.
-"@
+        'stopped' {
+            if ($env:PESTO_HOST_FROM_APP -eq '1') {
+                Write-PestoFailure "Pesto could not start. Try again."
+            }
+            Write-PestoFailure "The container runtime is not running. Start it, then rerun this installer."
+        }
+        'no-compose' {
+            Write-PestoFailure "The container runtime is missing Compose."
+        }
     }
-    'stopped' {
-        if ($env:PESTO_HOST_FROM_APP -eq '1') {
-            Write-PestoFailure "Docker is not running. Start Docker, then try again."
-        }
-        Write-PestoFailure "Docker is installed but not running. Start Docker Desktop, then rerun this installer."
+} else {
+    Write-Output "pesto-setup: getting-ready"
+    & $runtimeHelper
+    if ($LASTEXITCODE -ne 0) {
+        Write-PestoFailure "Pesto could not finish setup. Try again."
     }
-    'no-compose' {
-        if ($env:PESTO_HOST_FROM_APP -eq '1') {
-            Write-PestoFailure "Docker is missing Compose. Reinstall Docker, then try again."
-        }
-        Write-PestoFailure "Docker Compose is not available. It is included with Docker Desktop."
+    $dockerState = Test-PestoDocker
+    if ($dockerState -ne 'ok') {
+        Write-PestoFailure "Pesto could not start. Try again."
     }
 }
 
@@ -215,7 +256,7 @@ $timeout = '300'
 if ([int64]$bytesText -lt 10737418240) {
     $model = 'qwen2.5:3b'
     $timeout = '600'
-    Write-Output "Docker has under 10 GiB of memory. Using $model."
+    Write-Output "This computer has under 10 GiB of memory. Using $model."
 }
 
 $root = if ($env:PESTO_HOST_DIR) { $env:PESTO_HOST_DIR } else { Join-Path $env:USERPROFILE '.local\share\pesto\host' }
@@ -269,12 +310,14 @@ if (-not $env:PESTO_IMAGE) {
     $imageTag = if ($env:PESTO_RELEASE_TAG) { $env:PESTO_RELEASE_TAG } else { 'latest' }
     $env:PESTO_IMAGE = "ghcr.io/junobustos/pesto-host:$imageTag"
 }
+Write-Output "pesto-setup: downloading"
 Write-Output "Pulling $($env:PESTO_IMAGE)."
 & docker pull $env:PESTO_IMAGE
 if ($LASTEXITCODE -eq 0) {
     # Older release Compose files still name the image pesto:local.
     & docker tag $env:PESTO_IMAGE pesto:local
     if ($LASTEXITCODE -ne 0) { Write-PestoFailure "Could not tag the pulled host image." }
+    Write-Output "pesto-setup: starting"
     Write-Output "Starting the host from the pulled image."
     & docker compose -p $project -f $compose up -d
 } else {
@@ -335,6 +378,7 @@ if ($env:PESTO_SKIP_MODEL -eq '1') {
 }
 
 Write-Output ""
+Write-Output "pesto-setup: ready"
 Write-Output "Pesto host is ready on this computer."
 Write-Output "Local URL: http://127.0.0.1:18080"
 if ($fresh) {

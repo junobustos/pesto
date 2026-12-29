@@ -29,7 +29,7 @@
     <section class="connect-card">
       <img class="brand-mark" src="pesto-icon.png" alt="">
       <div class="eyebrow">PESTO · BY LITICA</div>
-      <h1>Connect to your host</h1>
+      <h1>Set up Pesto</h1>
       <p>Your memory stays on a computer you choose.</p>
       <div class="steps" id="steps">
         <span class="on">1 · Connect</span>
@@ -40,16 +40,21 @@
       <div id="connect-message" class="message" role="status" hidden></div>
       <div id="step-connect">
         <div class="choices">
-          <button id="mode-local" class="choice on" type="button" aria-pressed="true"><strong>This computer</strong><span>Install the host here, or connect if it is already running.</span></button>
+          <button id="mode-local" class="choice on" type="button" aria-pressed="true"><strong>This computer</strong><span>Set up Pesto here, or connect if it is already running.</span></button>
           <button id="mode-other" class="choice" type="button" aria-pressed="false"><strong>Another computer</strong><span>Paste its address.</span></button>
         </div>
         <div id="local-panel">
           <p id="local-status" class="muted" role="status">Looking for a host on this computer.</p>
           <div id="local-actions" class="local-actions">
             <button id="local-connect" class="primary" type="button" hidden>Connect</button>
-            <button id="install-host" class="primary" type="button" hidden>Install host</button>
+            <button id="install-host" class="primary" type="button" hidden>Set up Pesto</button>
             <button id="start-fresh" class="link" type="button" hidden>Start fresh</button>
+            <div id="setup-progress-wrap" class="setup-progress" hidden>
+              <div id="setup-progress-bar" class="setup-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+            </div>
             <p id="install-status" class="muted" role="status"></p>
+            <button id="setup-details-toggle" class="link" type="button" hidden>Show details</button>
+            <pre id="setup-details" class="code-block" hidden></pre>
           </div>
         </div>
         <div id="connect-address-wrap" hidden>
@@ -243,7 +248,7 @@
             <button id="settings-mode-other" class="choice" type="button">Another computer</button>
           </div>
           <p id="settings-local-status" class="muted" hidden></p>
-          <button id="settings-install-host" class="primary" type="button" hidden>Install host</button>
+          <button id="settings-install-host" class="primary" type="button" hidden>Set up Pesto</button>
           <button id="settings-start-fresh" class="link" type="button" hidden>Start fresh on this computer</button>
           <div id="settings-address-wrap" hidden>
             <label for="settings-url">Address</label>

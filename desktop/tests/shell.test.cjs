@@ -34,7 +34,7 @@ test('the shell uses the paper palette, Spaces, and no separate playground page'
   assert.match(paint, /syncCreate/);
   assert.equal(html.includes('More detail'), true);
   assert.equal(html.includes('Connect an app'), true);
-  assert.equal(html.includes('Install host'), true);
+  assert.equal(html.includes('Set up Pesto'), true);
   assert.equal(html.includes('Start fresh'), true);
   assert.equal(html.includes('docker compose'), false);
   assert.equal(html.includes('create_api_key'), false);

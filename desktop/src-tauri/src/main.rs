@@ -32,6 +32,8 @@ fn main() {
             host::start_local_host,
             host::reset_local_host,
             host::host_install_progress,
+            host::setup_details,
+            host::ensure_pesto_running,
             host::use_installed_host_key,
         ])
         .run(tauri::generate_context!())

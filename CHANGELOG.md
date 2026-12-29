@@ -5,6 +5,13 @@ All notable changes to Pesto are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Desktop first launch can set up Pesto on this computer, including the
+  container runtime when it is missing.
+- Host installers detect, install, and start that runtime. Use
+  `--no-install-runtime` or `-NoInstallRuntime` to skip the install.
+
 ## [0.1.1] - 2026-12-29
 
 First full release.
