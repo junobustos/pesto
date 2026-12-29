@@ -24,7 +24,7 @@ BLOCKED_PREFIXES = (
     "evals/reports/",
     "evals/longitudinal/",
 )
-ALLOWED_MARKDOWN = {"evals/BENCHMARK.md"}
+ALLOWED_MARKDOWN = {"docs/benchmark.md"}
 EVAL_METRIC_KEYS = {"recall_at_5", "meets_standard", "contamination_at_5"}
 EVAL_HEADING = re.compile(r"^# Memory evaluation\s+\d{4}-\d{2}-\d{2}\b")
 TEXT_SUFFIXES = {".md", ".markdown", ".txt", ".json"}

@@ -7,10 +7,8 @@ README = (ROOT / "README.md").read_text()
 PUBLIC_DOCS = [
     ROOT / "README.md",
     ROOT / "CHANGELOG.md",
-    ROOT / "docs" / "quickstart.md",
-    ROOT / "docs" / "architecture.md",
-    ROOT / "docs" / "cli-and-mcp.md",
-    ROOT / "docs" / "self-hosting.md",
+    ROOT / "CONTRIBUTING.md",
+    *sorted((ROOT / "docs").glob("*.md")),
     ROOT / "examples" / "README.md",
     ROOT / "examples" / "quickstart-demo" / "README.md",
 ]
@@ -18,7 +16,7 @@ PUBLIC_DOCS = [
 
 def test_readme_is_short_and_leads_with_install():
     lines = README.splitlines()
-    assert 65 <= len(lines) <= 95
+    assert 50 <= len(lines) <= 80
     assert "Local memory for your AI agents, by" in README
     assert "include_prereleases" in README
     assert "https://github.com/junobustos/pesto/releases" in README
@@ -26,23 +24,39 @@ def test_readme_is_short_and_leads_with_install():
     assert "curl -fsSL" in README
     assert "scripts/install.ps1 | iex" in README
     assert "docker compose up --build -d" in README
+    assert "ollama pull" in README
     assert "if docker compose pull" not in README
     assert "The published image is not available" not in README
     assert "docs/quickstart.md" in README
     assert "docs/cli-and-mcp.md" in README
     assert "docs/architecture.md" in README
     assert "docs/self-hosting.md" in README
+    assert "docs/install.md" in README
     assert "CONTRIBUTING.md" in README
+    assert "https://github.com/junobustos/pesto/discussions" in README
     assert "litica.org" in README
     assert "ROADMAP.md" not in README
+    assert "\u2014" not in README
 
 
 def test_public_docs_avoid_internal_demo_framing():
-    forbidden = ("Houston", "meetup-demo", "fictional", "presenter", "ROADMAP.md")
+    forbidden = (
+        "Houston",
+        "meetup-demo",
+        "fictional",
+        "presenter",
+        "ROADMAP.md",
+        "never forgets",
+        "non-profit",
+    )
     for path in PUBLIC_DOCS:
         text = path.read_text()
         for term in forbidden:
             assert term not in text, f"{path} contains {term}"
+        assert "\u2014" not in text, f"{path} contains an em dash"
     assert not (ROOT / "ROADMAP.md").exists()
     assert not (ROOT / "QUICKSTART.md").exists()
+    assert not (ROOT / "evals" / "BENCHMARK.md").exists()
     assert (ROOT / "docs" / "quickstart.md").is_file()
+    assert (ROOT / "docs" / "benchmark.md").is_file()
+    assert (ROOT / "docs" / "nav.json").is_file()

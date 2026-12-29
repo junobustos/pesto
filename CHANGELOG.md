@@ -10,18 +10,32 @@ All notable changes to Pesto are recorded here. The format follows
 - Receipts and undo. Every memory keeps a receipt of who wrote it and why
   it changed. An archived, deleted, or superseded memory can be restored.
 - Prebuilt host image `ghcr.io/junobustos/pesto-host`.
-- Five-minute setup in the README and [docs/quickstart.md](docs/quickstart.md).
+- Five-minute setup in [docs/quickstart.md](docs/quickstart.md).
 - Product demo in [examples/quickstart-demo/](examples/quickstart-demo/).
+- Memory benchmark suite in [evals/](evals/README.md). The public method is
+  [docs/benchmark.md](docs/benchmark.md).
+- Full documentation in [docs/](docs/README.md), including `docs/nav.json`
+  for the website.
 
 ### Changed
 
 - New glass logo.
-- Host installers and Compose pull the prebuilt GHCR image and fall back
-  to a local build when the image is not available.
-- Linux host install via `install-host.sh`. Windows one-line install via
-  `scripts/install.ps1`.
+- Host installers pull the prebuilt GHCR image and fall back
+  to a local build when the image is not available. Compose uses
+  `PESTO_IMAGE` when it is set, and otherwise builds `pesto:local`.
+- Linux host install via the `install-host.sh` script on `main`. The
+  installer attached to the v0.1.0 release stops on Linux.
+- Windows one-line install via `scripts/install.ps1`.
+- Deleting a memory is now a soft delete that can be undone.
 - Public docs now keep licensing information and the memory benchmark method.
   Eval reports and local baselines stay out of the repository.
+
+### Fixed
+
+- Search returns no results when no memory answers the question.
+- Chitchat, sarcasm, and hearsay are no longer treated as facts.
+- Improved matching of updates to the notes they replace.
+- Time-only tags no longer link unrelated memories.
 
 ## [0.1.0] - 2026-12-08
 

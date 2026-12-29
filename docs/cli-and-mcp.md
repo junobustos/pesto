@@ -1,79 +1,78 @@
-# CLI and MCP
+---
+title: "CLI and MCP reference"
+description: "Every pesto command and MCP tool."
+---
+
+# CLI and MCP reference
 
 ## CLI
 
-`pesto login` replaces the saved host and key. The key stays in the OS keychain.
+The `pesto` CLI talks to a host over HTTP. It saves the host address in `~/.config/pesto/client.json` and the API key in the OS keychain.
 
 | Command | What it does |
 |---|---|
-| `pesto login <url>` | Check `/health`, then save the URL and read the API key |
-| `pesto send [--agent ID] [--namespace ID] [text]` | Queue one memory. Reads stdin when `text` is omitted |
-| `pesto search <query> [--namespace ID] [--limit N]` | Search a Space, or Only you when `--namespace` is omitted |
-| `pesto namespace create <name> [--read open\|grant] [--write open\|grant]` | Create a Space |
-| `pesto namespace list` | List Spaces and their ids |
-| `pesto import <dir> --namespace ID [--agent ID] [--dry-run] [--lenient]` | Pack a wiki directory and upload it into a Space. `--namespace` is required |
-| `pesto status` | Read `/health`, then `/status` |
-| `pesto receipt <id>` | Show who wrote a memory and why it changed |
-| `pesto undo archive <id> --reason TEXT` | Make an archived memory active again |
-| `pesto undo delete <id> --reason TEXT` | Undo a soft delete |
-| `pesto undo supersede <newer> <older> --reason TEXT` | Reverse a supersede. The older memory becomes active again. The newer memory stays. |
-| `pesto purge <id> --reason TEXT` | Hard-delete a memory |
-| `pesto help` | Print the commands above |
+| `pesto login <url>` | Check the host, ask for an API key, and save both. Replaces any saved host. |
+| `pesto send [--agent ID] [--namespace ID] [text]` | Queue a memory. Reads standard input when `text` is omitted. |
+| `pesto search <query> [--namespace ID] [--limit N]` | Search Only you, or a Space with `--namespace`. |
+| `pesto namespace create <name> [--read open\|grant] [--write open\|grant]` | Create a Space. Needs an admin key. |
+| `pesto namespace list` | List Spaces and their ids. |
+| `pesto import <dir> --namespace ID [--agent ID] [--dry-run] [--lenient]` | Import a wiki folder into a Space. |
+| `pesto status` | Check host health and read service status. |
+| `pesto receipt <id>` | Show a memory's receipt. |
+| `pesto undo archive <id> --reason TEXT` | Make an archived memory active again. |
+| `pesto undo delete <id> --reason TEXT` | Undo a delete. |
+| `pesto undo supersede <newer> <older> --reason TEXT` | Reverse a supersede. The newer memory stays. |
+| `pesto purge <id> --reason TEXT` | Permanently delete a memory. Needs an admin key. |
+| `pesto version` | Print the client version. |
+| `pesto help` | Print the command list. |
 
-Wiki import needs a Space. Policies are `grant` or `open`. Both default to `grant`.
+`receipt`, `undo`, and `purge` are not in v0.1.0. See [Receipts and undo](receipts-and-undo.md).
 
-```sh
-pesto namespace create notes --read open --write open
-pesto namespace list
-pesto import ./wiki --namespace <space-id>
-pesto search "Where are the spare goggles?" --namespace <space-id>
-```
+Plain HTTP works for `localhost`, `127.0.0.1`, names ending in `.ts.net`, and addresses in `100.64.0.0/10`. Use HTTPS for any other host.
 
-Plain HTTP is accepted for `localhost`, `127.0.0.1`, a name ending in `.ts.net`, and an address in `100.64.0.0/10`. Use HTTPS for every other host.
+## MCP tools
 
-## HTTP API
+The MCP endpoint is `/mcp/` over Streamable HTTP with the `X-API-Key` header. See [Connect an agent](connect-agents.md).
 
-Authenticate with `X-API-Key`. `GET /health` returns `{"status":"ok"}` and does not need a key.
+Most tools take `agent_id`. An admin key defaults to `default` and can name any agent. An agent key uses its own agent when you leave it out.
 
-| Method | Path | Role |
+### Memories
+
+| Tool | Arguments | What it does |
 |---|---|---|
-| `POST` | `/memories` | Queue one memory (202) |
-| `POST` | `/memories/batch` | Queue several memories |
-| `GET` | `/memories/search` | Search. Query parameter `query`. |
-| `GET` | `/memories` | Recent memories |
-| `GET` | `/memories/{id}/receipt` | Who wrote a memory, what it replaced, and why it changed |
-| `DELETE` | `/memories/{id}` | Soft-delete one memory. Optional query `reason`. It can be restored. |
-| `POST` | `/memories/{id}/restore` | Make an archived memory active again. Body `{"reason": "..."}`. |
-| `POST` | `/memories/{id}/undelete` | Undo a soft delete. Body `{"reason": "..."}`. |
-| `POST` | `/memories/supersede/undo` | Reverse a supersede. Body `{"newer_id", "older_id", "reason"}`. |
-| `POST` | `/memories/{id}/purge` | Hard-delete a memory. Tenant-admin key. |
-| `POST` | `/documents` | Queue a document |
-| `GET` / `POST` | `/namespaces` | List or create a Space |
-| `POST` | `/dream` | Start a consolidation pass (202). Admin key. |
-| `GET` | `/dream/runs/{run_id}` | Read that pass |
-| `POST` | `/wiki/validate` and `/wiki/import` | Check or load an OKF archive |
-| `GET` | `/status` | Database status. Admin key. |
-| `POST` / `GET` / `DELETE` | `/keys` | Mint, list, and revoke keys |
+| `add_memory` | `content`, optional `namespace_id`, `session_id`, `provenance`, `topic_slug` | Queue a memory. |
+| `add_memories_batch` | `contents`, same options | Queue up to 100 memories. |
+| `add_documents` | `documents`, optional `namespace_id`, `session_id`, `provenance` | Split up to 20 document texts into memories. |
+| `search_memory` | `query`, optional `top_k` (default 5), `namespace_id`, `session_id`, `include_attribution`, `include_provenance` | Return matching memory texts. |
+| `pin_memory`, `unpin_memory` | `action_id` | Protect a memory from decay and dream, or clear that. |
+| `add_relation` | `from_action_id`, `to_action_id`, `relation_type` | Record `supersedes` or `contradicts`. |
 
-## MCP
+`session_id` is recorded for tracing and does not change results. `provenance` accepts `source_type` (`observed`, `told`, `sensor`, `inferred`, `derived`, or `imported`), `source_id`, `confidence` from 0 to 1, `evidence_count`, and `verified`.
 
-MCP is mounted at `/mcp`. The tools are `add_memory`, `search_memory`, `add_documents`, `add_memories_batch`, `dream`, topic create/rename/gist tools, pin and unpin for memories and topics, `add_relation` (`supersedes` or `contradicts`), `get_memory_receipt`, `restore_memory`, `undelete_memory`, `undo_supersede`, and `purge_memory`.
+### Spaces and topics
 
-```json
-{
-  "mcpServers": {
-    "pesto": {
-      "url": "http://127.0.0.1:8080/mcp/",
-      "headers": {
-        "X-API-Key": "YOUR_PESTO_API_KEY"
-      }
-    }
-  }
-}
-```
+| Tool | Arguments | What it does |
+|---|---|---|
+| `create_namespace` | `name`, optional `read_policy`, `write_policy` | Create a Space. Needs an admin key. |
+| `list_namespaces` | none | List Spaces. |
+| `create_topic` | `namespace_id`, `slug`, optional `title`, `pinned`, `allow_dream_overwrite` | Create a topic. |
+| `get_topic` | `namespace_id`, `slug` | Read a topic's gist and evidence. |
+| `list_topics` | `namespace_id` | List topic slugs. |
+| `rename_topic` | `namespace_id`, `slug`, `new_slug` | Rename a topic. |
+| `set_topic_gist` | `namespace_id`, `slug`, `gist`, `expected_revision` | Write a gist if the revision matches. |
+| `rebuild_topic_gist` | `namespace_id`, `slug` | Rebuild a gist from attached memories. |
+| `set_topic_dream_policy` | `namespace_id`, `slug`, `allow_dream_overwrite` | Choose whether dream may replace a pinned or manual gist. |
+| `pin_topic`, `unpin_topic` | `namespace_id`, `slug` | Protect a topic's gist, or clear that. |
 
-A receipt names the agent and API key that wrote the memory, the session and source, the original text, what it replaced, and a reason for each supersede, archive, merge, delete, and undo. Soft-deleted memories stay out of search until undelete. Only a tenant-admin key can purge.
+### Dreaming and undo
 
-Stdio MCP is `python -m pesto_server.stdio`. It starts when `PESTO_API_KEY` or `PESTO_STDIO_AUTH=local` is set. The default Compose stack does not publish Postgres, so HTTP MCP is the path for a containerized host.
+| Tool | Arguments | What it does |
+|---|---|---|
+| `dream` | optional `agent_id`, `namespace_id`, `session_id` | Run a dream pass and return its report. An agent key can dream Only you or a Space it can write. |
+| `get_memory_receipt` | `memory_id` | Read a receipt. |
+| `restore_memory` | `memory_id`, `reason` | Make an archived memory active again. |
+| `undelete_memory` | `memory_id`, `reason` | Undo a delete. |
+| `undo_supersede` | `newer_id`, `older_id`, `reason` | Reverse a supersede. |
+| `purge_memory` | `memory_id`, `reason` | Permanently delete a memory. Needs an admin key. |
 
-See [wiki-import.md](wiki-import.md) for the import format and [examples/README.md](../examples/README.md) for a small HTTP example.
+The receipt and undo tools are not in v0.1.0.

@@ -2,7 +2,7 @@
 
 One command scores Pesto against Mem0, an LLM wiki, and a plain column table.
 The question, the gates, and the reasons are in [STANDARD.md](STANDARD.md).
-The public method is in [BENCHMARK.md](BENCHMARK.md).
+The public method is in [docs/benchmark.md](../docs/benchmark.md).
 The complaints the cases come from are in [SOURCES.md](SOURCES.md).
 
 ```sh

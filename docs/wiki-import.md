@@ -1,24 +1,51 @@
-# Import an OKF bundle
+---
+title: "Wiki import"
+description: "Import a folder of Markdown notes into a Space."
+---
 
-Pesto reads a directory of Markdown as an [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format) bundle and stores each concept as a topic. The pinned text is **OKF v0.3**, commit `527e81aff55992be21507e97004286789126f88c`:
+# Wiki import
 
-<https://github.com/open-knowledge-format/open-knowledge-format/blob/527e81aff55992be21507e97004286789126f88c/SPEC.md>
+Pesto reads a folder of Markdown as an [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format) bundle and stores each concept as a [topic](topics.md). It follows [OKF v0.3](https://github.com/open-knowledge-format/open-knowledge-format/blob/527e81aff55992be21507e97004286789126f88c/SPEC.md).
 
-The older GoogleCloudPlatform repository is deprecated. This importer does not fetch the spec at runtime.
+## Import with the CLI
 
-```bash
-python scripts/import_wiki.py validate ~/wiki
-PESTO_API_KEY=... python scripts/import_wiki.py import ~/wiki \
-  --namespace <namespace-uuid>
-python scripts/import_wiki.py import ~/wiki --local \
-  --tenant local --namespace <namespace-uuid> --agent wiki
+Create a [Space](spaces.md) first, then:
+
+```sh
+pesto import ./wiki --namespace SPACE_ID --dry-run
+pesto import ./wiki --namespace SPACE_ID
 ```
 
-`validate` does not open the database and does not need a key. It prints every violation as `path`, `line`, `rule`, and `severity`. `import` needs `DATABASE_URL` or `PESTO_DATABASE_URL`. Add `--dry-run` to print what would be created, updated, or skipped without writing. Add `--lenient` for the compatibility rules below.
+`--dry-run` shows what would change without writing. `--lenient` accepts vaults that are close to OKF. The desktop app can also import a folder from a Space.
 
-Import uses the same identity rules as the stdio server. `PESTO_API_KEY` or `--api-key` is looked up the way HTTP uses `X-API-Key`. The tenant is the key's tenant. If `--tenant` is also set, it must match. A bound key can act only as its agent; omit `--agent` to use that agent. A tenant-admin key can name any agent, and defaults to `default` when `--agent` is omitted. `--local` or `PESTO_IMPORT_AUTH=local` is the explicit unauthenticated path, the same trust as `PESTO_STDIO_AUTH=local`, and it requires `--tenant` and `--agent`. Do not combine it with a key. With neither a key nor `--local`, import exits before it writes.
+## A minimal bundle
 
-The namespace must already exist. A key does not bypass namespace grants inside the database write itself: this script, like `scripts/dream_sweep.py`, connects as the database user. The key decides which tenant and agent the rows are stored under.
+```text
+wiki/
+  index.md
+  tools/goggles.md
+```
+
+`tools/goggles.md`:
+
+```markdown
+---
+type: tool
+---
+
+Spare goggles are kept on the blue shelf.
+```
+
+## Import with the script
+
+`scripts/import_wiki.py` writes to the database directly and needs `DATABASE_URL` or `PESTO_DATABASE_URL` for `import`.
+
+```sh
+python scripts/import_wiki.py validate ./wiki
+PESTO_API_KEY=YOUR_PESTO_API_KEY python scripts/import_wiki.py import ./wiki --namespace SPACE_ID
+```
+
+`validate` needs no key or database. The script connects as the database user, so the key only decides which tenant and agent the rows are stored under. Prefer the CLI or HTTP import when Space access should be enforced.
 
 ## What is stored
 
@@ -76,7 +103,7 @@ This is a typical vault shape (folder layout, frontmatter, `[[slug]]` links, `in
 | No `generated`, `verified`, `status`, `stale_after`, or `superseded_by`. | All optional. The trust tier is unverified. Missing `status` means `stable`. |
 | Links are `[[slug]]`. The vault does not use aliases; the importer also accepts `[[slug\|alias]]`, `[[folder/slug]]`, and `[[slug#heading]]`. | Only `[text](target)` and reference-style links are links (§6.1). Wikilinks do not create edges unless `--lenient`. |
 | `` `[[wikilinks]]` `` inside backticks in `SCHEMA.md`. | `SCHEMA.md` has no `type`, so it is not a concept. A code span is not a link in either mode. The file is skipped, not imported as a topic. To make it a topic, add frontmatter with a `type`. |
-| `index.md` uses `# Wiki Index`, `##` sections, and `- [[slug]] — summary`. | Entries are Markdown links: `* [Title](relative-url) - description`. The wikilink lines are warnings (`index-entry`), not concept edges. |
+| `index.md` uses `# Wiki Index`, `##` sections, and `- [[slug]]: summary`. | Entries are Markdown links: `* [Title](relative-url) - description`. The wikilink lines are warnings (`index-entry`), not concept edges. |
 | `log.md` headings are `## [YYYY-MM-DD] action \| title`, then bullets. Order is not specified. | Headings must be `## YYYY-MM-DD`, newest date first. Entries are bullets. The bracketed heading does not agree with §9, so strict import refuses. `--lenient` accepts it and does not reorder the file. |
 | Folders `entities/`, `concepts/`, `comparisons/`, `queries/`, and `raw/transcripts/`. | Folders are the producer's choice. Non-Markdown files under `raw/` are assets: hashed, not loaded as page text. |
 | Tags come from a fixed list. | Tags are free-form. The importer does not check that list. |

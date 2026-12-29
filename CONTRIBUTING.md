@@ -3,7 +3,7 @@
 Use Python 3.13 and PDM 2.26.6 or later. Work on a feature branch and keep changes
 focused. Open a pull request describing the user-visible change and validation.
 Use Node.js 22 for the playground tests and install gitleaks for secret scanning.
-The end-user Docker quickstart in [docs/quickstart.md](docs/quickstart.md) does not require these development tools.
+The end-user Docker install in [docs/install.md](docs/install.md) does not require these development tools.
 
 ```sh
 pdm sync -G server -G cli -G documents -G gemini
@@ -12,6 +12,7 @@ pdm run ruff check .
 pdm run ruff format --check .
 pdm run pytest tests/ pesto_server/tests/
 node --test tests/playground/*.test.cjs
+python scripts/check_docs.py
 ```
 
 Unit tests must not require paid APIs. Database integration tests skip when
@@ -63,12 +64,46 @@ or container-layer scan; both are required before a public release.
 
 We use conventional commit subjects such as `fix(server): handle invalid keys`.
 
+## CLI and desktop
+
+```sh
+cargo test --locked --manifest-path cli/Cargo.toml
+cargo test --locked --manifest-path desktop/src-tauri/Cargo.toml
+node --test desktop/tests/*.test.cjs
+```
+
+## Documentation
+
+Documentation lives in `docs/` and is the source for the public pages at
+[litica.org/pesto/docs](https://litica.org/pesto/docs). Update the relevant page
+in the same pull request as the behavior change. Link between pages with relative
+`.md` paths, and add new pages to `docs/nav.json`. Record user-visible changes
+under **Unreleased** in [CHANGELOG.md](CHANGELOG.md). Run
+`python scripts/check_docs.py` before submitting.
+
+`docs/nav.json` is a small JSON object:
+
+- `schemaVersion`: currently `1`
+- `product`: `pesto`
+- `basePath`: `/pesto/docs`
+- `sections`: ordered list of `{id, title, pages}`
+- each page: `{file, slug, title, description}`
+
+`file` is a path from the repository root. `slug` is the path under `/pesto/docs`.
+The docs home page uses an empty slug. `CHANGELOG.md` and `CONTRIBUTING.md` stay
+at the repository root and are listed in `nav.json` so the website can render
+them without a second copy. Each Markdown page in `docs/` needs `title` and
+`description` frontmatter.
+
+Questions about contributing belong in
+[GitHub Discussions](https://github.com/junobustos/pesto/discussions).
+
 ## Schema changes
 
 `migrations/versions/001_initial_schema.py` defines Pesto's complete initial
-database schema with revision ID `pesto_001`. Later revisions (currently
-`pesto_002`, nullable `api_keys.agent_id`) build on it. Startup applies
-every revision automatically.
+database schema with revision ID `pesto_001`. Later revisions in
+`migrations/versions/` build on it. The latest revision is `pesto_005`
+(`005_memory_receipts.py`). Startup applies every revision automatically.
 
 Keep Alembic and add a new revision for future schema changes; do not rewrite the
 baseline after release or import mutable application metadata into a migration.

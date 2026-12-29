@@ -1,69 +1,44 @@
+---
+title: "Self-hosting"
+description: "Operate, back up, upgrade, and reach your Pesto host."
+---
+
 # Self-hosting
 
-The host runs in Docker on macOS, Linux, and Windows. Docker Desktop, Colima, and OrbStack work on a Mac once `docker` is on your PATH. The desktop app is macOS only (macOS 11 and later).
-
-| | macOS | Linux | Windows |
-|---|---|---|---|
-| Host (Docker) | `install-host.sh` | `install-host.sh` | `scripts/install.ps1` |
-| Desktop app | `.dmg` from the release | Not available | Not available |
-| `pesto` CLI | `pesto-cli-macos-universal` from the release | Build from source | Use WSL, the HTTP API, or a client on another computer |
-
-Release files are at [github.com/junobustos/pesto/releases](https://github.com/junobustos/pesto/releases).
-
-## Host installer
-
-macOS and Linux:
-
-```sh
-curl -fsSL https://github.com/junobustos/pesto/releases/download/v0.1.0/install-host.sh | sh
-```
-
-Windows:
-
-```powershell
-irm https://raw.githubusercontent.com/junobustos/pesto/main/scripts/install.ps1 | iex
-```
-
-The installer downloads the release source, checks its SHA-256 sum, starts Compose project `pesto-host`, and binds the server to `127.0.0.1:18080`. It pulls `ghcr.io/junobustos/pesto-host` for the release tag and builds from source if the pull fails. It prints an API key once and saves it at `~/.config/pesto/host-api-key` (mode 600). On macOS it installs `pesto` and `pesto-host`. On Linux it installs `pesto-host`; the v0.1.0 release has no Linux `pesto` binary.
+## Manage an installed host
 
 | Command | What it does |
 |---|---|
-| `pesto-host status` | `docker compose ps` |
-| `pesto-host logs` | Last 100 log lines |
-| `pesto-host doctor` | `python scripts/doctor.py` in the server container |
-| `pesto-host backup` | `pg_dump` into `~/backups` (mode 600) |
-| `pesto-host start` / `pesto-host stop` | Start or stop the stack. Data stays. |
-| `pesto-host rotate-key` | New key for label `host`, printed once |
-| `pesto-host upgrade` | Reminder to rerun the host installer |
+| `pesto-host status` | Show the containers. |
+| `pesto-host logs` | Show the last 100 log lines. |
+| `pesto-host doctor` | Check the database and the local model. |
+| `pesto-host start` | Start the host. |
+| `pesto-host stop` | Stop the host and keep its data. |
+| `pesto-host backup` | Write a database backup to `~/backups`. |
+| `pesto-host rotate-key` | Replace the host key and print the new one once. |
+| `pesto-host upgrade` | Explain how to upgrade. |
 
-## Source checkout
+The host files live in `~/.local/share/pesto/host`. On Windows the same commands are provided by `pesto-host.cmd`.
 
-```sh
-git clone https://github.com/junobustos/pesto.git
-cd pesto
-docker compose up --build -d
-docker compose exec server python scripts/create_api_key.py local host
-```
-
-A source checkout listens on `127.0.0.1:8080`.
-
-The `pesto` CLI builds from source on Linux: `cargo build --release --locked --manifest-path cli/Cargo.toml`.
-
-To install only the macOS client:
+## Back up
 
 ```sh
-curl -fsSL https://github.com/junobustos/pesto/releases/download/v0.1.0/install-client.sh | sh
+pesto-host backup
 ```
 
-## Desktop app
+This briefly stops the server, writes a `pg_dump` custom-format file named `pesto-<date>-<time>.dump`, and starts the server again. Keep backups private.
 
-Download `Pesto_0.1.0_aarch64.dmg` (Apple Silicon) or `Pesto_0.1.0_x64.dmg` (Intel) from the release and drag Pesto to Applications. The app is not signed or notarized. The first time, right-click `Pesto.app`, choose Open, then Open again. In the app, choose Install host.
+The file is a standard PostgreSQL custom-format dump that `pg_restore` can read.
 
-The desktop app is a client. Its first screen is a profile: a host URL and an API key stored in the OS keychain. Panels are Send, Import, Browse, Status, Agents, API keys, and MCP setup.
+## Upgrade
+
+Run the installer for the new release. It rebuilds the `pesto-host` project, keeps a working key, and applies database migrations at startup. Take a backup first.
 
 ## Remote access
 
-Keep the server on `127.0.0.1`. Publish it to a tailnet. Do not use Tailscale Funnel, and do not expose Pesto to the public internet.
+Keep the server on `127.0.0.1` and share it over your Tailscale network. Do not use Tailscale Funnel or expose Pesto to the internet.
+
+On Linux:
 
 ```sh
 curl -fsSL https://tailscale.com/install.sh | sh
@@ -71,33 +46,40 @@ sudo tailscale up
 sudo tailscale serve --bg localhost:18080
 ```
 
-Enable MagicDNS and HTTPS certificates in the [admin console](https://login.tailscale.com/admin/dns). Clients use `https://<your-host>.<tailnet>.ts.net` and the API key. Point `tailscale serve` at the port the process actually uses. A source checkout uses 8080.
+On macOS or Windows, install [Tailscale](https://tailscale.com/download) and run `tailscale serve --bg localhost:18080`.
 
-## Configuration
+Enable MagicDNS and HTTPS certificates in the [Tailscale admin console](https://login.tailscale.com/admin/dns). Clients then use `https://<your-host>.<tailnet>.ts.net`. Use port `8080` for a source checkout.
 
-The default Compose stack needs no `.env` file. A process you start yourself reads the environment.
+## Manage a source checkout
 
-| Variable | Role |
-|---|---|
-| `PESTO_PORT` | Host port published by Compose. Default `8080`. The host installer sets `18080`. |
-| `PESTO_IMAGE` | Host image. Default builds `pesto:local`. |
-| `DATABASE_URL` or `PESTO_DATABASE_URL` | Postgres URL. Required outside Compose. |
-| `PESTO_LLM_PROVIDER` | `local` (default) or `gemini` |
-| `PESTO_LLM_MODEL` | Default `qwen2.5:7b` |
-| `PESTO_LLM_BASE_URL` | OpenAI-compatible base URL, resolved inside the server container |
-| `PESTO_LLM_TIMEOUT` | Model timeout in seconds. Default `300`. |
-| `PESTO_EMBED_MODEL_PATH` | Directory of a local embedding model |
-| `HF_HUB_OFFLINE` | Set to `1` after the embedding model is cached |
-| `GEMINI_API_KEY` | Used when the provider is `gemini` |
-| `PESTO_API_KEY` | Key for stdio MCP and `scripts/import_wiki.py` |
-| `PESTO_PLAYGROUND` | Set to serve the browser UI at `/playground/` |
-| `PESTO_API_DOCS` | Set to serve OpenAPI at `/docs` |
+```sh
+docker compose ps
+docker compose logs --tail 100 server
+docker compose exec server python scripts/doctor.py
+docker compose stop
+docker compose start
+```
 
-Compose sets `PESTO_PLAYGROUND` and `PESTO_API_DOCS`. An installed host serves `http://127.0.0.1:18080/playground/` and `http://127.0.0.1:18080/docs`.
+## Keys from the command line
 
-## Current limits
+```sh
+docker compose exec server python scripts/create_api_key.py local coder --agent-id coder
+docker compose exec server python scripts/revoke_api_key.py --id 3
+```
 
-- Memory organization and linking are early. Topics, links, and dream results can be wrong or sparse.
-- The desktop app is macOS only. The Intel build is untested.
-- The v0.1.0 release has no prebuilt Linux or Windows `pesto` CLI or desktop app.
-- The app and installers are unsigned. The first launch needs right-click, Open.
+Leave out `--agent-id` for an admin key. Add `--replace-label` to revoke active keys with the same label first. For an installed host, use `docker compose -p pesto-host -f ~/.local/share/pesto/host/src/docker-compose.yml exec server ...`.
+
+## Security
+
+- API keys are stored as hashes in the database.
+- The playground keeps a key in the browser tab's session storage.
+- Data is not encrypted at rest by Pesto. Anyone who controls the Docker daemon can read it.
+- Report vulnerabilities privately as described in [SECURITY.md](../SECURITY.md).
+
+## Remove Pesto
+
+```sh
+docker compose -p pesto-host -f ~/.local/share/pesto/host/src/docker-compose.yml down
+```
+
+This removes the containers and keeps the data volumes. Adding `-v` deletes the volumes and all memories.
