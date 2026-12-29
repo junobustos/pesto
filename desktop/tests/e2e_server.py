@@ -4,10 +4,10 @@ import hashlib
 import math
 from contextlib import asynccontextmanager
 
-from pesto_core.long_term.factory import open_memory_store
+from pesto_core.long_term.postgres_store import PostgresMemoryStore
 from pesto_server.app import create_app, get_app_state
 
-store = open_memory_store()
+store = PostgresMemoryStore()
 app = create_app(store=store)
 original_lifespan = app.router.lifespan_context
 
