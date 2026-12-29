@@ -1,10 +1,24 @@
 #!/bin/sh
-# Host installer. Starts the Pesto server with plain Docker and prints
-# the URL and admin key for clients. Safe to rerun: an existing working key
-# is kept. sudo is used only after a prompt on /dev/tty.
+# Host installer. Starts the Pesto server and prints the URL and admin key
+# for clients. Safe to rerun: an existing working key is kept. When the
+# container runtime is missing, this installer installs and starts it.
+# Pass --no-install-runtime to keep the older check-only behavior.
+# sudo is used only after a prompt on /dev/tty, or once for the runtime.
 # This installer runs the host on macOS and Linux. On Linux x86_64 it also
 # installs the pesto CLI from the same release.
 set -eu
+
+NO_INSTALL_RUNTIME=0
+for arg in "$@"; do
+  case "$arg" in
+    --no-install-runtime) NO_INSTALL_RUNTIME=1 ;;
+    --dry-run) PESTO_HOST_DRY_RUN=1 ;;
+  esac
+done
+if [ "$NO_INSTALL_RUNTIME" -eq 1 ]; then
+  PESTO_NO_INSTALL_RUNTIME=1
+  export PESTO_NO_INSTALL_RUNTIME
+fi
 
 # Follow GitHub's latest normal release. Set PESTO_RELEASE_TAG to install a
 # specific tag.
@@ -19,15 +33,6 @@ case "$(uname -s)" in
     exit 1
     ;;
 esac
-
-confirm() {
-  printf '%s [y/N] ' "$1" >/dev/tty
-  read -r answer </dev/tty || return 1
-  case "$answer" in
-    y|Y|yes|YES) return 0 ;;
-    *) return 1 ;;
-  esac
-}
 
 # macOS never uses sudo. /usr/local/bin is used only when it already exists
 # and is writable. Otherwise the commands go in ~/.local/bin. A rerun updates
@@ -101,21 +106,65 @@ linux_cli_supported() {
   esac
 }
 
+find_runtime_helper() {
+  if [ -n "${PESTO_RUNTIME_HELPER:-}" ] && [ -f "$PESTO_RUNTIME_HELPER" ]; then
+    printf '%s\n' "$PESTO_RUNTIME_HELPER"
+    return 0
+  fi
+  case "$0" in
+    /*|./*|../*) script_dir="$(dirname "$0")" ;;
+    *) script_dir="" ;;
+  esac
+  if [ -n "$script_dir" ] && [ -f "$script_dir/ensure-runtime.sh" ]; then
+    printf '%s\n' "$script_dir/ensure-runtime.sh"
+    return 0
+  fi
+  if [ -f "./scripts/ensure-runtime.sh" ]; then
+    printf '%s\n' "./scripts/ensure-runtime.sh"
+    return 0
+  fi
+  if [ -n "${PESTO_LOCAL_ASSETS:-}" ] && [ -f "${PESTO_LOCAL_ASSETS}/ensure-runtime.sh" ]; then
+    printf '%s\n' "${PESTO_LOCAL_ASSETS}/ensure-runtime.sh"
+    return 0
+  fi
+  dest="${TMPDIR:-/tmp}/pesto-ensure-runtime.sh"
+  repo="${PESTO_REPO:-junobustos/pesto}"
+  if [ -n "${PESTO_RELEASE_TAG:-}" ]; then
+    url="https://github.com/${repo}/releases/download/${PESTO_RELEASE_TAG}/ensure-runtime.sh"
+  else
+    url="https://github.com/${repo}/releases/latest/download/ensure-runtime.sh"
+  fi
+  if curl -fsSL -o "$dest" "$url"; then
+    printf '%s\n' "$dest"
+    return 0
+  fi
+  return 1
+}
+
+run_runtime_helper() {
+  helper="$(find_runtime_helper)" || {
+    echo "This installer cannot find the runtime helper." >&2
+    exit 1
+  }
+  if [ "$NO_INSTALL_RUNTIME" -eq 1 ]; then
+    sh "$helper" --no-install-runtime "$@"
+  else
+    sh "$helper" "$@"
+  fi
+}
+
 if [ "${PESTO_HOST_DRY_RUN:-}" = "1" ]; then
   echo "dry-run: os=$(uname -s)"
   echo "dry-run: release=${PESTO_RELEASE_TAG:-latest}"
-  if command -v docker >/dev/null 2>&1; then
-    if docker info >/dev/null 2>&1; then
-      echo "dry-run: docker is available"
-    else
-      echo "dry-run: docker is installed but not running"
-    fi
+  if [ "$NO_INSTALL_RUNTIME" -eq 1 ]; then
+    run_runtime_helper --dry-run --no-install-runtime
+    echo "dry-run: would not install a runtime"
   else
-    echo "dry-run: docker is not installed"
+    run_runtime_helper --dry-run
+    echo "dry-run: would install the runtime if it is missing"
   fi
   if [ "$(uname -s)" = "Darwin" ]; then
-    echo "dry-run: would install the host with Docker Compose and would not install Docker"
-    echo "Docker Desktop for Mac: https://docs.docker.com/desktop/setup/install/mac-install/"
+    echo "dry-run: would install the host with Docker Compose"
     if [ -d "${PESTO_SYSTEM_BIN:-/usr/local/bin}" ] && [ -w "${PESTO_SYSTEM_BIN:-/usr/local/bin}" ]; then
       echo "dry-run: would install pesto and pesto-host in ${PESTO_SYSTEM_BIN:-/usr/local/bin}"
     else
@@ -141,79 +190,59 @@ if [ "$(uname -s)" = "Linux" ] && ! linux_cli_supported; then
   export PESTO_HOST_SKIP_CLI
 fi
 
-case "$(uname -s)" in
-  Linux)
-    if ! command -v docker >/dev/null 2>&1; then
-      if [ "${PESTO_HOST_FROM_APP:-}" = "1" ]; then
-        echo "Docker is not installed. Install Docker, start it, then try again." >&2
-        exit 1
-      fi
-      echo "Docker is not installed. Install it with: sudo apt install docker.io docker-compose-v2 docker-buildx"
-      echo "Then run: sudo usermod -aG docker $USER"
-      echo "Then log out and back in and rerun this installer. Or connect another computer to an existing host."
-      if confirm "Run that apt install now? It uses sudo."; then
-        sudo apt-get update
-        sudo apt-get install -y docker.io docker-compose-v2 docker-buildx
-      else
-        exit 1
-      fi
-    fi
+runtime_bin="${PESTO_RUNTIME_DIR:-$HOME/.local/share/pesto/runtime}/bin"
+if [ -d "$runtime_bin" ]; then
+  PATH="$runtime_bin:$PATH"
+  export PATH
+fi
 
-    info_err="$(docker info >/dev/null 2>&1 || docker info 2>&1 || true)"
-    if ! docker info >/dev/null 2>&1; then
-      if [ "${PESTO_HOST_FROM_APP:-}" = "1" ]; then
-        echo "Docker is not running. Start Docker, then try again." >&2
-        exit 1
-      fi
-      case "$info_err" in
-        *[Pp]ermission\ denied*)
-          echo "Pesto can't use Docker yet. Run: sudo usermod -aG docker $USER, then log out and back in."
-          ;;
-        *)
-          echo "Docker isn't running. Run: sudo systemctl enable --now docker"
-          ;;
-      esac
-      exit 1
+if [ "$NO_INSTALL_RUNTIME" -eq 1 ]; then
+  if ! command -v docker >/dev/null 2>&1; then
+    if [ "${PESTO_HOST_FROM_APP:-}" = "1" ]; then
+      echo "Pesto could not finish setup. Try again." >&2
+    else
+      echo "The container runtime is not installed. Rerun without --no-install-runtime, or install a Docker-compatible runtime first." >&2
     fi
-
-    if ! docker compose version >/dev/null 2>&1; then
-      if [ "${PESTO_HOST_FROM_APP:-}" = "1" ]; then
-        echo "Docker is missing Compose. Reinstall Docker, then try again." >&2
-        exit 1
-      fi
-      echo "Install Docker Compose: sudo apt install docker-compose-v2"
-      exit 1
+    exit 1
+  fi
+  if ! docker info >/dev/null 2>&1; then
+    if [ "${PESTO_HOST_FROM_APP:-}" = "1" ]; then
+      echo "Pesto could not start. Try again." >&2
+    else
+      echo "The container runtime is not running. Start it, then rerun this installer." >&2
     fi
-    ;;
-  Darwin)
-    if ! command -v docker >/dev/null 2>&1; then
-      if [ "${PESTO_HOST_FROM_APP:-}" = "1" ]; then
-        echo "Docker is not installed. Install Docker, start it, then try again." >&2
-        exit 1
+    exit 1
+  fi
+  if ! docker compose version >/dev/null 2>&1; then
+    echo "The container runtime is missing Compose." >&2
+    exit 1
+  fi
+else
+  echo "pesto-setup: getting-ready"
+  run_runtime_helper
+  if [ -d "$runtime_bin" ]; then
+    PATH="$runtime_bin:$PATH"
+    export PATH
+  fi
+  if [ -S "$HOME/.colima/default/docker.sock" ]; then
+    DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"
+    export DOCKER_HOST
+  fi
+  if ! docker info >/dev/null 2>&1; then
+    if [ "$(uname -s)" = "Linux" ] && command -v sg >/dev/null 2>&1 && sg docker -c "docker info" >/dev/null 2>&1; then
+      if [ "${PESTO_RUNTIME_SG:-}" != "1" ]; then
+        export PESTO_RUNTIME_SG=1
+        exec sg docker -c "PESTO_RUNTIME_SG=1 sh \"$0\""
       fi
-      echo "Docker is not installed. This installer does not install Docker on macOS." >&2
-      echo "Install Docker Desktop: https://docs.docker.com/desktop/setup/install/mac-install/" >&2
-      echo "Colima and OrbStack also work once the docker command is on PATH and the engine is running." >&2
-      exit 1
     fi
-    if ! docker info >/dev/null 2>&1; then
-      if [ "${PESTO_HOST_FROM_APP:-}" = "1" ]; then
-        echo "Docker is not running. Start Docker, then try again." >&2
-        exit 1
-      fi
-      echo "Docker is installed but not running. Start Docker Desktop, Colima, or OrbStack, then rerun this installer." >&2
-      exit 1
-    fi
-    if ! docker compose version >/dev/null 2>&1; then
-      if [ "${PESTO_HOST_FROM_APP:-}" = "1" ]; then
-        echo "Docker is missing Compose. Reinstall Docker, then try again." >&2
-        exit 1
-      fi
-      echo "Docker Compose is not available. It is included with Docker Desktop, Colima, and OrbStack." >&2
-      exit 1
-    fi
-    ;;
-esac
+    echo "Pesto could not start. Try again." >&2
+    exit 1
+  fi
+  if ! docker compose version >/dev/null 2>&1; then
+    echo "Pesto could not finish setup. Try again." >&2
+    exit 1
+  fi
+fi
 
 bytes="$(docker info --format '{{.MemTotal}}')"
 model="qwen2.5:7b"
@@ -221,7 +250,7 @@ timeout="300"
 if [ "$bytes" -lt 10737418240 ]; then
   model="qwen2.5:3b"
   timeout="600"
-  echo "Docker has under 10 GiB of memory. Using $model."
+  echo "This computer has under 10 GiB of memory. Using $model."
 fi
 
 ROOT="${PESTO_HOST_DIR:-$HOME/.local/share/pesto/host}"
@@ -442,10 +471,12 @@ if [ -z "${PESTO_IMAGE:-}" ]; then
   fi
 fi
 export PESTO_IMAGE
+echo "pesto-setup: downloading"
 echo "Pulling ${PESTO_IMAGE}."
 if docker pull "$PESTO_IMAGE"; then
   # Older release Compose files still name the image pesto:local.
   docker tag "$PESTO_IMAGE" pesto:local
+  echo "pesto-setup: starting"
   echo "Starting the host from the pulled image."
   docker compose -p "$COMPOSE_PROJECT" -f "$ROOT/src/docker-compose.yml" up -d
 else
@@ -531,6 +562,7 @@ else
 fi
 
 echo
+echo "pesto-setup: ready"
 echo "Pesto host is ready on this computer."
 echo "Local URL: http://127.0.0.1:18080"
 if [ "$fresh" -eq 1 ]; then

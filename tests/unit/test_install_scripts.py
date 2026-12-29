@@ -50,15 +50,18 @@ def test_client_installer_has_no_host_dependencies():
     assert "releases/latest/download" in HOST
     assert "pesto-cli-macos-universal" in CLIENT
     assert "AppImage" not in CLIENT
-    assert "right-click" in CLIENT
+    assert "Open Anyway" in CLIENT
+    assert "Privacy & Security" in CLIENT
+    assert "right-click" not in CLIENT
 
 
 def test_host_installer_uses_plain_docker_and_prompts_before_sudo():
-    assert "docker.io" in HOST
-    assert "docker-compose-v2" in HOST
-    assert "docker-buildx" in HOST
-    assert "/dev/tty" in HOST
-    assert "sudo apt" in HOST
+    helper = (ROOT / "scripts" / "ensure-runtime.sh").read_text()
+    assert "ensure-runtime.sh" in HOST
+    assert "--no-install-runtime" in HOST
+    assert "get.docker.com" in helper
+    assert "c9e2607b313b7a208027fa225b9d0454e72c9ff4cd0e2c5f7a9edd8eb6a890e4" in helper
+    assert "colima" in helper.lower()
     assert "qwen2.5:3b" in HOST
     assert "127.0.0.1:18080" in HOST
     assert "tailscale serve --bg localhost:18080" in HOST
@@ -86,11 +89,9 @@ def test_host_installer_uses_plain_docker_and_prompts_before_sudo():
     assert 'RS = "{"' in CLIENT
     assert "python3" not in _asset_parser(CLIENT)
     assert "python3" not in _asset_parser(HOST)
-    assert "https://docs.docker.com/desktop/setup/install/mac-install/" in HOST
-    assert "Colima" in HOST
     assert "PESTO_HOST_DRY_RUN" in HOST
     assert "pesto-cli-macos-universal" in HOST
-    assert "sudo apt-get install -y docker.io" in HOST
+    assert "would install the runtime if it is missing" in HOST
     assert "ghcr.io/junobustos/pesto-host" in HOST
     assert 'docker pull "$PESTO_IMAGE"' in HOST
     install_ps = (ROOT / "scripts" / "install.ps1").read_text()
@@ -127,7 +128,7 @@ def test_app_mode_does_not_install_docker_or_print_commands(tmp_path):
     ):
         env.pop(name, None)
     result = subprocess.run(
-        ["/bin/sh", str(ROOT / "scripts" / "install-host.sh")],
+        ["/bin/sh", str(ROOT / "scripts" / "install-host.sh"), "--no-install-runtime"],
         check=False,
         capture_output=True,
         text=True,
@@ -135,7 +136,7 @@ def test_app_mode_does_not_install_docker_or_print_commands(tmp_path):
     )
     assert result.returncode != 0
     combined = result.stdout + result.stderr
-    assert "Install Docker, start it, then try again." in combined
+    assert "Pesto could not finish setup. Try again." in combined
     assert "lk_" not in combined
     assert "docker compose" not in combined
     assert "apt" not in combined
@@ -150,7 +151,10 @@ def test_app_mode_does_not_install_docker_or_print_commands(tmp_path):
 
 
 def test_windows_host_installer_detects_docker_and_offers_wsl():
-    assert "https://docs.docker.com/desktop/setup/install/windows-install/" in HOST_PS
+    helper = (ROOT / "scripts" / "ensure-runtime.ps1").read_text()
+    assert "ensure-runtime.ps1" in HOST_PS
+    assert "NoInstallRuntime" in HOST_PS
+    assert "f4466956220afa71a3faaba6ee37b695dba9ec5e26f8e59081556f107dd9f81a" in helper
     assert "install-host.sh" in HOST_PS
     assert "WSL" in HOST_PS
     assert "Linux installer" not in HOST_PS
@@ -187,6 +191,8 @@ def test_windows_host_installer_detects_docker_and_offers_wsl():
     assert "install-host.ps1" in RELEASE
     assert "install.ps1" in RELEASE
     assert "install-host.sh" in RELEASE
+    assert "ensure-runtime.sh" in RELEASE
+    assert "ensure-runtime.ps1" in RELEASE
     assert "pesto-cli-linux-x86_64" in RELEASE
     assert "Pesto_${version}_aarch64.dmg" in RELEASE
     assert "Pesto_${version}_x64.dmg" in RELEASE
@@ -211,7 +217,14 @@ def test_publish_image_workflow_pushes_ghcr_on_release_and_dispatch():
 def test_macos_host_installer_does_not_install_docker(tmp_path):
     bindir = tmp_path / "bin"
     bindir.mkdir()
-    (bindir / "uname").write_text('#!/bin/sh\nprintf "%s\\n" Darwin\n')
+    (bindir / "uname").write_text(
+        "#!/bin/sh\n"
+        'if [ "$1" = "-m" ]; then\n'
+        '  printf "%s\\n" x86_64\n'
+        "else\n"
+        '  printf "%s\\n" Darwin\n'
+        "fi\n"
+    )
     (bindir / "uname").chmod(0o755)
     marker = tmp_path / "apt-called"
     (bindir / "apt-get").write_text(
@@ -220,9 +233,10 @@ def test_macos_host_installer_does_not_install_docker(tmp_path):
     (bindir / "apt-get").chmod(0o755)
     env = os.environ.copy()
     # Keep the real docker client off PATH. A machine that already has Docker
-    # must still be able to prove the Mac path refuses to install it.
-    # /bin/docker exists on some machines, so the stub directory is the whole PATH.
-    env["PATH"] = str(bindir)
+    # must still be able to prove the check-only flag refuses to install it.
+    env["PATH"] = f"{bindir}:/usr/bin:/bin"
+    env["HOME"] = str(tmp_path / "home")
+    (tmp_path / "home").mkdir()
     for name in (
         "PESTO_LOCAL_ASSETS",
         "PESTO_HOST_DIR",
@@ -235,15 +249,18 @@ def test_macos_host_installer_does_not_install_docker(tmp_path):
     ):
         env.pop(name, None)
     result = subprocess.run(
-        ["/bin/sh", str(ROOT / "scripts" / "install-host.sh")],
+        [
+            "/bin/sh",
+            str(ROOT / "scripts" / "install-host.sh"),
+            "--no-install-runtime",
+        ],
         check=False,
         capture_output=True,
         text=True,
-        env=env,
+        env={**env, "PATH": str(bindir)},
     )
     assert result.returncode != 0
-    assert "https://docs.docker.com/desktop/setup/install/mac-install/" in result.stderr
-    assert "does not install Docker" in result.stderr
+    assert "container runtime is not installed" in result.stderr
     assert not marker.exists()
     dry = subprocess.run(
         ["/bin/sh", str(ROOT / "scripts" / "install-host.sh")],
@@ -254,7 +271,8 @@ def test_macos_host_installer_does_not_install_docker(tmp_path):
     )
     assert dry.returncode == 0, dry.stderr
     assert "dry-run: os=Darwin" in dry.stdout
-    assert "would not install Docker" in dry.stdout
+    assert "would install the runtime if it is missing" in dry.stdout
+    assert "dry-run: runtime=colima" in dry.stdout
     assert "sudo" not in dry.stdout
 
 
@@ -353,6 +371,24 @@ def test_macos_host_uses_a_writable_system_bin_and_refreshes_the_home_copy(tmp_p
     assert (home_bin / "pesto-host").read_text() == "new\n"
     assert "zshrc" not in result.stdout
     assert not (tmp_path / "sudo-called").exists()
+
+
+def test_linux_runtime_helper_dry_run_prints_pinned_installer():
+    helper = ROOT / "scripts" / "ensure-runtime.sh"
+    result = subprocess.run(
+        ["/bin/sh", str(helper), "--dry-run"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "dry-run: os=Linux" in result.stdout
+    assert "dry-run: runtime=docker-engine" in result.stdout
+    assert "dry-run: installer-url=https://get.docker.com" in result.stdout
+    assert (
+        "c9e2607b313b7a208027fa225b9d0454e72c9ff4cd0e2c5f7a9edd8eb6a890e4"
+        in result.stdout
+    )
 
 
 def test_linux_client_installer_stops_before_any_download(tmp_path):

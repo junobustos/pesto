@@ -20,7 +20,7 @@ Full documentation: [litica.org/pesto/docs](https://litica.org/pesto/docs). Ques
 
 ## Install
 
-Requires Docker. These commands follow the latest GitHub release.
+Most people open the Pesto desktop app and choose Set up Pesto. Developers can use the host installers below. If a container runtime is missing, setup installs and starts one. Pass `--no-install-runtime` or `-NoInstallRuntime` to skip that step.
 
 macOS and Linux:
 

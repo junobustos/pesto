@@ -34,7 +34,12 @@ fn watch_inputs(repo: &Path) {
     for rel in ARCHIVE_PATHS {
         println!("cargo:rerun-if-changed={}", repo.join(rel).display());
     }
-    for rel in ["scripts/install-host.sh", "scripts/install-host.ps1"] {
+    for rel in [
+        "scripts/install-host.sh",
+        "scripts/install-host.ps1",
+        "scripts/ensure-runtime.sh",
+        "scripts/ensure-runtime.ps1",
+    ] {
         println!("cargo:rerun-if-changed={}", repo.join(rel).display());
     }
     let git = repo.join(".git");
@@ -65,7 +70,12 @@ fn stage_host_bundle(repo: &Path, out: &Path) -> Result<(), String> {
     if !status.success() {
         return Err("git archive failed".into());
     }
-    for name in ["install-host.sh", "install-host.ps1"] {
+    for name in [
+        "install-host.sh",
+        "install-host.ps1",
+        "ensure-runtime.sh",
+        "ensure-runtime.ps1",
+    ] {
         std::fs::copy(repo.join("scripts").join(name), out.join(name))
             .map_err(|error| error.to_string())?;
     }

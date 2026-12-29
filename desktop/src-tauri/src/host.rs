@@ -30,16 +30,14 @@ pub enum DockerStatus {
 pub fn docker_message(status: DockerStatus) -> Option<&'static str> {
     match status {
         DockerStatus::Ready => None,
-        DockerStatus::Missing => {
-            Some("Docker is not installed. Install Docker, start it, then try again.")
+        DockerStatus::Missing => Some("Pesto is not set up on this computer yet."),
+        DockerStatus::Stopped => {
+            Some("Pesto is installed on this computer, but it is not running.")
         }
-        DockerStatus::Stopped => Some("Docker is not running. Start Docker, then try again."),
         DockerStatus::Denied => {
-            Some("Pesto can't use Docker yet. Add your user to the docker group, log out, and try again.")
+            Some("Pesto needs permission to finish setup. Try again and allow the prompt.")
         }
-        DockerStatus::NoCompose => {
-            Some("Docker is missing Compose. Reinstall Docker, then try again.")
-        }
+        DockerStatus::NoCompose => Some("Pesto could not finish setup. Try again."),
     }
 }
 
@@ -76,7 +74,7 @@ pub fn classify_local_host(
         return probe(
             "running",
             Some(HOST_URL),
-            "A host is running on this computer.",
+            "Pesto is running on this computer.",
             true,
             false,
             installed,
@@ -86,7 +84,7 @@ pub fn classify_local_host(
         return probe(
             "running",
             Some(CHECKOUT_URL),
-            "A host is running on this computer.",
+            "Pesto is running on this computer.",
             true,
             false,
             installed,
@@ -96,7 +94,7 @@ pub fn classify_local_host(
         return probe(
             "stopped",
             Some(HOST_URL),
-            "A host is installed on this computer, but it is not running.",
+            "Pesto is installed on this computer, but it is not running.",
             true,
             false,
             true,
@@ -130,7 +128,7 @@ pub fn classify_local_host(
         DockerStatus::Ready => probe(
             "absent",
             None,
-            "No host is installed on this computer.",
+            "Pesto is not set up on this computer yet.",
             false,
             true,
             false,
@@ -253,6 +251,9 @@ pub fn child_env(assets: &Path, skip_cli: bool) -> Vec<(String, String)> {
         assets.to_string_lossy().into_owned(),
     ));
     env.push(("PESTO_HOST_FROM_APP".into(), "1".into()));
+    if let Ok(log) = setup_log_path() {
+        env.push(("PESTO_SETUP_LOG".into(), log.to_string_lossy().into_owned()));
+    }
     env.push(("PESTO_COMPOSE_PROJECT".into(), PROJECT.into()));
     env.push(("PESTO_PORT".into(), "18080".into()));
     if skip_cli {
@@ -300,6 +301,8 @@ pub fn docker_candidate_dirs(home: Option<&Path>) -> Vec<PathBuf> {
     if let Some(home) = home {
         dirs.push(home.join(".docker/bin"));
         dirs.push(home.join(".orbstack/bin"));
+        dirs.push(home.join(".local/share/pesto/runtime/bin"));
+        dirs.push(home.join(".local/bin"));
     }
     for dir in ["/usr/local/bin", "/opt/homebrew/bin", "/usr/bin"] {
         dirs.push(PathBuf::from(dir));
@@ -401,7 +404,7 @@ pub fn failure_sentence(text: &str) -> String {
     if lower.contains("did not become ready") || lower.contains("did not start") {
         return "The host did not become ready. Try again.".into();
     }
-    "The host did not install. Check Docker and try again.".into()
+    crate::setup::friendly_error(text)
 }
 
 pub fn public_sentence(line: &str) -> Option<String> {
@@ -418,13 +421,16 @@ pub fn public_sentence(line: &str) -> Option<String> {
         return None;
     }
     if lower.contains("under 10 gib") {
-        return Some("Docker has under 10 GiB of memory. Using the smaller model.".into());
+        return Some("This computer has under 10 GiB of memory. Using the smaller model.".into());
     }
     if lower.starts_with("starting the host") && lower.contains("several minutes") {
         return Some("Installing the host. The first build can take several minutes.".into());
     }
     if lower == "starting the host." {
         return Some("Starting the host.".into());
+    }
+    if lower.starts_with("pesto-setup: downloading") || lower.contains("ghcr.io/") {
+        return Some("Downloading Pesto".into());
     }
     if lower.starts_with("pulling ") {
         return Some("Downloading the local model. The first download is large.".into());
@@ -438,11 +444,11 @@ pub fn public_sentence(line: &str) -> Option<String> {
     if lower.starts_with("removing the host") {
         return Some("Removing the host on this computer.".into());
     }
-    if lower.contains("docker is not installed") {
-        return Some(docker_message(DockerStatus::Missing).unwrap().into());
+    if let Some(phase) = crate::setup::phase_from_line(trimmed) {
+        return Some(crate::setup::step_sentence(phase).into());
     }
-    if lower.contains("docker is not running") || lower.contains("docker isn't running") {
-        return Some(docker_message(DockerStatus::Stopped).unwrap().into());
+    if lower.contains("could not finish setup") || lower.contains("could not start") {
+        return Some(crate::setup::friendly_error(trimmed));
     }
     if lower.contains("did not become ready") {
         return Some("The host did not become ready. Try again.".into());
@@ -629,7 +635,7 @@ impl Runner for ProcessRunner {
         } else {
             Err(progress
                 .and_then(HostProgress::failure)
-                .unwrap_or_else(|| "The host did not install. Check Docker and try again.".into()))
+                .unwrap_or_else(|| "Pesto could not finish setup. Try again.".into()))
         }
     }
 }
@@ -816,10 +822,82 @@ fn import_saved_key(state: &DesktopState, profile_id: &str, replace: bool) -> Re
     Ok(())
 }
 
+fn runtime_helper_name() -> &'static str {
+    if cfg!(windows) {
+        "ensure-runtime.ps1"
+    } else {
+        "ensure-runtime.sh"
+    }
+}
+
 fn assets_ready(dir: &Path) -> bool {
     dir.join(installer_name()).is_file()
+        && dir.join(runtime_helper_name()).is_file()
         && dir.join("pesto-source.tar.gz").is_file()
         && dir.join("SHA256SUMS").is_file()
+}
+
+fn runtime_command(script: &Path) -> (String, Vec<String>) {
+    if cfg!(windows) {
+        (
+            "powershell.exe".into(),
+            vec![
+                "-NoProfile".into(),
+                "-ExecutionPolicy".into(),
+                "Bypass".into(),
+                "-File".into(),
+                script.display().to_string(),
+            ],
+        )
+    } else {
+        ("/bin/sh".into(), vec![script.display().to_string()])
+    }
+}
+
+fn ensure_runtime<R: Runner>(
+    runner: &R,
+    progress: Option<&HostProgress>,
+    assets: Option<&Path>,
+) -> Result<(), String> {
+    if docker_status(runner) == DockerStatus::Ready {
+        return Ok(());
+    }
+    if let Some(progress) = progress {
+        progress.observe("pesto-setup: getting-ready");
+    }
+    let helper = if let Some(assets) = assets {
+        assets.join(runtime_helper_name())
+    } else if let Ok(home) = home_dir() {
+        home.join(".local/share/pesto/host/src/scripts")
+            .join(runtime_helper_name())
+    } else {
+        return Err("Pesto could not finish setup. Try again.".into());
+    };
+    if !helper.is_file() {
+        return Err("Pesto could not finish setup. Try again.".into());
+    }
+    let mut env = child_env(assets.unwrap_or(Path::new(".")), true);
+    if !cfg!(windows) {
+        env.push(("PESTO_RUNTIME_PKEXEC".into(), "1".into()));
+    }
+    if let Ok(log) = setup_log_path() {
+        env.push(("PESTO_SETUP_LOG".into(), log.to_string_lossy().into_owned()));
+    }
+    let (program, args) = runtime_command(&helper);
+    runner.run(&program, &args, &env, progress)
+}
+
+fn setup_log_path() -> Result<PathBuf, String> {
+    let dir = home_dir()?.join(".local/share/pesto");
+    std::fs::create_dir_all(&dir).map_err(|_| "Pesto could not finish setup. Try again.")?;
+    Ok(dir.join("setup.log"))
+}
+
+pub fn read_setup_log() -> String {
+    setup_log_path()
+        .ok()
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .unwrap_or_default()
 }
 
 fn bundled_assets(app: &AppHandle) -> Result<PathBuf, String> {
@@ -917,10 +995,10 @@ fn run_installer<R: Runner>(
     progress: &HostProgress,
     assets: &Path,
 ) -> Result<(), String> {
-    require_docker(runner)?;
     if !assets_ready(assets) {
         return Err("This copy of Pesto cannot install a host. Reinstall the app.".into());
     }
+    ensure_runtime(runner, Some(progress), Some(assets))?;
     let skip = match cli_asset_name() {
         None => true,
         Some(name) => !assets.join(name).is_file(),
@@ -943,8 +1021,9 @@ fn start_command_is_safe(args: &[String]) -> bool {
 }
 
 fn start_installed<R: Runner>(runner: &R, progress: &HostProgress) -> Result<(), String> {
+    ensure_runtime(runner, Some(progress), None)?;
     require_docker(runner)?;
-    progress.observe("Starting the host.");
+    progress.observe("pesto-setup: starting");
     let docker = docker_bin();
     let args = start_args();
     if !start_command_is_safe(&args) {
@@ -1077,6 +1156,16 @@ pub fn host_install_progress(progress: State<'_, HostProgress>) -> Result<HostSn
     progress.snapshot()
 }
 
+#[tauri::command]
+pub fn setup_details() -> String {
+    read_setup_log()
+}
+
+#[tauri::command]
+pub async fn ensure_pesto_running(progress: State<'_, HostProgress>) -> Result<String, String> {
+    start_local_host(progress).await
+}
+
 fn local_host_profile(state: &DesktopState, profile_id: &str) -> Result<(), String> {
     let data = state
         .inner
@@ -1133,7 +1222,7 @@ async fn run_install(
     let opening = if reset {
         "Removing the host on this computer."
     } else {
-        "Installing the host. The first build can take several minutes."
+        "Getting things ready"
     };
     progress.begin(opening)?;
     let tracked = progress.clone();
@@ -1183,7 +1272,7 @@ async fn run_install(
 
 #[tauri::command]
 pub async fn start_local_host(progress: State<'_, HostProgress>) -> Result<String, String> {
-    progress.begin("Starting the host.")?;
+    progress.begin("Starting Pesto")?;
     let tracked = (*progress).clone();
     let started =
         tauri::async_runtime::spawn_blocking(move || start_installed(&ProcessRunner, &tracked))
@@ -1313,7 +1402,7 @@ mod tests {
                 return Err("compose start failed".into());
             }
             if self.fail_run {
-                Err("The host did not install. Check Docker and try again.".into())
+                Err("Pesto could not finish setup. Try again.".into())
             } else {
                 Ok(())
             }
@@ -1371,7 +1460,7 @@ mod tests {
         assert!(found.can_install);
         assert!(!found.can_connect);
         assert!(!found.can_reset);
-        assert_eq!(found.sentence, "No host is installed on this computer.");
+        assert_eq!(found.sentence, "Pesto is not set up on this computer yet.");
     }
 
     #[test]
@@ -1384,7 +1473,7 @@ mod tests {
         ] {
             let message = docker_message(status).unwrap();
             let lower = message.to_lowercase();
-            assert!(!lower.contains("docker compose"), "{message}");
+            assert!(!lower.contains("docker"), "{message}");
             assert!(!lower.contains("sudo"));
             assert!(!lower.contains("apt"));
             assert!(!lower.contains("python"));
@@ -1554,6 +1643,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("pesto-assets-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(root.join("install-host.sh"), "#!/bin/sh\n").unwrap();
+        std::fs::write(root.join("ensure-runtime.sh"), "#!/bin/sh\n").unwrap();
         std::fs::write(root.join("pesto-source.tar.gz"), b"source").unwrap();
         std::fs::write(root.join("SHA256SUMS"), b"abc  pesto-source.tar.gz\n").unwrap();
         run_installer(&runner, &progress, &root).unwrap();
@@ -1636,6 +1726,9 @@ mod tests {
         let dirs = docker_candidate_dirs(Some(home));
         assert!(dirs.iter().any(|dir| dir.ends_with(".docker/bin")));
         assert!(dirs.iter().any(|dir| dir.ends_with(".orbstack/bin")));
+        assert!(dirs
+            .iter()
+            .any(|dir| dir.ends_with(".local/share/pesto/runtime/bin")));
         assert!(dirs.iter().any(|dir| dir == Path::new("/usr/local/bin")));
         assert!(sanitized_docker_context("desktop-linux").is_some());
         assert!(sanitized_docker_context("name with space").is_none());

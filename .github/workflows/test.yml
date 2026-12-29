@@ -144,16 +144,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Shellcheck the host installer and dry-run it
         run: |
-          shellcheck -s sh scripts/install-host.sh scripts/pesto-host.sh
+          shellcheck -s sh scripts/install-host.sh scripts/pesto-host.sh scripts/ensure-runtime.sh
           shim="${RUNNER_TEMP}/darwin-uname"
           mkdir -p "$shim"
-          printf '%s\n' '#!/bin/sh' 'printf "%s\n" Darwin' > "$shim/uname"
+          printf '%s\n' '#!/bin/sh' 'if [ "$1" = "-m" ]; then printf "%s\n" x86_64; else printf "%s\n" Darwin; fi' > "$shim/uname"
           chmod 755 "$shim/uname"
           dry_run="$(PATH="$shim:$PATH" PESTO_HOST_DRY_RUN=1 sh scripts/install-host.sh)"
           printf '%s\n' "$dry_run"
           printf '%s\n' "$dry_run" | grep -q 'dry-run: os=Darwin'
           printf '%s\n' "$dry_run" | grep -q 'dry-run: release=latest'
-          printf '%s\n' "$dry_run" | grep -q 'would not install Docker'
+          printf '%s\n' "$dry_run" | grep -q 'would install the runtime if it is missing'
+          printf '%s\n' "$dry_run" | grep -q 'dry-run: runtime=colima'
+          sh scripts/ensure-runtime.sh --dry-run --no-install-runtime | grep -q 'would not install a runtime'
       - name: Dry-run the Linux host installer
         run: |
           dry_run="$(PESTO_HOST_DRY_RUN=1 sh scripts/install-host.sh)"
@@ -176,6 +178,7 @@ jobs:
           $results = foreach ($path in @(
               'scripts/install.ps1',
               'scripts/install-host.ps1',
+              'scripts/ensure-runtime.ps1',
               'scripts/pesto-host.ps1'
           )) {
             Invoke-ScriptAnalyzer -Path $path -Severity Warning
@@ -191,6 +194,13 @@ jobs:
           Write-Output $dry
           if ($dry -notmatch 'dry-run: os=Windows') { throw 'Windows dry-run missed the OS line.' }
           if ($dry -notmatch 'dry-run: release=latest') { throw 'Windows dry-run did not default to latest.' }
+          if ($dry -notmatch 'would install the runtime if it is missing') { throw 'Windows dry-run did not plan a runtime install.' }
+          $runtime = & ./scripts/ensure-runtime.ps1 -DryRun | Out-String
+          if ($runtime -notmatch 'dry-run: installer-sha256=f4466956220afa71a3faaba6ee37b695dba9ec5e26f8e59081556f107dd9f81a') {
+            throw 'Windows runtime dry-run missed the pinned checksum.'
+          }
+          $present = & ./scripts/ensure-runtime.ps1 -DryRun | Out-String
+          if ($present -notmatch 'dry-run: runtime is') { throw 'Windows runtime detection did not report a state.' }
 
   macos-client-fetch:
     # The fetch helper is POSIX-only. A restricted PATH proves it needs neither

@@ -4,9 +4,23 @@
   function scrub(text) {
     return String(text || '')
       .split('\n')
-      .filter(line => !/lk_|api key|docker compose|\bsudo\b|\bapt(-get)?\b/i.test(line))
+      .filter(line => !/lk_|api key|docker|\bwsl\b|docker compose|\bsudo\b|\bapt(-get)?\b/i.test(line))
       .join('\n')
       .trim();
+  }
+
+  function plainSentence(text, fallback) {
+    const clean = scrub(text);
+    return clean || fallback;
+  }
+
+  function progressFor(sentence) {
+    const lower = String(sentence || '').toLowerCase();
+    if (lower.includes('ready')) return 100;
+    if (lower.includes('starting')) return 85;
+    if (lower.includes('download')) return 60;
+    if (lower.includes('getting things ready') || lower.includes('permission') || lower.includes('restart')) return 25;
+    return 10;
   }
 
   function viewModel(probe, options) {
@@ -14,7 +28,7 @@
     const keyFailed = !!(options && options.keyFailed);
     if (state === 'checking') {
       return {
-        sentence: scrub((probe && probe.sentence) || 'Looking for a host on this computer.'),
+        sentence: plainSentence(probe && probe.sentence, 'Looking for Pesto on this computer.'),
         showConnect: false,
         showInstall: false,
         showFresh: false,
@@ -25,8 +39,8 @@
     const showConnect = state === 'running' || state === 'stopped';
     const showInstall = !showConnect;
     return {
-      sentence: scrub((probe && probe.sentence) || 'No host is installed on this computer.')
-        || 'No host is installed on this computer.',
+      sentence: plainSentence(probe && probe.sentence, 'Pesto is not set up on this computer yet.')
+        || 'Pesto is not set up on this computer yet.',
       showConnect,
       showInstall,
       showFresh: !!(probe && probe.canReset),
@@ -36,7 +50,7 @@
   }
 
   function statusLine(snapshot) {
-    let sentence = scrub(snapshot && snapshot.sentence) || 'Installing the host. The first build can take several minutes.';
+    let sentence = plainSentence(snapshot && snapshot.sentence, 'Getting things ready');
     const elapsed = Number(snapshot && snapshot.elapsed_seconds) || 0;
     if (elapsed >= 60) {
       const minutes = Math.floor(elapsed / 60);
@@ -48,7 +62,7 @@
   function absentProbe() {
     return {
       state: 'absent',
-      sentence: 'No host is installed on this computer.',
+      sentence: 'Pesto is not set up on this computer yet.',
       canConnect: false,
       canInstall: true,
       canReset: false,
@@ -65,7 +79,7 @@
     const $ = ctx.$;
     let current = {
       state: 'checking',
-      sentence: 'Looking for a host on this computer.',
+      sentence: 'Looking for Pesto on this computer.',
       canConnect: false,
       canInstall: false,
       canReset: false,
@@ -108,9 +122,34 @@
     }
 
     function setStatus(text) {
-      const clean = scrub(text);
+      const clean = plainSentence(text, 'Getting things ready');
       if ($('install-status')) $('install-status').textContent = clean;
+      if ($('setup-progress-wrap')) $('setup-progress-wrap').hidden = false;
+      if ($('setup-progress-bar')) {
+        const value = progressFor(clean);
+        $('setup-progress-bar').style.width = `${value}%`;
+        $('setup-progress-bar').setAttribute('aria-valuenow', String(value));
+      }
+      if ($('setup-details-toggle')) $('setup-details-toggle').hidden = false;
       ctx.message(clean);
+    }
+
+    async function showDetails() {
+      const box = $('setup-details');
+      if (!box) return;
+      if (!box.hidden) {
+        box.hidden = true;
+        if ($('setup-details-toggle')) $('setup-details-toggle').textContent = 'Show details';
+        return;
+      }
+      try {
+        const details = await ctx.invoke('setup_details');
+        box.textContent = String(details || 'No details yet.');
+      } catch (_) {
+        box.textContent = 'No details yet.';
+      }
+      box.hidden = false;
+      if ($('setup-details-toggle')) $('setup-details-toggle').textContent = 'Hide details';
     }
 
     async function probe() {
@@ -176,7 +215,7 @@
       }
       if (!current.canConnect) {
         paint();
-        throw new Error(current.sentence || 'No host is installed on this computer.');
+        throw new Error(current.sentence || 'Pesto is not set up on this computer yet.');
       }
       if ($('connect-key')) {
         const typed = $('connect-key').value.trim();
@@ -190,7 +229,7 @@
         setBusy(true);
         const stop = await poll();
         try {
-          setStatus('Starting the host.');
+          setStatus('Starting Pesto');
           const started = await ctx.invoke('start_local_host');
           if (started === 'http://127.0.0.1:18080' || started === 'http://127.0.0.1:8080') {
             current.baseUrl = started;
@@ -223,18 +262,14 @@
     async function install() {
       if (busy) return;
       await refresh();
-      if (current.state === 'docker_missing' || current.state === 'docker_stopped') {
-        paint();
-        throw new Error(current.sentence || 'Docker is not running. Start Docker, then try again.');
-      }
       if (!current.canInstall) {
         if (current.canConnect) return connectLocal();
-        throw new Error(current.sentence || 'No host is installed on this computer.');
+        throw new Error(current.sentence || 'Pesto is not set up on this computer yet.');
       }
       setBusy(true);
       const stop = await poll();
       try {
-        setStatus('Installing the host. The first build can take several minutes.');
+        setStatus('Getting things ready');
         const done = await ctx.invoke('install_host');
         if (done && JSON.stringify(done).includes('lk_')) {
           throw new Error('The host did not install. Try again.');
@@ -284,8 +319,13 @@
       await refresh();
       const saved = (ctx.state.profiles || []).find(profile =>
         profile.kind === 'local' && current.baseUrl && profile.base_url === current.baseUrl);
-      if (saved && current.state === 'running') {
+      if (saved && (current.state === 'running' || current.state === 'stopped' || current.state === 'docker_stopped')) {
         try {
+          if (current.state !== 'running') {
+            setStatus('Starting Pesto');
+            await ctx.invoke('ensure_pesto_running');
+            await refresh();
+          }
           await connectProfile(saved.id);
         } catch (error) {
           keyFailed = true;
@@ -304,6 +344,7 @@
 
     if ($('local-connect')) $('local-connect').addEventListener('click', () => connectLocal().catch(ctx.fail));
     if ($('install-host')) $('install-host').addEventListener('click', () => install().catch(ctx.fail));
+    if ($('setup-details-toggle')) $('setup-details-toggle').addEventListener('click', () => showDetails().catch(ctx.fail));
     if ($('start-fresh')) $('start-fresh').addEventListener('click', () => startFresh().catch(ctx.fail));
     if ($('settings-install-host')) $('settings-install-host').addEventListener('click', () => install().catch(ctx.fail));
     if ($('settings-start-fresh')) $('settings-start-fresh').addEventListener('click', () => startFresh().catch(ctx.fail));
@@ -312,5 +353,5 @@
     return { boot, refresh, setOther, connectLocal, install, startFresh, applyProbe, paintSettings, viewModel, statusLine };
   }
 
-  root.PestoHost = { attach, viewModel, statusLine, scrub };
+  root.PestoHost = { attach, viewModel, statusLine, scrub, progressFor };
 })(typeof window === 'undefined' ? globalThis : window);
