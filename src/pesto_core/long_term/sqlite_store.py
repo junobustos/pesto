@@ -12,6 +12,8 @@ from pathlib import Path
 from typing import Any
 
 import aiosqlite
+import aiosqlite.core as aiosqlite_core
+import sqlean
 import sqlite_vec
 from loguru import logger
 
@@ -26,6 +28,10 @@ from ._sqlite_receipts import SqliteReceiptOps
 from ._sqlite_topics import SqliteTopicOps
 from ._sqlite_util import utc_now
 from .sqlite_schema import MIGRATIONS
+
+# aiosqlite binds to the stdlib sqlite3 module. macOS Python builds ship
+# SQLite without loadable extensions, so the store uses sqlean's SQLite.
+aiosqlite_core.sqlite3 = sqlean
 
 
 class SqliteMemoryStore(
@@ -60,7 +66,7 @@ class SqliteMemoryStore(
             return
         self._path.parent.mkdir(parents=True, exist_ok=True)
         conn = await aiosqlite.connect(self._path)
-        conn.row_factory = aiosqlite.Row
+        conn.row_factory = sqlean.Row
         await conn.enable_load_extension(True)
         await conn.load_extension(sqlite_vec.loadable_path())
         await conn.enable_load_extension(False)

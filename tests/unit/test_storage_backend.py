@@ -37,3 +37,16 @@ def test_data_dir_override(monkeypatch, tmp_path):
     monkeypatch.delenv("PESTO_SQLITE_PATH", raising=False)
     assert user_data_dir() == Path(tmp_path)
     assert sqlite_path() == Path(tmp_path) / "pesto.db"
+
+
+async def test_sqlite_store_loads_sqlite_vec(tmp_path):
+    from pesto_core.long_term.sqlite_store import SqliteMemoryStore
+
+    store = SqliteMemoryStore(tmp_path / "pesto.db")
+    await store.setup()
+    try:
+        row = await (await store._require().execute("SELECT vec_version()")).fetchone()
+        assert row is not None
+        assert str(row[0]).startswith("v")
+    finally:
+        await store.close()

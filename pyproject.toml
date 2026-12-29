@@ -26,6 +26,8 @@ dependencies = [
     "pgvector>=0.3.6",
     "aiosqlite>=0.20",
     "sqlite-vec>=0.1.6",
+    # Bundled SQLite with extension loading. macOS Python builds omit it.
+    "sqlean-py>=3.55.0",
     "sqlalchemy>=2.0",
     "greenlet>=3.3.2",
     "alembic>=1.13",
