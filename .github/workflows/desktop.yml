@@ -7,6 +7,11 @@ on:
       - 'pesto_server/routes/dream.py'
       - 'pesto_server/routes/status.py'
       - '.github/workflows/desktop.yml'
+      - '.github/workflows/setup.yml'
+      - 'scripts/ensure-runtime.sh'
+      - 'scripts/ensure-runtime.ps1'
+      - 'scripts/install-host.sh'
+      - 'scripts/install-host.ps1'
   push:
     branches: [main]
     paths:
@@ -15,6 +20,11 @@ on:
       - 'pesto_server/routes/dream.py'
       - 'pesto_server/routes/status.py'
       - '.github/workflows/desktop.yml'
+      - '.github/workflows/setup.yml'
+      - 'scripts/ensure-runtime.sh'
+      - 'scripts/ensure-runtime.ps1'
+      - 'scripts/install-host.sh'
+      - 'scripts/install-host.ps1'
   workflow_dispatch:
 
 permissions:

@@ -81,20 +81,33 @@ jobs:
           fi
 
   macos-setup:
-    runs-on: macos-15
+    # Hosted macOS runners can sit in queue until the job is cancelled.
+    # These checks do not need a Mac: a uname shim exercises the Darwin path,
+    # and the Darwin Colima download is checksum-verified on Linux.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '22'
+      - name: Install Tauri prerequisites
+        run: >-
+          sudo apt-get update && sudo apt-get install -y
+          libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev
+          libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+          libdbus-1-dev pkg-config
       - name: Dry-run detection, download, and checksum steps
         run: |
-          sh scripts/ensure-runtime.sh --dry-run
-          sh scripts/ensure-runtime.sh --dry-run | grep -q 'dry-run: runtime=colima'
-          PESTO_RUNTIME_VERIFY_DOWNLOAD=1 sh scripts/ensure-runtime.sh --dry-run | grep -q 'checksum verified'
-          sh scripts/install-host.sh --dry-run | grep -q 'would install the runtime if it is missing'
-          sh scripts/install-host.sh --dry-run --no-install-runtime | grep -q 'would not install a runtime'
+          shim="${RUNNER_TEMP}/darwin-uname"
+          mkdir -p "$shim"
+          printf '%s\n' '#!/bin/sh' 'if [ "$1" = "-m" ]; then printf "%s\n" arm64; else printf "%s\n" Darwin; fi' > "$shim/uname"
+          chmod 755 "$shim/uname"
+          PATH="$shim:$PATH" sh scripts/ensure-runtime.sh --dry-run
+          PATH="$shim:$PATH" sh scripts/ensure-runtime.sh --dry-run | grep -q 'dry-run: runtime=colima'
+          PATH="$shim:$PATH" PESTO_RUNTIME_VERIFY_DOWNLOAD=1 sh scripts/ensure-runtime.sh --dry-run | grep -q 'checksum verified'
+          PATH="$shim:$PATH" sh scripts/install-host.sh --dry-run | grep -q 'would install the runtime if it is missing'
+          PATH="$shim:$PATH" sh scripts/install-host.sh --dry-run --no-install-runtime | grep -q 'would not install a runtime'
       - name: Runtime already present stays a dry-run
         run: |
           if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
