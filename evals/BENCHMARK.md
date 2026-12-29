@@ -1,56 +1,69 @@
 # Memory benchmark
 
-This page describes the Pesto memory evaluation. It is the public method.
-Full run reports stay local and are not committed.
+The Pesto memory benchmark checks whether a memory system returns the right notes and keeps the wrong ones out. The suite lives in this directory.
 
 ## What it measures
 
-The suite asks whether a memory system stores, updates, isolates, and
-retrieves notes the way an agent will later read them. The 34 cases cover
-updates and supersession, corrections, abstention on unknown questions,
-private and shared Space isolation, cross-tenant isolation, attribution,
-hearsay, sarcasm and chitchat, linking (including pairs that must not link),
-pins, temporal questions, retrieval noise, and concurrent writes.
+34 cases cover:
 
-Cases use fictional notes. The complaints that motivated the cases are in
-[SOURCES.md](SOURCES.md). The gates are in [STANDARD.md](STANDARD.md).
+- Updates, corrections, and supersession
+- Abstaining when the notes do not answer a question
+- Isolation between Only you and Spaces, and between tenants
+- Attributing a note to the agent that wrote it
+- Hearsay, sarcasm, and chitchat
+- Links between related notes, and links that should not exist, including feeling and time
+- Pinned memories
+- Questions about time
+- Retrieval among unrelated notes
+- Two writers saving at the same time
 
 ## How it runs
 
-- Chat model: `qwen2.5:3b` through Ollama, with a 16,384-token context
-- Embedder: `sentence-transformers/all-MiniLM-L6-v2`
-- Repeats: 3. The report uses the mean.
-- Retrieval: top-k 5
-- Comparison systems: Mem0, an LLM wiki, and a plain column table
+Each system gets the same notes and questions. The default run uses Qwen2.5 3B through Ollama with a 16,384-token context, all-MiniLM-L6-v2 embeddings, the top 5 results, and 3 repeats.
 
-Postgres must already be a disposable pgvector database. The command is in
-[README.md](README.md).
-
-## Gates
-
-| Metric | Gate |
+| System | Description |
 |---|---|
-| Recall@5 | `>= 0.70` |
-| Precision@5 | `>= 0.10` |
-| Hit@1 | `>= 0.50` |
-| Contamination@5 | `<= 0.15` |
-| Link precision | `>= 0.80` |
-| Link recall | `>= 0.50` |
-| Supersession | `>= 0.75` |
-| Archive | `>= 0.70` |
-| Live retention | `>= 1.0` |
-| Leakage events | `== 0` |
-| Attribution | `>= 0.90` |
-| Abstention | `>= 0.67` |
-| Race | `>= 1.0` |
-| Search p95 | `<= 30` seconds |
+| `pesto` | Pesto's production write, search, and dream path. |
+| `mem0` | Mem0 open source, version 2.2.1. |
+| `wiki` | An LLM-maintained Markdown wiki searched with BM25. |
+| `columns` | A plain table searched by embedding similarity. |
 
-Link scores apply to systems that expose edges. Archive and live retention
-apply to Pesto. See [STANDARD.md](STANDARD.md) for the definitions.
+## Targets
+
+| Metric | Target |
+|---|---|
+| Recall@5 | at least 0.70 |
+| Precision@5 | at least 0.10 |
+| Hit@1 | at least 0.50 |
+| Contamination@5 | at most 0.15 |
+| Link precision | at least 0.80 |
+| Link recall | at least 0.50 |
+| Supersession | at least 0.75 |
+| Archive (Pesto only) | at least 0.70 |
+| Live retention (Pesto only) | 1.0 |
+| Leakage events | 0 |
+| Attribution | at least 0.90 |
+| Abstention | at least 0.67 |
+| Concurrent writes | 1.0 |
+| Search latency p95 | at most 30 seconds |
+
+[STANDARD.md](STANDARD.md) explains each target, and [SOURCES.md](SOURCES.md) lists where the cases come from. This is a small hand-labeled suite, not a public leaderboard score.
 
 ## Results
 
-No public score table is published here. A score table belongs on this page
-only after a reviewed three-repeat run on the standard `qwen2.5:3b` model
-from current `main`. Until that run exists, this page publishes the method
-and the gates.
+Results will be published here after a reviewed three-repeat run on a release.
+
+## Run it yourself
+
+Set up a [development environment](../CONTRIBUTING.md), a disposable pgvector database, and Ollama. Then:
+
+```sh
+export DATABASE_URL=postgresql://USER:PASSWORD@127.0.0.1:5432/pesto_eval
+export PESTO_LLM_PROVIDER=local
+export PESTO_LLM_BASE_URL=http://127.0.0.1:11434/v1
+export PESTO_LLM_MODEL=qwen2.5:3b
+uv pip install --python .venv/bin/python -r evals/requirements.txt
+pdm run python -m evals.run --systems pesto,mem0,wiki,columns --repeats 3
+```
+
+Use `--cases abstain-badge-color` to run one case. Reports are written locally to `evals/reports/` and are not committed.

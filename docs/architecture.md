@@ -1,46 +1,60 @@
 # Architecture
 
-One computer is the host. It runs the Pesto server, Postgres with pgvector, and Ollama in Docker. Clients send memories, import a wiki, and check health. A client does not run Docker, Postgres, or the model.
+One computer is the host. It runs the Pesto server, Postgres with pgvector, and Ollama in Docker. Clients send requests to the host and do not run Docker, Postgres, or a model.
 
 ```mermaid
 flowchart LR
-  subgraph clients [Lite clients]
+  subgraph clients [Clients]
     Desktop[Desktop app]
     CLI[pesto CLI]
+    Agent[Agent over MCP or HTTP]
   end
   subgraph host [Host in Docker]
     Server[Pesto server]
     DB[(Postgres + pgvector)]
     Model[Ollama]
   end
-  Desktop -->|HTTP or HTTPS| Server
-  CLI -->|HTTP or HTTPS| Server
+  Desktop --> Server
+  CLI --> Server
+  Agent --> Server
   Server --> DB
   Server --> Model
 ```
 
-A source checkout listens on `127.0.0.1:8080`. The host installer listens on `127.0.0.1:18080` so the two can run on the same machine.
+Only the server port is published, on `127.0.0.1`. Postgres and Ollama stay inside the Docker network. The installer uses port `18080` and a source checkout uses `8080`.
 
-## Memory operations
+## Memory pipeline
 
-Capture stores a memory with a local embedding (`sentence-transformers/all-MiniLM-L6-v2` unless `PESTO_EMBED_MODEL_PATH` points at another directory). Consolidation is the dream pass: an NREM-style stage turns aging clusters into a gist and soft-archives the sources only after a replay check, and a REM-style stage adds associative links. Recall is search. Scoring uses relevance first, then small adjustments for salience, how often a memory has been retrieved, and how long it has been since it was used.
+**Capture.** A write is accepted and queued. In the background, the local model extracts what the note is about, such as goals, entities, and constraints, and a local embedding model, [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), turns it into a vector.
 
-Soft-archived memories drop out of search. They are not deleted. An explicit delete is a separate HTTP call.
+**Link.** Two memories in the same scope are linked when they share a goal, an entity, or a constraint. Feeling and time do not create links. There is no speaker node named you.
 
-Namespaces are called Spaces. Each Space has a read policy and a write policy of `grant` or `open`. Private memory is Only you.
+**Dream.** A [dream pass](https://litica.org/pesto/docs/dreaming) summarizes clusters of older memories, archives outdated notes, and adds links.
 
-Dream does not run on a timer inside Compose. Start it with `POST /dream`, the MCP `dream` tool, the desktop Status panel, or `scripts/dream_sweep.py`.
+**Recall.** Search ranks by relevance first. Salience, how often a memory has been used, and how long ago it was used make smaller adjustments. Search can return nothing when no memory fits the question.
 
-A write is accepted and processed in the background. Search ranks stored memories by relevance, with salience, rehearsal, and age as smaller signals.
+## Scopes
 
-## Features
+A tenant holds agents, Spaces, and keys. Within a tenant, each memory is either private to one agent (Only you) or belongs to a Space. Pesto checks Space access before reading or writing. One tenant cannot see another tenant's Spaces.
 
-- HTTP API for memories, search, documents, Spaces, topics, keys, and a graph view
-- MCP tools on `/mcp`, including add, search, documents, topics, pins, relations, and dream
-- Open Knowledge Format wiki import, with a dry run and a lenient parser
-- Local embeddings and a local model by default, with an optional Gemini extra
-- API keys in the tenant, including keys bound to one agent
-- A desktop client and a small `pesto` CLI that store the key in the OS keychain
-- A host helper, `pesto-host`, for status, logs, doctor, backup, and key rotation
+## Code layout
 
-See [cli-and-mcp.md](cli-and-mcp.md) for the command and tool list, and [self-hosting.md](self-hosting.md) for install and remote access.
+| Path | Contents |
+|---|---|
+| `src/pesto_core/` | Memory engine: encoding, storage, retrieval, links, and dream. |
+| `pesto_server/` | FastAPI server, MCP tools, and the browser playground. |
+| `migrations/` | Alembic database migrations, applied at startup. |
+| `cli/` | The Rust `pesto` client. |
+| `desktop/` | The Tauri desktop app. |
+| `scripts/` | Installers and maintenance scripts. |
+| `evals/` | The [memory benchmark](../evals/BENCHMARK.md) suite. |
+
+HTTP and stdio MCP share the same tool implementations.
+
+## Limits today
+
+- Memory organization and linking are early. Topics, links, and dream results can be wrong or sparse.
+- Quality depends on a small local model. English works best.
+- A queued write is not stored until processing finishes.
+
+User documentation is at [litica.org/pesto/docs](https://litica.org/pesto/docs).

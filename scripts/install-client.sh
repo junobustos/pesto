@@ -263,7 +263,7 @@ check() {
 os="$(uname -s)"
 if [ "$os" != "Darwin" ]; then
   echo "This client installer installs the macOS desktop app and the macOS pesto command. The v0.1.0 release has no desktop app or pesto command for this system, so this installer stops here." >&2
-  echo "The Pesto host runs on Linux and Windows. See docs/self-hosting.md." >&2
+  echo "The Pesto host runs on Linux and Windows. See https://litica.org/pesto/docs/self-hosting." >&2
   exit 1
 fi
 

@@ -3,7 +3,7 @@
 Use Python 3.13 and PDM 2.26.6 or later. Work on a feature branch and keep changes
 focused. Open a pull request describing the user-visible change and validation.
 Use Node.js 22 for the playground tests and install gitleaks for secret scanning.
-The end-user Docker quickstart in [docs/quickstart.md](docs/quickstart.md) does not require these development tools.
+The end-user Docker install in the [install guide](https://litica.org/pesto/docs/install) does not require these development tools.
 
 ```sh
 pdm sync -G server -G cli -G documents -G gemini
@@ -12,6 +12,7 @@ pdm run ruff check .
 pdm run ruff format --check .
 pdm run pytest tests/ pesto_server/tests/
 node --test tests/playground/*.test.cjs
+python scripts/check_docs.py
 ```
 
 Unit tests must not require paid APIs. Database integration tests skip when
@@ -63,12 +64,36 @@ or container-layer scan; both are required before a public release.
 
 We use conventional commit subjects such as `fix(server): handle invalid keys`.
 
+## CLI and desktop
+
+```sh
+cargo test --locked --manifest-path cli/Cargo.toml
+cargo test --locked --manifest-path desktop/src-tauri/Cargo.toml
+node --test desktop/tests/*.test.cjs
+```
+
+## Documentation
+
+User documentation is published at
+[litica.org/pesto/docs](https://litica.org/pesto/docs). If a change affects
+user-facing behavior, update those pages in the Litica website repository and
+link that pull request. This repository keeps contributor and compliance docs:
+[docs/architecture.md](docs/architecture.md),
+[docs/distribution-compliance.md](docs/distribution-compliance.md), and
+[evals/BENCHMARK.md](evals/BENCHMARK.md). Record user-visible changes under
+**Unreleased** in [CHANGELOG.md](CHANGELOG.md). The website fetches
+`CHANGELOG.md` from `main` at build time. Run `python scripts/check_docs.py`
+before submitting.
+
+Questions about contributing belong in
+[GitHub Discussions](https://github.com/junobustos/pesto/discussions).
+
 ## Schema changes
 
 `migrations/versions/001_initial_schema.py` defines Pesto's complete initial
-database schema with revision ID `pesto_001`. Later revisions (currently
-`pesto_002`, nullable `api_keys.agent_id`) build on it. Startup applies
-every revision automatically.
+database schema with revision ID `pesto_001`. Later revisions in
+`migrations/versions/` build on it. The latest revision is `pesto_005`
+(`005_memory_receipts.py`). Startup applies every revision automatically.
 
 Keep Alembic and add a new revision for future schema changes; do not rewrite the
 baseline after release or import mutable application metadata into a migration.
