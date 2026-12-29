@@ -246,15 +246,19 @@ def test_macos_host_installer_does_not_install_docker(tmp_path):
         "PESTO_COMPOSE_PROJECT",
     ):
         env.pop(name, None)
-        result = subprocess.run(
-            ["/bin/sh", str(ROOT / "scripts" / "install-host.sh"), "--no-install-runtime"],
-            check=False,
-            capture_output=True,
-            text=True,
-            env={**env, "PATH": str(bindir)},
-        )
-        assert result.returncode != 0
-        assert "container runtime is not installed" in result.stderr
+    result = subprocess.run(
+        [
+            "/bin/sh",
+            str(ROOT / "scripts" / "install-host.sh"),
+            "--no-install-runtime",
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+        env={**env, "PATH": str(bindir)},
+    )
+    assert result.returncode != 0
+    assert "container runtime is not installed" in result.stderr
     assert not marker.exists()
     dry = subprocess.run(
         ["/bin/sh", str(ROOT / "scripts" / "install-host.sh")],
