@@ -359,7 +359,11 @@ def test_linux_client_installer_stops_before_any_download(tmp_path):
     bindir.mkdir()
     (bindir / "uname").write_text(
         "#!/bin/sh\n"
-        'if [ "$1" = "-m" ]; then printf "%s\\n" x86_64; else printf "%s\\n" Linux; fi\n'
+        'if [ "$1" = "-m" ]; then\n'
+        '  printf "%s\\n" x86_64\n'
+        "else\n"
+        '  printf "%s\\n" Linux\n'
+        "fi\n"
     )
     (bindir / "uname").chmod(0o755)
     curl = bindir / "curl"
@@ -387,7 +391,7 @@ def test_linux_client_installer_stops_before_any_download(tmp_path):
     assert result.returncode == 1
     assert "stops here" in result.stderr
     assert "Linux and Windows" in result.stderr
-    assert "README" in result.stderr
+    assert "https://litica.org/pesto/docs/self-hosting" in result.stderr
     assert not (tmp_path / "curl-called").exists()
     dry = subprocess.run(
         ["/bin/sh", str(ROOT / "scripts" / "install-host.sh")],

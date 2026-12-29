@@ -8,7 +8,7 @@ Join other builders at [litica.org](https://litica.org) and on
 ## Setup
 
 1. Start a local host. The five-minute path is in
-   [docs/quickstart.md](../../docs/quickstart.md). A source checkout
+   the [quickstart](https://litica.org/pesto/docs/quickstart). A source checkout
    listens on `127.0.0.1:8080`. The host installer listens on
    `127.0.0.1:18080`.
 2. Export the host URL and API key. The scripts also read

@@ -15,20 +15,33 @@ First full release.
   it changed. An archived, deleted, or superseded memory can be restored.
 - Prebuilt host image `ghcr.io/junobustos/pesto-host`.
 - Linux `pesto` CLI on x86_64, installed with the host.
-- Five-minute setup in the README.
+- Five-minute setup in the [quickstart](https://litica.org/pesto/docs/quickstart).
 - Product demo in [examples/quickstart-demo/](examples/quickstart-demo/).
+- Memory benchmark suite in [evals/](evals/README.md). The public method is
+  [evals/BENCHMARK.md](evals/BENCHMARK.md).
+- User documentation is published at
+  [litica.org/pesto/docs](https://litica.org/pesto/docs).
 
 ### Changed
 
 - New glass logo.
 - Host installers follow the latest GitHub release and pull the prebuilt
   GHCR image, then fall back to a local build when the image is not
-  available.
+  available. Compose uses `PESTO_IMAGE` when it is set, and otherwise
+  builds `pesto:local`.
 - Linux host install via `install-host.sh`. Windows host install via the
   release `install-host.ps1` asset.
 - CORS allows PATCH and PUT for browser clients that edit topics.
+- Deleting a memory is now a soft delete that can be undone.
 - Public docs now keep licensing information and the memory benchmark method.
   Eval reports and local baselines stay out of the repository.
+
+### Fixed
+
+- Search returns no results when no memory answers the question.
+- Chitchat, sarcasm, and hearsay are no longer treated as facts.
+- Improved matching of updates to the notes they replace.
+- Time-only tags no longer link unrelated memories.
 
 ## [0.1.0] - 2026-12-08
 

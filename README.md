@@ -12,7 +12,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
 </p>
 
-Pesto runs a local memory server on your machine. Store notes, search them, and connect Claude Code, Codex, Cursor, or Claude Desktop over MCP. Organize shared context into Spaces, and keep private memory in Only you.
+Pesto runs a local memory server on your machine. Store notes, search them, and connect agents over MCP. Shared context lives in Spaces. Private memory stays in Only you.
+
+Full documentation: [litica.org/pesto/docs](https://litica.org/pesto/docs). Questions: [GitHub Discussions](https://github.com/junobustos/pesto/discussions).
 
 ## Install
 
@@ -30,16 +32,11 @@ Windows:
 irm https://github.com/junobustos/pesto/releases/latest/download/install-host.ps1 | iex
 ```
 
-Docker Compose, from a source checkout:
-
-```sh
-git clone https://github.com/junobustos/pesto.git && cd pesto
-docker compose up --build -d
-```
+Source checkout steps are in the [install guide](https://litica.org/pesto/docs/install).
 
 ## Quickstart
 
-The installer prints an API key and serves `http://127.0.0.1:18080`. A source checkout uses port `8080`.
+The installer prints an API key and serves `http://127.0.0.1:18080`.
 
 ```sh
 export PESTO_API_KEY=YOUR_PESTO_API_KEY
@@ -52,19 +49,21 @@ curl -sS -G http://127.0.0.1:18080/memories/search \
   --data-urlencode "query=Where are the spare goggles?"
 ```
 
-MCP clients use `http://127.0.0.1:18080/mcp/` with header `X-API-Key`.
+More detail is in the [quickstart](https://litica.org/pesto/docs/quickstart).
 
 ## Docs
 
-- [Pesto on Litica](https://litica.org/pesto)
+- [User documentation](https://litica.org/pesto/docs)
 - [Architecture](docs/architecture.md)
+- [Distribution compliance](docs/distribution-compliance.md)
+- [Memory benchmark](evals/BENCHMARK.md)
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 
 ## Community
 
-Built by [Litica](https://litica.org), a community for sustainability, creativity, and AI.
+Questions: [GitHub Discussions](https://github.com/junobustos/pesto/discussions)
 
-[litica.org](https://litica.org) · [Discord](https://discord.gg/JNWecpmZm) · [Community events](https://www.meetup.com/litica/)
+[litica.org](https://litica.org) · [Discord](https://discord.gg/JNWecpmZm)
 
 Pesto is released under the [MIT License](LICENSE).
