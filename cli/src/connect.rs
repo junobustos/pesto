@@ -1,7 +1,7 @@
 //! Connect Pesto memory to local AI tools over MCP.
 use crate::{health_is_pesto, home_dir, valid_key};
 use serde_json::{json, Map, Value};
-use std::fs;
+use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -101,6 +101,7 @@ pub struct ConnectArgs {
     pub list: bool,
     pub yes: bool,
     pub space: Option<String>,
+    pub clear_space: bool,
     pub tools: Vec<ToolId>,
 }
 
@@ -125,11 +126,15 @@ where
                 }
                 parsed.space = Some(trimmed.to_string());
             }
+            "--clear-space" => parsed.clear_space = true,
             other if other.starts_with("--") => {
                 return Err(format!("Unknown option {other}"));
             }
             other => parsed.tools.push(ToolId::parse(other)?),
         }
+    }
+    if parsed.space.is_some() && parsed.clear_space {
+        return Err("Pass either --space NAME or --clear-space".into());
     }
     Ok(parsed)
 }
@@ -286,6 +291,18 @@ pub fn json_pesto_key(existing: &str) -> Option<String> {
     valid_key(key).then(|| key.to_string())
 }
 
+pub fn json_pesto_namespace(existing: &str) -> Option<String> {
+    let root: Value = serde_json::from_str(existing).ok()?;
+    let namespace = root
+        .get("mcpServers")?
+        .get(SERVER_NAME)?
+        .get("headers")?
+        .get(NAMESPACE_HEADER)?
+        .as_str()?
+        .trim();
+    (!namespace.is_empty()).then(|| namespace.to_string())
+}
+
 pub fn json_has_pesto(existing: &str) -> bool {
     serde_json::from_str::<Value>(existing)
         .ok()
@@ -352,6 +369,18 @@ pub fn codex_pesto_key(existing: &str) -> Option<String> {
     valid_key(key).then(|| key.to_string())
 }
 
+pub fn codex_pesto_namespace(existing: &str) -> Option<String> {
+    let doc = existing.parse::<DocumentMut>().ok()?;
+    let namespace = doc
+        .get("mcp_servers")?
+        .get(SERVER_NAME)?
+        .get("http_headers")?
+        .get(NAMESPACE_HEADER)?
+        .as_str()?
+        .trim();
+    (!namespace.is_empty()).then(|| namespace.to_string())
+}
+
 pub fn codex_has_pesto(existing: &str) -> bool {
     existing
         .parse::<DocumentMut>()
@@ -366,41 +395,57 @@ pub fn backup_path(path: &Path) -> PathBuf {
     PathBuf::from(backup)
 }
 
+pub fn resolve_config_path(path: &Path) -> Result<PathBuf, String> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.file_type().is_symlink() => fs::canonicalize(path)
+            .map_err(|_| format!("Cannot resolve the config symlink at {}", path.display())),
+        _ => Ok(path.to_path_buf()),
+    }
+}
+
+fn create_private_file(path: &Path) -> Result<fs::File, String> {
+    let _ = fs::remove_file(path);
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options
+        .open(path)
+        .map_err(|_| format!("Cannot write {}", path.display()))
+}
+
 pub fn write_private(path: &Path, contents: &str) -> Result<(), String> {
+    let path = resolve_config_path(path)?;
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|_| format!("Cannot create {}", parent.display()))?;
     }
     let temp = path.with_extension("pesto-tmp");
     {
-        let mut file =
-            fs::File::create(&temp).map_err(|_| format!("Cannot write {}", path.display()))?;
+        let mut file = create_private_file(&temp)?;
         file.write_all(contents.as_bytes())
             .and_then(|_| file.sync_all())
             .map_err(|_| format!("Cannot write {}", path.display()))?;
     }
-    fs::rename(&temp, path).map_err(|_| format!("Cannot save {}", path.display()))?;
-    restrict_permissions(path)?;
-    Ok(())
-}
-
-fn restrict_permissions(path: &Path) -> Result<(), String> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(path, fs::Permissions::from_mode(0o600))
-            .map_err(|_| format!("Cannot set permissions on {}", path.display()))?;
-    }
-    let _ = path;
+    fs::rename(&temp, &path).map_err(|_| format!("Cannot save {}", path.display()))?;
     Ok(())
 }
 
 pub fn backup_existing(path: &Path) -> Result<Option<PathBuf>, String> {
+    let path = resolve_config_path(path)?;
     if !path.is_file() {
         return Ok(None);
     }
-    let backup = backup_path(path);
-    fs::copy(path, &backup).map_err(|_| format!("Cannot back up {}", path.display()))?;
-    restrict_permissions(&backup)?;
+    let backup = backup_path(&path);
+    let contents = fs::read(&path).map_err(|_| format!("Cannot back up {}", path.display()))?;
+    {
+        let mut file = create_private_file(&backup)?;
+        file.write_all(&contents)
+            .and_then(|_| file.sync_all())
+            .map_err(|_| format!("Cannot back up {}", path.display()))?;
+    }
     Ok(Some(backup))
 }
 
@@ -418,28 +463,28 @@ pub fn apply_tool_config(
 ) -> Result<PathBuf, String> {
     match tool {
         ToolId::ClaudeCode => {
-            let path = &paths.claude_json;
-            let existing = read_optional(path)?;
-            backup_existing(path)?;
+            let path = resolve_config_path(&paths.claude_json)?;
+            let existing = read_optional(&path)?;
+            backup_existing(&path)?;
             let merged = merge_claude_user_config(&existing, claude_entry(target))?;
-            write_private(path, &format!("{merged}\n"))?;
-            Ok(path.clone())
+            write_private(&path, &format!("{merged}\n"))?;
+            Ok(paths.claude_json.clone())
         }
         ToolId::Cursor => {
-            let path = &paths.cursor_mcp;
-            let existing = read_optional(path)?;
-            backup_existing(path)?;
+            let path = resolve_config_path(&paths.cursor_mcp)?;
+            let existing = read_optional(&path)?;
+            backup_existing(&path)?;
             let merged = merge_json_mcp_servers(&existing, cursor_entry(target))?;
-            write_private(path, &format!("{merged}\n"))?;
-            Ok(path.clone())
+            write_private(&path, &format!("{merged}\n"))?;
+            Ok(paths.cursor_mcp.clone())
         }
         ToolId::Codex => {
-            let path = &paths.codex_toml;
-            let existing = read_optional(path)?;
-            backup_existing(path)?;
+            let path = resolve_config_path(&paths.codex_toml)?;
+            let existing = read_optional(&path)?;
+            backup_existing(&path)?;
             let merged = merge_codex_config(&existing, target)?;
-            write_private(path, &merged)?;
-            Ok(path.clone())
+            write_private(&path, &merged)?;
+            Ok(paths.codex_toml.clone())
         }
         ToolId::Generic => {
             let path = paths.generic_snippet();
@@ -465,12 +510,12 @@ pub fn disconnect_tool(tool: ToolId, paths: &ConnectPaths) -> Result<bool, Strin
         ToolId::ClaudeCode => disconnect_json(&paths.claude_json),
         ToolId::Cursor => disconnect_json(&paths.cursor_mcp),
         ToolId::Codex => {
-            let path = &paths.codex_toml;
-            let existing = read_optional(path)?;
+            let path = resolve_config_path(&paths.codex_toml)?;
+            let existing = read_optional(&path)?;
             match remove_codex_server(&existing)? {
                 Some(updated) => {
-                    backup_existing(path)?;
-                    write_private(path, &updated)?;
+                    backup_existing(&path)?;
+                    write_private(&path, &updated)?;
                     Ok(true)
                 }
                 None => Ok(false),
@@ -482,11 +527,12 @@ pub fn disconnect_tool(tool: ToolId, paths: &ConnectPaths) -> Result<bool, Strin
 }
 
 fn disconnect_json(path: &Path) -> Result<bool, String> {
-    let existing = read_optional(path)?;
+    let path = resolve_config_path(path)?;
+    let existing = read_optional(&path)?;
     match remove_json_mcp_server(&existing)? {
         Some(updated) => {
-            backup_existing(path)?;
-            write_private(path, &format!("{updated}\n"))?;
+            backup_existing(&path)?;
+            write_private(&path, &format!("{updated}\n"))?;
             Ok(true)
         }
         None => Ok(false),
@@ -509,6 +555,39 @@ pub fn existing_tool_key(tool: ToolId, paths: &ConnectPaths) -> Option<String> {
         ToolId::Codex => codex_pesto_key(&read_optional(&paths.codex_toml).ok()?),
         ToolId::Generic => json_pesto_key(&read_optional(&paths.generic_snippet()).ok()?),
         ToolId::GrokBot => json_pesto_key(&read_optional(&paths.grok_bot_snippet()).ok()?),
+    }
+}
+
+pub fn existing_tool_namespace(tool: ToolId, paths: &ConnectPaths) -> Option<String> {
+    match tool {
+        ToolId::ClaudeCode => json_pesto_namespace(&read_optional(&paths.claude_json).ok()?),
+        ToolId::Cursor => json_pesto_namespace(&read_optional(&paths.cursor_mcp).ok()?),
+        ToolId::Codex => codex_pesto_namespace(&read_optional(&paths.codex_toml).ok()?),
+        ToolId::Generic => json_pesto_namespace(&read_optional(&paths.generic_snippet()).ok()?),
+        ToolId::GrokBot => json_pesto_namespace(&read_optional(&paths.grok_bot_snippet()).ok()?),
+    }
+}
+
+pub fn choose_namespace(
+    existing: Option<String>,
+    requested: Option<String>,
+    clear: bool,
+) -> Option<String> {
+    if clear {
+        None
+    } else {
+        requested.or(existing)
+    }
+}
+
+pub fn key_matches_tool_agent(bound_agent: Option<&str>, tool: ToolId) -> bool {
+    bound_agent == Some(tool.agent_id())
+}
+
+pub fn key_reusable_for_tool(base_url: &str, key: &str, tool: ToolId) -> bool {
+    match tenant_scope(base_url, key) {
+        Ok((_, agent)) => key_matches_tool_agent(agent.as_deref(), tool),
+        Err(_) => false,
     }
 }
 
@@ -621,10 +700,6 @@ pub fn mint_tool_key(base_url: &str, admin_key: &str, tool: ToolId) -> Result<St
         return Err("The host returned an invalid API key".into());
     }
     Ok(key.to_string())
-}
-
-pub fn key_works(base_url: &str, key: &str) -> bool {
-    tenant_scope(base_url, key).is_ok()
 }
 
 pub fn verify_mcp(base_url: &str, key: &str, namespace_id: Option<&str>) -> Result<(), String> {
@@ -882,6 +957,14 @@ mod tests {
         assert!(parse_connect_args(["--list".into()]).unwrap().list);
         assert!(parse_disconnect_args(["cursor".into()]).is_ok());
         assert!(parse_disconnect_args(Vec::<String>::new()).is_err());
+        assert!(
+            parse_connect_args(["--clear-space".into()])
+                .unwrap()
+                .clear_space
+        );
+        assert!(
+            parse_connect_args(["--space".into(), "notes".into(), "--clear-space".into()]).is_err()
+        );
     }
 
     #[test]
@@ -1041,6 +1124,139 @@ bearer_token_env_var = "DOCS_TOKEN"
             existing_tool_key(ToolId::Cursor, &paths).as_deref(),
             Some("lk_synthetic")
         );
+        fs::remove_dir_all(&paths.home).unwrap();
+    }
+
+    #[cfg(unix)]
+    fn unix_mode(path: &Path) -> u32 {
+        use std::os::unix::fs::PermissionsExt;
+        fs::metadata(path).unwrap().permissions().mode() & 0o777
+    }
+
+    #[test]
+    fn private_writes_and_backups_are_owner_only() {
+        let paths = temp_paths();
+        apply_tool_config(ToolId::Generic, &paths, &sample_target()).unwrap();
+        apply_tool_config(ToolId::Cursor, &paths, &sample_target()).unwrap();
+        apply_tool_config(ToolId::Cursor, &paths, &sample_target()).unwrap();
+        #[cfg(unix)]
+        {
+            assert_eq!(unix_mode(&paths.generic_snippet()), 0o600);
+            assert_eq!(unix_mode(&paths.cursor_mcp), 0o600);
+            assert_eq!(unix_mode(&backup_path(&paths.cursor_mcp)), 0o600);
+        }
+        fs::remove_dir_all(&paths.home).unwrap();
+    }
+
+    #[test]
+    fn rerun_without_space_keeps_the_existing_default() {
+        let existing = Some("11111111-1111-1111-1111-111111111111".into());
+        assert_eq!(
+            choose_namespace(existing.clone(), None, false).as_deref(),
+            Some("11111111-1111-1111-1111-111111111111")
+        );
+        assert_eq!(
+            choose_namespace(
+                existing.clone(),
+                Some("22222222-2222-2222-2222-222222222222".into()),
+                false
+            )
+            .as_deref(),
+            Some("22222222-2222-2222-2222-222222222222")
+        );
+        assert_eq!(choose_namespace(existing, None, true), None);
+
+        let paths = temp_paths();
+        let mut target = sample_target();
+        target.namespace_id = Some("11111111-1111-1111-1111-111111111111".into());
+        apply_tool_config(ToolId::ClaudeCode, &paths, &target).unwrap();
+        apply_tool_config(ToolId::Codex, &paths, &target).unwrap();
+        assert_eq!(
+            existing_tool_namespace(ToolId::ClaudeCode, &paths).as_deref(),
+            Some("11111111-1111-1111-1111-111111111111")
+        );
+        assert_eq!(
+            existing_tool_namespace(ToolId::Codex, &paths).as_deref(),
+            Some("11111111-1111-1111-1111-111111111111")
+        );
+        fs::remove_dir_all(&paths.home).unwrap();
+    }
+
+    fn serve_tenant(agent_id: Option<&str>) -> String {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        use std::thread;
+        use std::time::Duration;
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let agent = agent_id.map(str::to_string);
+        thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            stream
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            let mut buf = [0u8; 2048];
+            let _ = stream.read(&mut buf);
+            let body = match agent {
+                Some(agent) => {
+                    format!(r#"{{"tenant_id":"local","agent_id":"{agent}","key_scope":"agent"}}"#)
+                }
+                None => r#"{"tenant_id":"local","agent_id":null,"key_scope":"tenant"}"#.into(),
+            };
+            let payload = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            let _ = stream.write_all(payload.as_bytes());
+        });
+        format!("http://127.0.0.1:{port}")
+    }
+
+    #[test]
+    fn reuse_requires_the_tool_agent_binding() {
+        assert!(key_matches_tool_agent(Some("cursor"), ToolId::Cursor));
+        assert!(!key_matches_tool_agent(Some("codex"), ToolId::Cursor));
+        assert!(!key_matches_tool_agent(None, ToolId::Cursor));
+
+        let matching = serve_tenant(Some("cursor"));
+        assert!(key_reusable_for_tool(
+            &matching,
+            "lk_synthetic",
+            ToolId::Cursor
+        ));
+
+        let other = serve_tenant(Some("codex"));
+        assert!(!key_reusable_for_tool(
+            &other,
+            "lk_synthetic",
+            ToolId::Cursor
+        ));
+
+        let admin = serve_tenant(None);
+        assert!(!key_reusable_for_tool(
+            &admin,
+            "lk_synthetic",
+            ToolId::Cursor
+        ));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rewrite_follows_a_symlinked_config() {
+        let paths = temp_paths();
+        let target = paths.home.join("real-mcp.json");
+        fs::write(&target, "{\"mcpServers\":{}}\n").unwrap();
+        fs::create_dir_all(paths.cursor_mcp.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(&target, &paths.cursor_mcp).unwrap();
+        apply_tool_config(ToolId::Cursor, &paths, &sample_target()).unwrap();
+        assert!(fs::symlink_metadata(&paths.cursor_mcp)
+            .unwrap()
+            .file_type()
+            .is_symlink());
+        let written = fs::read_to_string(&target).unwrap();
+        assert!(written.contains("lk_synthetic"));
+        assert!(json_has_pesto(&written));
         fs::remove_dir_all(&paths.home).unwrap();
     }
 }

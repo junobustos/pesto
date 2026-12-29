@@ -142,7 +142,7 @@ pub fn help_text() -> &'static str {
 Pesto client. This computer does not run the server.
 
   pesto login <url>                 Save the host URL and read the API key
-  pesto connect [--list] [--yes] [--space NAME] [tool...]
+  pesto connect [--list] [--yes] [--space NAME] [--clear-space] [tool...]
   pesto disconnect <tool>
   pesto send [--agent ID] [--namespace ID] [text]
   pesto search <query> [--namespace ID] [--limit N]
@@ -943,7 +943,8 @@ mod tests {
         );
         assert!(help.contains("pesto namespace list"));
         assert!(help.contains("pesto login <url>"));
-        assert!(help.contains("pesto connect [--list] [--yes] [--space NAME] [tool...]"));
+        assert!(help
+            .contains("pesto connect [--list] [--yes] [--space NAME] [--clear-space] [tool...]"));
         assert!(help.contains("pesto disconnect <tool>"));
         assert!(help.contains("pesto version"));
         assert!(help.contains("pesto send [--agent ID] [--namespace ID] [text]"));

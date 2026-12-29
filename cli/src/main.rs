@@ -1,10 +1,10 @@
 //! Lite Pesto client. It talks to a host and stores the API key in the OS keychain.
 use pesto::connect::{
-    apply_tool_config, disconnect_tool, discover_local_host, existing_tool_key, format_status_line,
-    grant_space_agent, grok_bot_instructions, host_healthy, key_works, mcp_url, mint_tool_key,
-    parse_connect_args, parse_disconnect_args, pick_tools_interactively, read_host_key_file,
-    redacted_snippet, resolve_space, tenant_scope, tool_connected, verify_mcp, ConnectPaths,
-    McpTarget, ToolId,
+    apply_tool_config, choose_namespace, disconnect_tool, discover_local_host, existing_tool_key,
+    existing_tool_namespace, format_status_line, grant_space_agent, grok_bot_instructions,
+    host_healthy, key_reusable_for_tool, mcp_url, mint_tool_key, parse_connect_args,
+    parse_disconnect_args, pick_tools_interactively, read_host_key_file, redacted_snippet,
+    resolve_space, tenant_scope, tool_connected, verify_mcp, ConnectPaths, McpTarget, ToolId,
 };
 use pesto::{
     config_path, health_is_pesto, help_text, http_namespace_create, http_namespace_list,
@@ -198,7 +198,14 @@ fn connect_cmd(args: impl Iterator<Item = String>) -> Result<(), String> {
         return Ok(());
     }
     for tool in tools {
-        connect_one(tool, &paths, &base_url, &admin_key, space.as_ref())?;
+        connect_one(
+            tool,
+            &paths,
+            &base_url,
+            &admin_key,
+            space.as_ref(),
+            parsed.clear_space,
+        )?;
     }
     Ok(())
 }
@@ -209,8 +216,10 @@ fn connect_one(
     base_url: &str,
     admin_key: &str,
     space: Option<&(String, String, String)>,
+    clear_space: bool,
 ) -> Result<(), String> {
-    let reused = existing_tool_key(tool, paths).filter(|key| key_works(base_url, key));
+    let reused =
+        existing_tool_key(tool, paths).filter(|key| key_reusable_for_tool(base_url, key, tool));
     let api_key = if let Some(key) = reused {
         key
     } else {
@@ -221,10 +230,15 @@ fn connect_one(
             grant_space_agent(base_url, admin_key, namespace_id, tool.agent_id())?;
         }
     }
+    let namespace_id = choose_namespace(
+        existing_tool_namespace(tool, paths),
+        space.map(|(id, _, _)| id.clone()),
+        clear_space,
+    );
     let target = McpTarget {
         url: mcp_url(base_url),
         api_key: api_key.clone(),
-        namespace_id: space.map(|(id, _, _)| id.clone()),
+        namespace_id,
     };
     let written = apply_tool_config(tool, paths, &target)?;
     verify_mcp(base_url, &api_key, target.namespace_id.as_deref())?;
