@@ -11,7 +11,7 @@ import asyncio
 import hashlib
 import secrets
 
-from pesto_core.long_term.postgres_store import PostgresMemoryStore
+from pesto_core.long_term.factory import open_memory_store
 
 
 async def main(
@@ -26,7 +26,7 @@ async def main(
     if bound == "":
         bound = None
 
-    store = PostgresMemoryStore()
+    store = open_memory_store()
     try:
         await store.setup()
         stored_label = label or "local"

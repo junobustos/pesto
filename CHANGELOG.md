@@ -5,6 +5,16 @@ All notable changes to Pesto are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- SQLite storage with sqlite-vec. A source checkout uses one database file
+  in the user data directory unless a database URL selects Postgres.
+
+### Changed
+
+- Postgres remains available for the Docker host and for an explicit
+  `PESTO_STORAGE_BACKEND=postgres` setting.
+
 ## [0.1.1] - 2026-12-29
 
 First full release.

@@ -22,6 +22,7 @@ from pesto_server.stdio import (
     authenticate_stdio,
     stdio_auth_from_env,
 )
+from tests.store_backend import STORE_BACKENDS, open_test_store
 
 
 def test_stdio_auth_requires_an_explicit_choice(monkeypatch):
@@ -185,14 +186,9 @@ async def test_stdio_local_and_admin_state_may_name_any_agent():
 DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("PESTO_DATABASE_URL")
 
 
-async def test_stdio_api_key_uses_the_database_binding():
-    if not DATABASE_URL:
-        pytest.skip("DATABASE_URL (or PESTO_DATABASE_URL) not set")
-    pytest.importorskip("psycopg")
-    pytest.importorskip("pgvector")
-    from pesto_core.long_term.postgres_store import PostgresMemoryStore
-
-    store = PostgresMemoryStore(connection_string=DATABASE_URL)
+@pytest.mark.parametrize("backend", STORE_BACKENDS)
+async def test_stdio_api_key_uses_the_database_binding(backend, tmp_path):
+    store = await open_test_store(backend, tmp_path)
     await store.setup()
     tenant = f"stdio_auth_{uuid.uuid4().hex[:8]}"
     raw_key = "lk_" + secrets.token_urlsafe(32)

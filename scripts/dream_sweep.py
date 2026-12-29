@@ -27,14 +27,16 @@ from pesto_core.config import database_url as resolve_database_url
 from pesto_core.embed import LocalEmbedder
 from pesto_core.llm import create_llm_client, resolve_llm_provider
 from pesto_core.long_term.consolidation.sweep import run_sweep
-from pesto_core.long_term.postgres_store import PostgresMemoryStore
+from pesto_core.long_term.factory import open_memory_store
 from pesto_core.memory_base import MemoryBase
 
 
 async def main() -> int:
     database_url = resolve_database_url()
     gemini_api_key = os.environ.get("GEMINI_API_KEY")
-    if not database_url:
+    from pesto_core.config import storage_backend
+
+    if storage_backend() == "postgres" and not database_url:
         print("DATABASE_URL is required", file=sys.stderr)
         return 2
     if resolve_llm_provider() == "gemini" and not gemini_api_key:
@@ -44,7 +46,7 @@ async def main() -> int:
 
     lease_hours = float(os.environ.get("DREAM_JANITOR_LEASE_HOURS", "2"))
 
-    store = PostgresMemoryStore(connection_string=database_url)
+    store = open_memory_store(connection_string=database_url or None)
     await store.setup()
     try:
         embedder = LocalEmbedder()

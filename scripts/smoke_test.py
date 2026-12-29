@@ -17,7 +17,7 @@ from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
 
 from pesto_core.llm import resolve_llm_provider
-from pesto_core.long_term.postgres_store import PostgresMemoryStore
+from pesto_core.long_term.factory import open_memory_store
 
 EXPECTED_TOOLS = {
     "add_memory",
@@ -54,7 +54,8 @@ async def main() -> None:
             "Smoke checks require a local model; hosted calls are disabled."
         )
     timeout = float(os.environ.get("PESTO_SMOKE_TIMEOUT", "600"))
-    store = PostgresMemoryStore()
+    store = open_memory_store()
+    await store.setup()
     tenants = [f"pesto-smoke-{uuid.uuid4().hex}" for _ in range(2)]
     keys = ["lk_" + secrets.token_urlsafe(32) for _ in tenants]
     base_url = "http://127.0.0.1:8080"

@@ -8,15 +8,15 @@ from dotenv import load_dotenv
 
 from ..embed import LocalEmbedder
 from ..llm import create_llm_client
-from ..long_term.postgres_store import PostgresMemoryStore
+from ..long_term.factory import open_memory_store
 from ..memory_base import MemoryBase
 
 
-async def build_memory_base() -> tuple[MemoryBase, PostgresMemoryStore, str, str]:
-    """Create a MemoryBase backed by Postgres.
+async def build_memory_base() -> tuple[MemoryBase, object, str, str]:
+    """Create a MemoryBase backed by the configured store.
 
     Returns (base, store, tenant_id, agent_id).
-    Raises ``ValueError`` if DATABASE_URL is unset.
+    SQLite is the default. Postgres is used when a database URL is set.
     """
     # Priority: process env > credentials file > .env
     # (load_credentials uses setdefault; load_dotenv does not override either)
@@ -24,7 +24,7 @@ async def build_memory_base() -> tuple[MemoryBase, PostgresMemoryStore, str, str
     tenant_id = os.environ.get("PESTO_TENANT_ID", "default")
     agent_id = os.environ.get("PESTO_AGENT_ID", "default")
     llm_client = create_llm_client()
-    store = PostgresMemoryStore()
+    store = open_memory_store()
     await store.setup()
     base = MemoryBase(
         embedder=LocalEmbedder(),

@@ -23,6 +23,7 @@ from pesto_core.long_term.consolidation.supersede import candidate_pairs
 from pesto_core.long_term.links import linking_tags, pairs_from_shared_tags
 from pesto_core.reference_frame.config import apply_constraints
 from pesto_core.reference_frame.schemas import LINKING_DOMAINS, ReferenceFrame
+from tests.store_backend import STORE_BACKENDS, open_test_store
 
 FREEZE_OLD = "the hiring freeze is still in effect"
 FREEZE_NEW = "the hiring freeze has been lifted"
@@ -464,15 +465,15 @@ class _VectorEmbedder:
         return vectors
 
 
-@pytest.mark.skipif(not DATABASE_URL, reason="DATABASE_URL not set")
-async def test_eight_memories_round_trip_on_postgres(tenant):
+@pytest.mark.parametrize("backend", STORE_BACKENDS)
+async def test_eight_memories_round_trip_on_postgres(tenant, backend, tmp_path):
     from sqlalchemy import text
 
-    from pesto_core.long_term.postgres_store import PostgresMemoryStore
     from pesto_core.long_term.rederive import rederive_batch
     from pesto_core.memory_base import MemoryBase
 
-    async with PostgresMemoryStore(connection_string=DATABASE_URL) as store:
+    store = await open_test_store(backend, tmp_path)
+    try:
         base = MemoryBase(
             _VectorEmbedder(),
             store=store,
@@ -611,3 +612,5 @@ async def test_eight_memories_round_trip_on_postgres(tenant):
         again = await store.get_action_subgraphs(tenant, [pizza_id])
         assert "positive" not in again[0]["goals"]
         assert "tacos" in again[0]["entities"]
+    finally:
+        await store.close()

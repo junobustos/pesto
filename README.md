@@ -20,7 +20,7 @@ Full documentation: [litica.org/pesto/docs](https://litica.org/pesto/docs). Ques
 
 ## Install
 
-Requires Docker. These commands follow the latest GitHub release.
+The Docker installers below still use Postgres. A source checkout stores memory in a SQLite file by default. These commands follow the latest GitHub release.
 
 macOS and Linux:
 

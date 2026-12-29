@@ -45,12 +45,15 @@ async def build_production_state() -> AppState:
 
     from pesto_core.embed import LocalEmbedder
     from pesto_core.llm import create_llm_client
-    from pesto_core.long_term.postgres_store import PostgresMemoryStore
+    from pesto_core.long_term.factory import open_memory_store
 
     from .instances import MemoryBasePool
 
     llm_client = create_llm_client(gemini_api_key=config.gemini_api_key)
-    store = PostgresMemoryStore(connection_string=config.database_url)
+    store = open_memory_store(
+        connection_string=config.database_url or None,
+        sqlite_path=config.sqlite_path or None,
+    )
     try:
         await store.setup()
         embedder = LocalEmbedder()

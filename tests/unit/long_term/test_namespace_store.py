@@ -8,9 +8,7 @@ import pytest_asyncio
 
 from pesto_core.memory_base.schemas import Memory
 from pesto_core.reference_frame.schemas import ReferenceFrame
-
-pytest.importorskip("psycopg")
-pytest.importorskip("pgvector")
+from tests.store_backend import STORE_BACKENDS, open_test_store
 
 DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("PESTO_DATABASE_URL")
 
@@ -37,6 +35,11 @@ def test_postgres_store_has_namespace_methods():
     for method in expected:
         attr = getattr(PostgresMemoryStore, method, None)
         assert callable(attr), f"PostgresMemoryStore.{method} is not callable"
+    from pesto_core.long_term.sqlite_store import SqliteMemoryStore
+
+    for method in expected:
+        attr = getattr(SqliteMemoryStore, method, None)
+        assert callable(attr), f"SqliteMemoryStore.{method} is not callable"
 
 
 # ---------------------------------------------------------------------------
@@ -44,14 +47,13 @@ def test_postgres_store_has_namespace_methods():
 # ---------------------------------------------------------------------------
 
 
-@pytest_asyncio.fixture(scope="module", loop_scope="module")
-async def store():
-    if not DATABASE_URL:
-        pytest.skip("DATABASE_URL (or PESTO_DATABASE_URL) not set")
-    from pesto_core.long_term.postgres_store import PostgresMemoryStore
-
-    async with PostgresMemoryStore(connection_string=DATABASE_URL) as s:
-        yield s
+@pytest_asyncio.fixture(scope="module", loop_scope="module", params=STORE_BACKENDS)
+async def store(request, tmp_path_factory):
+    store = await open_test_store(request.param, tmp_path_factory.mktemp("store"))
+    try:
+        yield store
+    finally:
+        await store.close()
 
 
 @pytest.fixture

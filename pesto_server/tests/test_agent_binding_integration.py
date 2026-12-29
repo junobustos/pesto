@@ -20,9 +20,7 @@ from pesto_core.long_term.schema import api_keys
 from pesto_core.memory_base.schemas import Memory
 from pesto_core.reference_frame.schemas import ReferenceFrame
 from pesto_server.app import create_app
-
-pytest.importorskip("psycopg")
-pytest.importorskip("pgvector")
+from tests.store_backend import STORE_BACKENDS, open_test_store
 
 DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("PESTO_DATABASE_URL")
 _MCP = {
@@ -31,16 +29,13 @@ _MCP = {
 }
 
 
-@pytest_asyncio.fixture(scope="module", loop_scope="module")
-async def store():
-    if not DATABASE_URL:
-        pytest.skip("DATABASE_URL (or PESTO_DATABASE_URL) not set")
-    from pesto_core.long_term.postgres_store import PostgresMemoryStore
-
-    store = PostgresMemoryStore(connection_string=DATABASE_URL)
-    await store.setup()
-    yield store
-    await store.close()
+@pytest_asyncio.fixture(scope="module", loop_scope="module", params=STORE_BACKENDS)
+async def store(request, tmp_path_factory):
+    store = await open_test_store(request.param, tmp_path_factory.mktemp("store"))
+    try:
+        yield store
+    finally:
+        await store.close()
 
 
 @pytest.fixture

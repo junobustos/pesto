@@ -12,16 +12,15 @@ import pytest
 from asgi_lifespan import LifespanManager
 from httpx import ASGITransport, AsyncClient
 
-from pesto_core.long_term.postgres_store import PostgresMemoryStore
 from pesto_server.app import create_app, get_app_state
+from tests.store_backend import STORE_BACKENDS, open_test_store
 
 DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("PESTO_DATABASE_URL")
 
 
-async def test_dream_report_and_trigger_authorization():
-    if not DATABASE_URL:
-        pytest.skip("Disposable DATABASE_URL not set")
-    store = PostgresMemoryStore(connection_string=DATABASE_URL)
+@pytest.mark.parametrize("backend", STORE_BACKENDS)
+async def test_dream_report_and_trigger_authorization(backend, tmp_path):
+    store = await open_test_store(backend, tmp_path)
     await store.setup()
     tenant = "test_dream_" + uuid.uuid4().hex[:8]
     other_tenant = "test_dream_" + uuid.uuid4().hex[:8]
@@ -157,12 +156,11 @@ async def test_dream_report_and_trigger_authorization():
         await store.close()
 
 
-async def test_dream_background_pass_persists_report():
+@pytest.mark.parametrize("backend", STORE_BACKENDS)
+async def test_dream_background_pass_persists_report(backend, tmp_path):
     from unittest.mock import AsyncMock
 
-    if not DATABASE_URL:
-        pytest.skip("Disposable DATABASE_URL not set")
-    store = PostgresMemoryStore(connection_string=DATABASE_URL)
+    store = await open_test_store(backend, tmp_path)
     await store.setup()
     tenant = "test_dream_" + uuid.uuid4().hex[:8]
     raw = "lk_" + secrets.token_urlsafe(32)

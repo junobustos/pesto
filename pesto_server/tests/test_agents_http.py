@@ -12,6 +12,7 @@ from httpx import ASGITransport, AsyncClient
 
 from pesto_core.memory_base.schemas import Memory
 from pesto_core.reference_frame.schemas import ReferenceFrame
+from tests.store_backend import STORE_BACKENDS, open_test_store
 
 DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("PESTO_DATABASE_URL")
 
@@ -20,13 +21,11 @@ def _frame():
     return Memory(action="note", reference_frame=ReferenceFrame())
 
 
-async def test_agent_access_lifecycle_keeps_shared_memories():
-    if not DATABASE_URL:
-        pytest.skip("Disposable DATABASE_URL not set")
-    from pesto_core.long_term.postgres_store import PostgresMemoryStore
+@pytest.mark.parametrize("backend", STORE_BACKENDS)
+async def test_agent_access_lifecycle_keeps_shared_memories(backend, tmp_path):
     from pesto_server.app import create_app
 
-    store = PostgresMemoryStore(connection_string=DATABASE_URL)
+    store = await open_test_store(backend, tmp_path)
     await store.setup()
     tenant = "test_agents_" + uuid.uuid4().hex[:8]
     try:

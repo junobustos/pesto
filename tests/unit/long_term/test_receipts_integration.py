@@ -22,24 +22,19 @@ from pesto_core.long_term.receipts import DREAM_MERGE_REASON, DREAM_SUPERSEDE_RE
 from pesto_core.long_term.schema import api_keys
 from pesto_core.memory_base.schemas import Memory
 from pesto_core.reference_frame.schemas import ReferenceFrame
-
-pytest.importorskip("psycopg")
-pytest.importorskip("pgvector")
+from tests.store_backend import STORE_BACKENDS, open_test_store
 
 DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("PESTO_DATABASE_URL")
 VEC = [0.2] * 384
 
 
-@pytest.fixture(scope="module")
-async def store():
-    if not DATABASE_URL:
-        pytest.skip("DATABASE_URL not set")
-    from pesto_core.long_term.postgres_store import PostgresMemoryStore
-
-    opened = PostgresMemoryStore(connection_string=DATABASE_URL)
-    await opened.setup()
-    yield opened
-    await opened.close()
+@pytest.fixture(scope="module", params=STORE_BACKENDS)
+async def store(request, tmp_path_factory):
+    opened = await open_test_store(request.param, tmp_path_factory.mktemp("store"))
+    try:
+        yield opened
+    finally:
+        await opened.close()
 
 
 @pytest.fixture

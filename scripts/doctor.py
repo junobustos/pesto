@@ -3,24 +3,24 @@
 import asyncio
 import sys
 
-from sqlalchemy import text
-
 from pesto_core.llm import create_llm_client, resolve_llm_provider
-from pesto_core.long_term.postgres_store import PostgresMemoryStore
+from pesto_core.long_term.factory import open_memory_store
 
 
 async def main() -> int:
     failures = 0
     try:
-        store = PostgresMemoryStore()
+        store = open_memory_store()
         try:
-            async with store._engine.connect() as conn:
-                await conn.execute(text("SELECT 1 FROM alembic_version LIMIT 1"))
+            await store.setup()
+            status = await store.get_service_status("default")
+            if not status.get("db"):
+                raise RuntimeError("database check failed")
             print("PASS database and migration metadata are reachable")
         finally:
             await store.close()
     except Exception:
-        print("FAIL database: check docker compose ps and server startup logs")
+        print("FAIL database: check SQLite or Postgres and server logs")
         failures += 1
     try:
         if resolve_llm_provider() != "local":

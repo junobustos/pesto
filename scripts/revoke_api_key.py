@@ -7,12 +7,12 @@ import sys
 
 from sqlalchemy import select
 
-from pesto_core.long_term.postgres_store import PostgresMemoryStore
+from pesto_core.long_term.factory import open_memory_store
 from pesto_core.long_term.schema import api_keys
 
 
 async def main(key_id: int | None, plaintext_key: str | None) -> None:
-    store = PostgresMemoryStore()
+    store = open_memory_store()
     await store.setup()
 
     if key_id is None:

@@ -128,14 +128,14 @@ async def _identity(
 
 
 async def _import(args: argparse.Namespace) -> int:
-    from pesto_core.long_term.postgres_store import PostgresMemoryStore
+    from pesto_core.long_term.factory import open_memory_store
 
     api_key, error, local = _credentials(args)
     if error:
         print(error, file=sys.stderr)
         return 2
     bundle = load_bundle(args.wiki, lenient=args.lenient)
-    store = PostgresMemoryStore()
+    store = open_memory_store()
     try:
         await store.setup()
         if local:

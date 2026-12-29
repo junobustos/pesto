@@ -50,6 +50,9 @@ class LocalEmbedder:
     def _get_model(self):
         with self._model_lock:
             if self._model is None:
+                if os.environ.get("PESTO_EMBED_STUB") == "1":
+                    self._model = _StubEmbedder()
+                    return self._model
                 from sentence_transformers import SentenceTransformer
 
                 self._model = SentenceTransformer(
@@ -93,3 +96,43 @@ class LocalEmbedder:
             return []
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(_EXECUTOR, self._embed_batch_sync, texts)
+
+
+class _StubEmbedder:
+    """Deterministic 384-d vectors for CI smoke tests.
+
+    Shared tokens land in the same buckets so a search can find a note
+    that uses the same words. This is not a substitute for MiniLM.
+    """
+
+    def encode(self, texts, convert_to_numpy=True):
+        import numpy as np
+
+        single = isinstance(texts, str)
+        items = [texts] if single else list(texts)
+        rows = [_stub_vector(text) for text in items]
+        matrix = np.asarray(rows, dtype=float)
+        if single:
+            return matrix[0]
+        return matrix
+
+
+def _stub_vector(text: str) -> list[float]:
+    import hashlib
+    import math
+
+    vec = [0.0] * 384
+    tokens = [
+        token
+        for token in "".join(ch.lower() if ch.isalnum() else " " for ch in text).split()
+        if token
+    ]
+    if not tokens:
+        vec[0] = 1.0
+        return vec
+    for token in tokens:
+        digest = hashlib.sha256(token.encode()).digest()
+        index = int.from_bytes(digest[:2], "little") % 384
+        vec[index] += 1.0
+    norm = math.sqrt(sum(value * value for value in vec)) or 1.0
+    return [value / norm for value in vec]

@@ -65,10 +65,13 @@ class PestoSystem:
         self.llm = None
 
     async def setup(self) -> None:
+        from pesto_core.config import storage_backend
+
+        backend = storage_backend()
         url = os.environ.get("DATABASE_URL") or os.environ.get("PESTO_DATABASE_URL")
-        if not url:
+        if backend == "postgres" and not url:
             raise SystemUnavailableError(
-                "DATABASE_URL is not set. Pesto evals need a disposable "
+                "DATABASE_URL is not set. Postgres evals need a disposable "
                 "Postgres with pgvector. Nothing was scored."
             )
         if not os.environ.get("PESTO_LLM_BASE_URL") or not os.environ.get(
@@ -80,11 +83,11 @@ class PestoSystem:
             )
         from evals.llm import ContextLockedLLM
         from pesto_core.embed.local_client import LocalEmbedder
-        from pesto_core.long_term.postgres_store import PostgresMemoryStore
+        from pesto_core.long_term.factory import open_memory_store
 
         self.llm = _LockedTemperature(ContextLockedLLM())
         self.embedder = LocalEmbedder()
-        self.store = PostgresMemoryStore(connection_string=url)
+        self.store = open_memory_store(connection_string=url or None)
         await self.store.setup()
 
     async def aclose(self) -> None:
