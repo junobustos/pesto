@@ -18,19 +18,23 @@ PUBLIC_DOCS = [
 
 def test_readme_is_short_and_leads_with_install():
     lines = README.splitlines()
-    assert 40 <= len(lines) <= 70
+    assert 40 <= len(lines) <= 72
+    assert "Pesto is a Litica project." in README
     assert "Local memory for your AI agents, by" in README
-    assert "include_prereleases" in README
-    assert "https://github.com/junobustos/pesto/releases" in README
-    assert "releases/latest" not in README
+    assert "include_prereleases" not in README
+    assert "https://github.com/junobustos/pesto/releases/latest" in README
+    assert "releases/latest/download/install-host.sh" in README
+    assert "releases/latest/download/install-host.ps1" in README
     assert "curl -fsSL" in README
     assert "https://litica.org/pesto/docs" in README
     assert "https://litica.org/pesto/docs/install" in README
     assert "https://litica.org/pesto/docs/quickstart" in README
     assert "docs/architecture.md" in README
     assert "CONTRIBUTING.md" in README
+    assert "CHANGELOG.md" in README
     assert "https://github.com/junobustos/pesto/discussions" in README
     assert "litica.org" in README
+    assert "v0.1.0" not in README
     assert "docs/quickstart.md" not in README
     assert "docs/install.md" not in README
     assert "docs/nav.json" not in README

@@ -58,6 +58,21 @@ async def test_cors_preflight_and_actual_request(monkeypatch):
     assert resp.headers["access-control-allow-origin"] == _ORIGIN
     assert "x-api-key" in resp.headers["access-control-allow-headers"].lower()
 
+    for method in ("PATCH", "PUT"):
+        resp = await _request(
+            _make_store(),
+            "OPTIONS",
+            "/topics/lookup",
+            {
+                "Origin": _ORIGIN,
+                "Access-Control-Request-Method": method,
+                "Access-Control-Request-Headers": "x-api-key,content-type",
+            },
+        )
+        assert resp.status_code == 200
+        allowed = resp.headers["access-control-allow-methods"].upper()
+        assert method in allowed
+
     # actual request carries the allow-origin header
     resp = await _request(
         _make_store(),

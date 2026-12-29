@@ -175,7 +175,7 @@ def create_app(*, store: "object | None" = None) -> FastAPI:
         application.add_middleware(
             CORSMiddleware,
             allow_origins=cors_origins,
-            allow_methods=["GET", "POST", "DELETE"],
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
             allow_headers=["X-API-Key", "Content-Type"],
             max_age=600,
         )

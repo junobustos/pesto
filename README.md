@@ -7,10 +7,12 @@
 <p align="center">Local memory for your AI agents, by <a href="https://litica.org">Litica</a>.</p>
 
 <p align="center">
-  <a href="https://github.com/junobustos/pesto/releases"><img src="https://img.shields.io/github/v/release/junobustos/pesto?include_prereleases&label=release" alt="Release"></a>
+  <a href="https://github.com/junobustos/pesto/releases/latest"><img src="https://img.shields.io/github/v/release/junobustos/pesto?label=release" alt="Release"></a>
   <a href="https://github.com/junobustos/pesto/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/junobustos/pesto/test.yml?branch=main&label=CI" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
 </p>
+
+Pesto is a Litica project.
 
 Pesto runs a local memory server on your machine. Store notes, search them, and connect agents over MCP. Shared context lives in Spaces. Private memory stays in Only you.
 
@@ -18,13 +20,21 @@ Full documentation: [litica.org/pesto/docs](https://litica.org/pesto/docs). Ques
 
 ## Install
 
-Requires Docker.
+Requires Docker. These commands follow the latest GitHub release.
+
+macOS and Linux:
 
 ```sh
-curl -fsSL https://github.com/junobustos/pesto/releases/download/v0.1.0/install-host.sh | sh
+curl -fsSL https://github.com/junobustos/pesto/releases/latest/download/install-host.sh | sh
 ```
 
-That command installs Pesto on macOS. Linux, Windows, and source checkout steps are in the [install guide](https://litica.org/pesto/docs/install).
+Windows:
+
+```powershell
+irm https://github.com/junobustos/pesto/releases/latest/download/install-host.ps1 | iex
+```
+
+Source checkout steps are in the [install guide](https://litica.org/pesto/docs/install).
 
 ## Quickstart
 

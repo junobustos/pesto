@@ -5,6 +5,10 @@ All notable changes to Pesto are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-29
+
+First full release.
+
 ### Added
 
 - `pesto connect` plugs Pesto into Claude Code, Codex, Cursor, and other MCP
@@ -13,6 +17,7 @@ All notable changes to Pesto are recorded here. The format follows
 - Receipts and undo. Every memory keeps a receipt of who wrote it and why
   it changed. An archived, deleted, or superseded memory can be restored.
 - Prebuilt host image `ghcr.io/junobustos/pesto-host`.
+- Linux `pesto` CLI on x86_64, installed with the host.
 - Five-minute setup in the [quickstart](https://litica.org/pesto/docs/quickstart).
 - Product demo in [examples/quickstart-demo/](examples/quickstart-demo/).
 - Memory benchmark suite in [evals/](evals/README.md). The public method is
@@ -23,12 +28,13 @@ All notable changes to Pesto are recorded here. The format follows
 ### Changed
 
 - New glass logo.
-- Host installers pull the prebuilt GHCR image and fall back
-  to a local build when the image is not available. Compose uses
-  `PESTO_IMAGE` when it is set, and otherwise builds `pesto:local`.
-- Linux host install via the `install-host.sh` script on `main`. The
-  installer attached to the v0.1.0 release stops on Linux.
-- Windows one-line install via `scripts/install.ps1`.
+- Host installers follow the latest GitHub release and pull the prebuilt
+  GHCR image, then fall back to a local build when the image is not
+  available. Compose uses `PESTO_IMAGE` when it is set, and otherwise
+  builds `pesto:local`.
+- Linux host install via `install-host.sh`. Windows host install via the
+  release `install-host.ps1` asset.
+- CORS allows PATCH and PUT for browser clients that edit topics.
 - Deleting a memory is now a soft delete that can be undone.
 - Public docs now keep licensing information and the memory benchmark method.
   Eval reports and local baselines stay out of the repository.
@@ -55,5 +61,6 @@ First public preview.
 - Wiki import, API keys, a macOS desktop app, and the `pesto` CLI.
 - Host installers for a Docker Compose project named `pesto-host`.
 
-[Unreleased]: https://github.com/junobustos/pesto/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/junobustos/pesto/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/junobustos/pesto/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/junobustos/pesto/releases/tag/v0.1.0
