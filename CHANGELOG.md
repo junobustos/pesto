@@ -5,14 +5,10 @@ All notable changes to Pesto are recorded here. The format follows
 
 ## [Unreleased]
 
-### Added
+## [0.1.2] - 2026-12-29
 
-- Desktop first launch can set up Pesto on this computer, including the
-  container runtime when it is missing.
-- Host installers detect, install, and start that runtime. Use
-  `--no-install-runtime` or `-NoInstallRuntime` to skip the install.
-- The Mac client installer tells people to open an unsigned app from
-  System Settings, Privacy & Security, Open Anyway.
+The app now sets up everything it needs on first launch. Regular users do
+not need a separate Docker install.
 
 ## [0.1.1] - 2026-12-29
 
@@ -70,6 +66,7 @@ First public preview.
 - Wiki import, API keys, a macOS desktop app, and the `pesto` CLI.
 - Host installers for a Docker Compose project named `pesto-host`.
 
-[Unreleased]: https://github.com/junobustos/pesto/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/junobustos/pesto/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/junobustos/pesto/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/junobustos/pesto/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/junobustos/pesto/releases/tag/v0.1.0

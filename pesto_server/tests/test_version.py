@@ -26,4 +26,4 @@ def test_server_version_reads_pyproject_when_the_package_is_not_installed(
         "version"
     ]
     assert version_module.server_version() == expected
-    assert expected == "0.1.1"
+    assert expected == "0.1.2"

@@ -1,6 +1,6 @@
 [package]
 name = "pesto"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 description = "Lite Pesto client: log in to a host, send memories, import a wiki, and check status."
 license = "MIT"
