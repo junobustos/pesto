@@ -12,6 +12,7 @@ on:
       - 'scripts/ensure-runtime.ps1'
       - 'scripts/install-host.sh'
       - 'scripts/install-host.ps1'
+      - 'scripts/install-client.sh'
   push:
     branches: [main]
     paths:
@@ -25,6 +26,7 @@ on:
       - 'scripts/ensure-runtime.ps1'
       - 'scripts/install-host.sh'
       - 'scripts/install-host.ps1'
+      - 'scripts/install-client.sh'
   workflow_dispatch:
 
 permissions:
