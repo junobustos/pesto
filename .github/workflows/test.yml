@@ -51,8 +51,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pdm-project/setup-pdm@v4
+        with:
+          python-version: "3.13"
+          version: "2.26.6"
+          cache: false
+      - run: pdm sync -G server
+      - name: Start SQLite server and check health, add, and search
+        run: pdm run python scripts/sqlite_smoke.py
+
+  sqlite-smoke-macos:
+    # Queue this after the Linux tests so the macOS runner request is not
+    # made at the same moment as the Desktop macOS build.
+    needs: tests
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
