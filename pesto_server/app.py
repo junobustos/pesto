@@ -21,7 +21,9 @@ from .auth import (
     _bound_agent_id_var,
     _tenant_id_var,
     authenticate,
+    default_namespace_from_header,
     prepare_bound_mcp_body,
+    prepare_default_namespace_mcp_body,
 )
 from .ratelimit import enforce_rate_limit
 from .routes.dream import router as dream_router
@@ -113,17 +115,27 @@ def create_app(*, store: "object | None" = None) -> FastAPI:
             key_token = _api_key_id_var.set(record.api_key_id)
             agent_token = _bound_agent_id_var.set(record.agent_id)
             try:
-                if (
-                    record.agent_id is not None
-                    and request.method == "POST"
-                    and request.url.path.startswith("/mcp")
-                ):
-                    screened = prepare_bound_mcp_body(
-                        await request.body(), record.agent_id
-                    )
-                    if isinstance(screened, JSONResponse):
-                        return screened
-                    request._body = screened
+                if request.method == "POST" and request.url.path.startswith("/mcp"):
+                    body = await request.body()
+                    try:
+                        default_namespace = default_namespace_from_header(
+                            request.headers.get("X-Pesto-Namespace")
+                        )
+                    except HTTPException as exc:
+                        return JSONResponse(
+                            status_code=exc.status_code,
+                            content={"detail": exc.detail},
+                        )
+                    if default_namespace is not None:
+                        body = prepare_default_namespace_mcp_body(
+                            body, default_namespace
+                        )
+                    if record.agent_id is not None:
+                        screened = prepare_bound_mcp_body(body, record.agent_id)
+                        if isinstance(screened, JSONResponse):
+                            return screened
+                        body = screened
+                    request._body = body
                 response = await call_next(request)
             finally:
                 _tenant_id_var.reset(token)

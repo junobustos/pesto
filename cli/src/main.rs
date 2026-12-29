@@ -1,4 +1,11 @@
 //! Lite Pesto client. It talks to a host and stores the API key in the OS keychain.
+use pesto::connect::{
+    apply_tool_config, disconnect_tool, discover_local_host, existing_tool_key, format_status_line,
+    grant_space_agent, grok_bot_instructions, host_healthy, key_works, mcp_url, mint_tool_key,
+    parse_connect_args, parse_disconnect_args, pick_tools_interactively, read_host_key_file,
+    redacted_snippet, resolve_space, tenant_scope, tool_connected, verify_mcp, ConnectPaths,
+    McpTarget, ToolId,
+};
 use pesto::{
     config_path, health_is_pesto, help_text, http_namespace_create, http_namespace_list,
     http_purge, http_receipt, http_search, http_undo, import_error, load_config, memory_body,
@@ -17,6 +24,8 @@ fn main() {
     let command = args.next().unwrap_or_else(|| "help".into());
     let result = match command.as_str() {
         "login" => login(args),
+        "connect" => connect_cmd(args),
+        "disconnect" => disconnect_cmd(args),
         "send" => send(args),
         "search" => search(args),
         "receipt" => receipt(args),
@@ -114,6 +123,172 @@ fn saved() -> Result<(ClientConfig, String), String> {
         return Err("The saved API key is invalid. Run pesto login again.".into());
     }
     Ok((config, key))
+}
+
+fn connect_host() -> Result<(String, String), String> {
+    if let Ok((config, key)) = saved() {
+        host_healthy(&config.base_url)?;
+        return Ok((config.base_url, key));
+    }
+    let paths = ConnectPaths::from_env();
+    let url = std::env::var("PESTO_URL")
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+        .map(|value| normalize_url(&value))
+        .transpose()?
+        .or_else(discover_local_host)
+        .ok_or("Run pesto login <url> first, or start a local host.")?;
+    host_healthy(&url)?;
+    let key = std::env::var("PESTO_API_KEY")
+        .ok()
+        .filter(|value| valid_key(value))
+        .or_else(|| read_host_key_file(&paths))
+        .ok_or("Run pesto login <url> first, or set PESTO_API_KEY.")?;
+    Ok((url, key))
+}
+
+fn connect_cmd(args: impl Iterator<Item = String>) -> Result<(), String> {
+    let parsed = parse_connect_args(args)?;
+    let paths = ConnectPaths::from_env();
+    if parsed.list {
+        return list_connect(&paths);
+    }
+    let (base_url, admin_key) = connect_host()?;
+    let (_, bound_agent) = tenant_scope(&base_url, &admin_key)?;
+    if bound_agent.is_some() {
+        return Err(
+            "Connect needs a tenant-admin key so each tool can get its own agent key.".into(),
+        );
+    }
+    let space = if let Some(name) = parsed.space.as_deref() {
+        Some(resolve_space(&base_url, &admin_key, name)?)
+    } else {
+        None
+    };
+    let mut tools = parsed.tools;
+    if tools.is_empty() {
+        if parsed.yes {
+            tools = pesto::connect::detected_writable_tools(&paths);
+            if tools.is_empty() {
+                return Err(
+                    "No supported tools were detected. Name a tool, or pass generic.".into(),
+                );
+            }
+        } else if io::IsTerminal::is_terminal(&io::stdin()) {
+            tools = pick_tools_interactively(&paths)?;
+        } else {
+            return Err(
+                "Name the tools to connect, or pass --yes to connect detected tools.".into(),
+            );
+        }
+    } else if !parsed.yes && io::IsTerminal::is_terminal(&io::stdin()) {
+        let names = tools
+            .iter()
+            .map(|tool| tool.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let answer = pesto::connect::prompt_line(&format!("Connect {names}? [Y/n] "))?;
+        if matches!(answer.to_ascii_lowercase().as_str(), "n" | "no") {
+            println!("No tools were changed.");
+            return Ok(());
+        }
+    }
+    if tools.is_empty() {
+        println!("No tools were selected.");
+        return Ok(());
+    }
+    for tool in tools {
+        connect_one(tool, &paths, &base_url, &admin_key, space.as_ref())?;
+    }
+    Ok(())
+}
+
+fn connect_one(
+    tool: ToolId,
+    paths: &ConnectPaths,
+    base_url: &str,
+    admin_key: &str,
+    space: Option<&(String, String, String)>,
+) -> Result<(), String> {
+    let reused = existing_tool_key(tool, paths).filter(|key| key_works(base_url, key));
+    let api_key = if let Some(key) = reused {
+        key
+    } else {
+        mint_tool_key(base_url, admin_key, tool)?
+    };
+    if let Some((namespace_id, _, write_policy)) = space {
+        if write_policy != "open" {
+            grant_space_agent(base_url, admin_key, namespace_id, tool.agent_id())?;
+        }
+    }
+    let target = McpTarget {
+        url: mcp_url(base_url),
+        api_key: api_key.clone(),
+        namespace_id: space.map(|(id, _, _)| id.clone()),
+    };
+    let written = apply_tool_config(tool, paths, &target)?;
+    verify_mcp(base_url, &api_key, target.namespace_id.as_deref())?;
+    match tool {
+        ToolId::GrokBot => {
+            println!(
+                "{}",
+                grok_bot_instructions(
+                    &target.url,
+                    &written,
+                    space.map(|(_, name, _)| name.as_str())
+                )
+            );
+        }
+        ToolId::Generic => {
+            println!("Wrote a generic MCP snippet to {}.", written.display());
+            println!("{}", redacted_snippet(&target));
+        }
+        other => {
+            println!(
+                "Connected {}. Config: {}. MCP initialize succeeded.",
+                other.as_str(),
+                written.display()
+            );
+        }
+    }
+    if let Some((_, name, _)) = space {
+        println!("Default Space: {name}");
+    }
+    Ok(())
+}
+
+fn list_connect(paths: &ConnectPaths) -> Result<(), String> {
+    let host = connect_host().ok();
+    for tool in [
+        ToolId::ClaudeCode,
+        ToolId::Codex,
+        ToolId::Cursor,
+        ToolId::GrokBot,
+        ToolId::Generic,
+    ] {
+        let verified = match (&host, existing_tool_key(tool, paths)) {
+            (Some((url, _)), Some(key)) if tool_connected(tool, paths) => {
+                Some(verify_mcp(url, &key, None).is_ok())
+            }
+            _ => None,
+        };
+        println!("{}", format_status_line(tool, paths, verified));
+    }
+    Ok(())
+}
+
+fn disconnect_cmd(args: impl Iterator<Item = String>) -> Result<(), String> {
+    let tool = parse_disconnect_args(args)?;
+    let paths = ConnectPaths::from_env();
+    if disconnect_tool(tool, &paths)? {
+        println!("Removed Pesto from {}.", tool.as_str());
+        if tool == ToolId::GrokBot {
+            println!("Remove the pesto connector in Grok Bot if it is still installed.");
+        }
+        Ok(())
+    } else {
+        Err(format!("Pesto is not connected in {}.", tool.as_str()))
+    }
 }
 
 fn search(args: impl Iterator<Item = String>) -> Result<(), String> {
