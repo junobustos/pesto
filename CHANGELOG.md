@@ -11,6 +11,8 @@ All notable changes to Pesto are recorded here. The format follows
   container runtime when it is missing.
 - Host installers detect, install, and start that runtime. Use
   `--no-install-runtime` or `-NoInstallRuntime` to skip the install.
+- The Mac client installer tells people to open an unsigned app from
+  System Settings, Privacy & Security, Open Anyway.
 
 ## [0.1.1] - 2026-12-29
 

@@ -363,5 +363,5 @@ cp -R "$volume/Pesto.app" "$HOME/Applications/Pesto.app"
 hdiutil detach "$volume" >/dev/null
 place_pesto pesto-cli-macos-universal
 echo "Installed Pesto.app in $HOME/Applications."
-echo "The app is unsigned. If macOS blocks it, right-click Pesto.app in Finder, choose Open, then Open again."
+echo "The app is unsigned. If macOS blocks it, open System Settings, choose Privacy & Security, then click Open Anyway."
 echo "This install is the client only. It does not set up a host."

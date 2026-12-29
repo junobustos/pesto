@@ -50,7 +50,9 @@ def test_client_installer_has_no_host_dependencies():
     assert "releases/latest/download" in HOST
     assert "pesto-cli-macos-universal" in CLIENT
     assert "AppImage" not in CLIENT
-    assert "right-click" in CLIENT
+    assert "Open Anyway" in CLIENT
+    assert "Privacy & Security" in CLIENT
+    assert "right-click" not in CLIENT
 
 
 def test_host_installer_uses_plain_docker_and_prompts_before_sudo():
