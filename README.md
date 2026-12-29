@@ -12,6 +12,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
 </p>
 
+Pesto is a Litica project.
+
 Pesto runs a local memory server on your machine. Store notes, search them, and connect agents over MCP. Shared context lives in Spaces. Private memory stays in Only you.
 
 Full documentation: [litica.org/pesto/docs](https://litica.org/pesto/docs). Questions: [GitHub Discussions](https://github.com/junobustos/pesto/discussions).

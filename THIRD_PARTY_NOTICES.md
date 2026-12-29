@@ -1,6 +1,6 @@
 # Third-party notices
 
-Pesto is derived from Litica Core, copyright Litica, Inc. The Pesto application
+Pesto is derived from Litica Core, copyright Juno Bustos. The Pesto application
 source is released under the MIT License in `LICENSE`.
 Preserve that notice.
 

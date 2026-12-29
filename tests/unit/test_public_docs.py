@@ -18,7 +18,8 @@ PUBLIC_DOCS = [
 
 def test_readme_is_short_and_leads_with_install():
     lines = README.splitlines()
-    assert 40 <= len(lines) <= 70
+    assert 40 <= len(lines) <= 72
+    assert "Pesto is a Litica project." in README
     assert "Local memory for your AI agents, by" in README
     assert "include_prereleases" not in README
     assert "https://github.com/junobustos/pesto/releases/latest" in README
