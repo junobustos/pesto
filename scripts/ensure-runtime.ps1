@@ -56,7 +56,7 @@ function Test-PestoDockerReady {
 function Test-PestoWslReady {
     $wsl = Get-Command wsl.exe -ErrorAction SilentlyContinue
     if ($null -eq $wsl) { return $false }
-    $output = & wsl.exe --status 2>&1 | Out-String
+    $null = & wsl.exe --status 2>&1
     if ($LASTEXITCODE -ne 0) { return $false }
     return $true
 }
@@ -80,14 +80,18 @@ function Register-PestoResume {
     New-ItemProperty -Path $runOnce -Name 'PestoSetup' -Value $command -PropertyType String -Force | Out-Null
 }
 
-function Start-PestoDesktop {
+function Open-PestoRuntime {
+    [CmdletBinding(SupportsShouldProcess = $true)]
+    param()
     $candidates = @(
         (Join-Path $env:LOCALAPPDATA 'Programs\DockerDesktop\Docker Desktop.exe'),
         (Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe')
     )
     foreach ($path in $candidates) {
         if (Test-Path -LiteralPath $path) {
-            Start-Process -FilePath $path | Out-Null
+            if ($PSCmdlet.ShouldProcess($path, 'Start')) {
+                Start-Process -FilePath $path | Out-Null
+            }
             return
         }
     }
@@ -129,8 +133,8 @@ function Install-PestoDesktop {
         if ($actual -ne $DesktopSha256) {
             Write-PestoFail 'The downloaded file did not match its checksum.'
         }
-        $args = @('install', '--user', '--quiet', '--accept-license', '--backend=wsl-2')
-        $process = Start-Process -FilePath $installer -ArgumentList $args -Wait -PassThru
+        $installArgs = @('install', '--user', '--quiet', '--accept-license', '--backend=wsl-2')
+        $process = Start-Process -FilePath $installer -ArgumentList $installArgs -Wait -PassThru
         if ($process.ExitCode -eq 3010 -or (Test-PestoRebootPending)) {
             Register-PestoResume
             Write-PestoFail 'Setup needs a restart. Restart this computer, then open Pesto again.'
@@ -206,7 +210,7 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
     Install-PestoDesktop
 }
 
-Start-PestoDesktop
+Open-PestoRuntime
 if (-not (Wait-PestoDocker)) {
     Write-PestoFail 'Pesto could not start. Try again.'
 }

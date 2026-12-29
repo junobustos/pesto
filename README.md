@@ -20,9 +20,7 @@ Full documentation: [litica.org/pesto/docs](https://litica.org/pesto/docs). Ques
 
 ## Install
 
-Most people open the Pesto desktop app and choose Set up Pesto. The app prepares this computer, starts Pesto, and does not ask you to install anything else first.
-
-Developers can use the host installers. These commands follow the latest GitHub release. If a container runtime is missing, the installer installs and starts one. Pass `--no-install-runtime` or `-NoInstallRuntime` to keep the older check-only behavior.
+Most people open the Pesto desktop app and choose Set up Pesto. Developers can use the host installers below. If a container runtime is missing, setup installs and starts one. Pass `--no-install-runtime` or `-NoInstallRuntime` to skip that step.
 
 macOS and Linux:
 

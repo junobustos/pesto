@@ -21,7 +21,7 @@ jobs:
           sudo systemctl stop docker.socket docker.service containerd.service || true
           sudo apt-get remove -y --purge \
             docker-ce docker-ce-cli containerd.io docker-buildx-plugin \
-            docker-compose-plugin docker-ce-rootless-extras docker-model-plugin \
+            docker-compose-plugin docker-ce-rootless-extras \
             docker.io docker-compose docker-compose-v2 docker-doc docker-buildx \
             podman-docker containerd runc || true
           sudo rm -rf /var/lib/docker /var/lib/containerd /usr/bin/docker /usr/local/bin/docker
@@ -49,6 +49,7 @@ jobs:
           PESTO_LOCAL_ASSETS: ${{ runner.temp }}/pesto-assets
           PESTO_IMAGE: ghcr.io/junobustos/pesto-host:v0.1.1
           PESTO_COMPOSE_PROJECT: pesto-host
+          PESTO_HOST_SKIP_CLI: "1"
         run: |
           sh scripts/install-host.sh
           curl -fsS http://127.0.0.1:18080/health | grep -q '"status"'
