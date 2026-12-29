@@ -99,11 +99,11 @@ test('a running host shows Connect and one click uses the saved key', async () =
   assert.equal(JSON.stringify(ui.calls).includes('lk_'), false);
 });
 
-test('no host shows Install host and not Connect', () => {
+test('no host shows Set up Pesto and not Connect', () => {
   const ui = harness(async () => ({}));
   ui.host.applyProbe({
     state: 'absent',
-    sentence: 'No host is installed on this computer.',
+    sentence: 'Pesto is not set up on this computer.',
     canConnect: false,
     canInstall: true,
     canReset: false,
@@ -111,10 +111,11 @@ test('no host shows Install host and not Connect', () => {
   assert.equal(ui.nodes.get('install-host').hidden, false);
   assert.equal(ui.nodes.get('local-connect').hidden, true);
   assert.equal(ui.nodes.get('start-fresh').hidden, true);
-  assert.equal(ui.nodes.get('local-status').textContent, 'No host is installed on this computer.');
+  assert.equal(ui.nodes.get('local-status').textContent, 'Pesto is not set up on this computer.');
   const html = readFileSync(require('node:path').join(__dirname, '../ui/index.html'), 'utf8');
   assert.equal(html.includes('docker compose'), false);
-  assert.equal(html.includes('>Install host<'), true);
+  assert.equal(html.includes('>Set up Pesto<'), true);
+  assert.equal(html.includes('Use Docker instead'), true);
   assert.match(html, /id="start-fresh"[^>]*class="link"/);
 });
 
@@ -141,21 +142,12 @@ test('Start fresh does nothing until the delete is confirmed', async () => {
   assert.equal(ui.nodes.get('start-fresh').className.includes('primary'), false);
 });
 
-test('Install host waits until Docker is ready', async () => {
-  let probes = 0;
-  const missing = {
-    state: 'docker_missing',
-    sentence: 'Docker is not installed. Install Docker, start it, then try again.',
-    canConnect: false,
-    canInstall: true,
-    canReset: false,
-  };
+test('Set up Pesto uses the native host and does not need Docker', async () => {
   const ui = harness(async command => {
     if (command === 'probe_local_host') {
-      probes += 1;
-      return probes === 1 ? missing : {
+      return {
         state: 'absent',
-        sentence: 'No host is installed on this computer.',
+        sentence: 'Pesto is not set up on this computer.',
         canConnect: false,
         canInstall: true,
         canReset: false,
@@ -163,31 +155,49 @@ test('Install host waits until Docker is ready', async () => {
     }
     if (command === 'install_host') return { profileId: 'local', baseUrl: 'http://127.0.0.1:18080' };
     if (command === 'connect') return { profile: { id: 'local' } };
-    if (command === 'host_install_progress') return { sentence: 'Installing the host.', elapsed_seconds: 0 };
+    if (command === 'host_install_progress') return { sentence: 'Setting up Pesto on this computer.', elapsed_seconds: 0 };
     if (command === 'list_profiles') return [];
     return {};
   });
-  ui.host.applyProbe(missing);
-  await assert.rejects(() => ui.nodes.get('install-host').click());
-  assert.equal(ui.calls.some(call => call.command === 'install_host'), false);
-  assert.equal(ui.nodes.get('local-status').textContent.includes('docker compose'), false);
-  await ui.nodes.get('install-host').click();
-  assert.equal(ui.calls.filter(call => call.command === 'install_host').length, 1);
-});
-
-test('a missing Docker install stays a plain sentence', () => {
-  const ui = harness(async () => ({}));
-  const sentence = 'Docker is not installed. Install Docker, start it, then try again.';
   ui.host.applyProbe({
-    state: 'docker_missing',
-    sentence,
+    state: 'absent',
+    sentence: 'Pesto is not set up on this computer.',
     canConnect: false,
     canInstall: true,
     canReset: false,
   });
-  assert.equal(ui.nodes.get('install-host').hidden, false);
-  assert.equal(ui.nodes.get('local-status').textContent, sentence);
-  assert.equal(/docker compose|sudo |apt-get|python /.test(ui.nodes.get('local-status').textContent), false);
+  await ui.nodes.get('install-host').click();
+  assert.equal(ui.calls.filter(call => call.command === 'install_host').length, 1);
+  assert.equal(ui.calls.some(call => call.command === 'install_docker_host'), false);
+});
+
+test('Use Docker instead calls the Docker installer', async () => {
+  const ui = harness(async command => {
+    if (command === 'probe_local_host') {
+      return {
+        state: 'absent',
+        sentence: 'Pesto is not set up on this computer.',
+        canConnect: false,
+        canInstall: true,
+        canReset: false,
+      };
+    }
+    if (command === 'install_docker_host') return { profileId: 'local', baseUrl: 'http://127.0.0.1:18080' };
+    if (command === 'connect') return { profile: { id: 'local' } };
+    if (command === 'host_install_progress') return { sentence: 'Installing the host.', elapsed_seconds: 0 };
+    if (command === 'list_profiles') return [];
+    return {};
+  });
+  ui.host.applyProbe({
+    state: 'absent',
+    sentence: 'Pesto is not set up on this computer.',
+    canConnect: false,
+    canInstall: true,
+    canReset: false,
+  });
+  await ui.nodes.get('settings-install-docker').click();
+  assert.equal(ui.calls.filter(call => call.command === 'install_docker_host').length, 1);
+  assert.equal(ui.calls.some(call => call.command === 'install_host'), false);
 });
 
 test('progress and the page never show a host key', () => {

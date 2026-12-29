@@ -103,34 +103,14 @@ pub fn classify_local_host(
         );
     }
     match docker {
-        DockerStatus::Missing => probe(
-            "docker_missing",
-            None,
-            docker_message(DockerStatus::Missing).unwrap(),
-            false,
-            true,
-            false,
-        ),
-        DockerStatus::Stopped | DockerStatus::Denied => probe(
-            "docker_stopped",
-            None,
-            docker_message(docker).unwrap(),
-            false,
-            true,
-            false,
-        ),
-        DockerStatus::NoCompose => probe(
-            "docker_stopped",
-            None,
-            docker_message(DockerStatus::NoCompose).unwrap(),
-            false,
-            true,
-            false,
-        ),
-        DockerStatus::Ready => probe(
+        DockerStatus::Missing
+        | DockerStatus::Stopped
+        | DockerStatus::Denied
+        | DockerStatus::NoCompose
+        | DockerStatus::Ready => probe(
             "absent",
             None,
-            "No host is installed on this computer.",
+            "Pesto is not set up on this computer.",
             false,
             true,
             false,
@@ -423,10 +403,40 @@ pub fn public_sentence(line: &str) -> Option<String> {
     if lower.starts_with("starting the host") && lower.contains("several minutes") {
         return Some("Installing the host. The first build can take several minutes.".into());
     }
-    if lower == "starting the host." {
-        return Some("Starting the host.".into());
+    if lower == "starting the host." || lower == "starting pesto." {
+        return Some("Starting Pesto.".into());
+    }
+    if lower.starts_with("setting up pesto") {
+        return Some("Setting up Pesto on this computer.".into());
+    }
+    if lower.starts_with("downloading the local database") {
+        return Some("Downloading the local database.".into());
+    }
+    if lower.starts_with("adding search support") {
+        return Some("Adding search support to the local database.".into());
+    }
+    if lower.starts_with("downloading the pesto runtime") {
+        return Some("Downloading the Pesto runtime.".into());
+    }
+    if lower.starts_with("installing pesto") {
+        return Some("Installing Pesto. The first setup can take several minutes.".into());
+    }
+    if lower.starts_with("downloading the local model helper") {
+        return Some("Downloading the local model helper.".into());
+    }
+    if lower.starts_with("pesto is installed") {
+        return Some("Pesto is installed on this computer.".into());
+    }
+    if lower.starts_with("creating a key") {
+        return Some("Creating a key for this computer.".into());
+    }
+    if lower.starts_with("removing pesto") {
+        return Some("Removing Pesto from this computer.".into());
     }
     if lower.starts_with("pulling ") {
+        return Some("Downloading the local model. The first download is large.".into());
+    }
+    if lower.starts_with("downloading the local model") {
         return Some("Downloading the local model. The first download is large.".into());
     }
     if lower.contains("host is ready") {
@@ -1045,7 +1055,7 @@ pub async fn probe_local_host() -> Result<LocalHostProbe, String> {
     } else {
         health_ok(CHECKOUT_URL).await
     };
-    let (docker, lines) = tauri::async_runtime::spawn_blocking(|| {
+    let (docker, lines, native) = tauri::async_runtime::spawn_blocking(|| {
         let runner = ProcessRunner;
         let docker = docker_status(&runner);
         let lines = if docker == DockerStatus::Ready {
@@ -1055,7 +1065,7 @@ pub async fn probe_local_host() -> Result<LocalHostProbe, String> {
         } else {
             String::new()
         };
-        (docker, lines)
+        (docker, lines, crate::native_host::installed())
     })
     .await
     .map_err(|_| "Could not check this computer.".to_string())?;
@@ -1064,6 +1074,16 @@ pub async fn probe_local_host() -> Result<LocalHostProbe, String> {
         .map(|line| line.trim().to_string())
         .filter(|line| !line.is_empty())
         .collect();
+    if native && !health_18080 && !health_8080 {
+        return Ok(probe(
+            "stopped",
+            Some(HOST_URL),
+            "Pesto is installed on this computer, but it is not running.",
+            true,
+            false,
+            true,
+        ));
+    }
     Ok(classify_local_host(
         health_18080,
         health_8080,
@@ -1110,6 +1130,15 @@ pub async fn install_host(
     state: State<'_, DesktopState>,
     progress: State<'_, HostProgress>,
 ) -> Result<InstallDone, String> {
+    run_native_install(app, &state, &progress, false).await
+}
+
+#[tauri::command]
+pub async fn install_docker_host(
+    app: AppHandle,
+    state: State<'_, DesktopState>,
+    progress: State<'_, HostProgress>,
+) -> Result<InstallDone, String> {
     run_install(app, &state, &progress, false).await
 }
 
@@ -1121,7 +1150,42 @@ pub async fn reset_local_host(
     progress: State<'_, HostProgress>,
 ) -> Result<InstallDone, String> {
     confirm_reset(confirmed)?;
+    if crate::native_host::installed() {
+        return run_native_install(app, &state, &progress, true).await;
+    }
     run_install(app, &state, &progress, true).await
+}
+
+async fn run_native_install(
+    app: AppHandle,
+    state: &DesktopState,
+    progress: &HostProgress,
+    reset: bool,
+) -> Result<InstallDone, String> {
+    let opening = if reset {
+        "Removing Pesto from this computer."
+    } else {
+        "Setting up Pesto on this computer."
+    };
+    progress.begin(opening)?;
+    if reset {
+        if let Err(error) = crate::native_host::reset(&app, progress).await {
+            progress.finish();
+            return Err(safe_sentence(&error));
+        }
+        if let Err(error) = forget_host_key(state) {
+            progress.finish();
+            return Err(error);
+        }
+    }
+    if let Err(error) = crate::native_host::prepare_and_start(&app, progress).await {
+        progress.finish();
+        return Err(safe_sentence(&error));
+    }
+    let key = read_key_file();
+    let done = key.and_then(|key| finish_install(state, &key));
+    progress.finish();
+    done
 }
 
 async fn run_install(
@@ -1182,8 +1246,22 @@ async fn run_install(
 }
 
 #[tauri::command]
-pub async fn start_local_host(progress: State<'_, HostProgress>) -> Result<String, String> {
-    progress.begin("Starting the host.")?;
+pub async fn start_local_host(
+    app: AppHandle,
+    progress: State<'_, HostProgress>,
+) -> Result<String, String> {
+    progress.begin("Starting Pesto.")?;
+    if crate::native_host::installed() {
+        let started = crate::native_host::start_installed(&app, &progress).await;
+        if let Err(error) = started {
+            progress.fail_with(&safe_sentence(&error));
+            progress.finish();
+            return Err(safe_sentence(&error));
+        }
+        let healthy = wait_until_healthy((*progress).clone()).await;
+        progress.finish();
+        return healthy;
+    }
     let tracked = (*progress).clone();
     let started =
         tauri::async_runtime::spawn_blocking(move || start_installed(&ProcessRunner, &tracked))
@@ -1371,7 +1449,16 @@ mod tests {
         assert!(found.can_install);
         assert!(!found.can_connect);
         assert!(!found.can_reset);
-        assert_eq!(found.sentence, "No host is installed on this computer.");
+        assert_eq!(found.sentence, "Pesto is not set up on this computer.");
+    }
+
+    #[test]
+    fn missing_docker_still_offers_native_setup() {
+        let found = classify_local_host(false, false, &[], DockerStatus::Missing);
+        assert_eq!(found.state, "absent");
+        assert!(found.can_install);
+        assert_eq!(found.sentence, "Pesto is not set up on this computer.");
+        assert!(!found.sentence.to_lowercase().contains("docker"));
     }
 
     #[test]

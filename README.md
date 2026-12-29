@@ -18,13 +18,13 @@ Full documentation: [litica.org/pesto/docs](https://litica.org/pesto/docs). Ques
 
 ## Install
 
-Requires Docker.
+On a Mac, download the Pesto app, open it, and choose Set up Pesto. The app runs the engine on this computer. Docker is optional.
 
 ```sh
 curl -fsSL https://github.com/junobustos/pesto/releases/download/v0.1.0/install-host.sh | sh
 ```
 
-That command installs Pesto on macOS. Linux, Windows, and source checkout steps are in the [install guide](https://litica.org/pesto/docs/install).
+That command installs the Docker host. Linux, Windows, and source checkout steps are in the [install guide](https://litica.org/pesto/docs/install).
 
 ## Quickstart
 

@@ -1,5 +1,5 @@
 use pesto_desktop::profiles::{DesktopState, Keychain};
-use pesto_desktop::{commands, host, local_model};
+use pesto_desktop::{commands, host, local_model, native_host};
 use tauri::Manager;
 
 fn main() {
@@ -29,11 +29,18 @@ fn main() {
             local_model::local_model_progress,
             host::probe_local_host,
             host::install_host,
+            host::install_docker_host,
             host::start_local_host,
             host::reset_local_host,
             host::host_install_progress,
             host::use_installed_host_key,
+            native_host_stop,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Pesto");
+}
+
+#[tauri::command]
+fn native_host_stop() -> Result<(), String> {
+    native_host::stop()
 }

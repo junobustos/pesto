@@ -49,6 +49,7 @@
     "resources": {
       "../../scripts/llama_cpp.py": "llama/llama_cpp.py",
       "../../scripts/llama_runtime.py": "llama/llama_runtime.py",
+      "../../scripts/native_host.py": "native/native_host.py",
       "host-bundle/": "host/"
     }
   }

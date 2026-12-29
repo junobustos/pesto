@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'desktop/**'
+      - 'scripts/native_host.py'
       - 'pesto_server/routes/wiki.py'
       - 'pesto_server/routes/dream.py'
       - 'pesto_server/routes/status.py'
@@ -11,6 +12,7 @@ on:
     branches: [main]
     paths:
       - 'desktop/**'
+      - 'scripts/native_host.py'
       - 'pesto_server/routes/wiki.py'
       - 'pesto_server/routes/dream.py'
       - 'pesto_server/routes/status.py'

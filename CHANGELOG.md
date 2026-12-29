@@ -16,6 +16,8 @@ All notable changes to Pesto are recorded here. The format follows
   [evals/BENCHMARK.md](evals/BENCHMARK.md).
 - User documentation is published at
   [litica.org/pesto/docs](https://litica.org/pesto/docs).
+- The Mac app can set up and run Pesto on this computer without Docker.
+  Docker remains an optional host path.
 
 ### Changed
 

@@ -25,8 +25,8 @@
     const showConnect = state === 'running' || state === 'stopped';
     const showInstall = !showConnect;
     return {
-      sentence: scrub((probe && probe.sentence) || 'No host is installed on this computer.')
-        || 'No host is installed on this computer.',
+      sentence: scrub((probe && probe.sentence) || 'Pesto is not set up on this computer.')
+        || 'Pesto is not set up on this computer.',
       showConnect,
       showInstall,
       showFresh: !!(probe && probe.canReset),
@@ -36,7 +36,7 @@
   }
 
   function statusLine(snapshot) {
-    let sentence = scrub(snapshot && snapshot.sentence) || 'Installing the host. The first build can take several minutes.';
+    let sentence = scrub(snapshot && snapshot.sentence) || 'Setting up Pesto on this computer.';
     const elapsed = Number(snapshot && snapshot.elapsed_seconds) || 0;
     if (elapsed >= 60) {
       const minutes = Math.floor(elapsed / 60);
@@ -48,7 +48,7 @@
   function absentProbe() {
     return {
       state: 'absent',
-      sentence: 'No host is installed on this computer.',
+      sentence: 'Pesto is not set up on this computer.',
       canConnect: false,
       canInstall: true,
       canReset: false,
@@ -176,7 +176,7 @@
       }
       if (!current.canConnect) {
         paint();
-        throw new Error(current.sentence || 'No host is installed on this computer.');
+        throw new Error(current.sentence || 'Pesto is not set up on this computer.');
       }
       if ($('connect-key')) {
         const typed = $('connect-key').value.trim();
@@ -220,22 +220,24 @@
       await connectProfile(profile.id);
     }
 
-    async function install() {
+    async function install(docker) {
       if (busy) return;
       await refresh();
-      if (current.state === 'docker_missing' || current.state === 'docker_stopped') {
+      if (docker && (current.state === 'docker_missing' || current.state === 'docker_stopped')) {
         paint();
         throw new Error(current.sentence || 'Docker is not running. Start Docker, then try again.');
       }
-      if (!current.canInstall) {
+      if (!docker && !current.canInstall) {
         if (current.canConnect) return connectLocal();
-        throw new Error(current.sentence || 'No host is installed on this computer.');
+        throw new Error(current.sentence || 'Pesto is not set up on this computer.');
       }
       setBusy(true);
       const stop = await poll();
       try {
-        setStatus('Installing the host. The first build can take several minutes.');
-        const done = await ctx.invoke('install_host');
+        setStatus(docker
+          ? 'Installing the host. The first build can take several minutes.'
+          : 'Setting up Pesto on this computer.');
+        const done = await ctx.invoke(docker ? 'install_docker_host' : 'install_host');
         if (done && JSON.stringify(done).includes('lk_')) {
           throw new Error('The host did not install. Try again.');
         }
@@ -303,9 +305,10 @@
     }
 
     if ($('local-connect')) $('local-connect').addEventListener('click', () => connectLocal().catch(ctx.fail));
-    if ($('install-host')) $('install-host').addEventListener('click', () => install().catch(ctx.fail));
+    if ($('install-host')) $('install-host').addEventListener('click', () => install(false).catch(ctx.fail));
     if ($('start-fresh')) $('start-fresh').addEventListener('click', () => startFresh().catch(ctx.fail));
-    if ($('settings-install-host')) $('settings-install-host').addEventListener('click', () => install().catch(ctx.fail));
+    if ($('settings-install-host')) $('settings-install-host').addEventListener('click', () => install(false).catch(ctx.fail));
+    if ($('settings-install-docker')) $('settings-install-docker').addEventListener('click', () => install(true).catch(ctx.fail));
     if ($('settings-start-fresh')) $('settings-start-fresh').addEventListener('click', () => startFresh().catch(ctx.fail));
     paint();
 

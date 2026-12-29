@@ -2,6 +2,7 @@ pub mod archive;
 pub mod commands;
 pub mod host;
 pub mod local_model;
+pub mod native_host;
 pub mod profiles;
 
 use std::net::Ipv4Addr;

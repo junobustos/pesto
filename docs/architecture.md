@@ -1,6 +1,6 @@
 # Architecture
 
-One computer is the host. It runs the Pesto server, Postgres with pgvector, and Ollama in Docker. Clients send requests to the host and do not run Docker, Postgres, or a model.
+One computer is the host. The Mac app can run the Pesto server, Postgres with pgvector, and a local model without Docker. Docker Compose remains available for containers and servers. Clients send requests to the host.
 
 ```mermaid
 flowchart LR
@@ -9,10 +9,10 @@ flowchart LR
     CLI[pesto CLI]
     Agent[Agent over MCP or HTTP]
   end
-  subgraph host [Host in Docker]
+  subgraph host [Host]
     Server[Pesto server]
     DB[(Postgres + pgvector)]
-    Model[Ollama]
+    Model[Local model]
   end
   Desktop --> Server
   CLI --> Server
@@ -21,7 +21,7 @@ flowchart LR
   Server --> Model
 ```
 
-Only the server port is published, on `127.0.0.1`. Postgres and Ollama stay inside the Docker network. The installer uses port `18080` and a source checkout uses `8080`.
+Only the server port is published, on `127.0.0.1`. Postgres and the model stay on the same computer. The app and Docker installer use port `18080`. A source checkout uses `8080`.
 
 ## Memory pipeline
 
