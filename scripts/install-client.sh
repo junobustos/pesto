@@ -151,6 +151,65 @@ pesto_download() {
       ;;
   esac
 }
+
+pesto_tag_name() {
+  awk '
+    {
+      if (match($0, /"tag_name"[[:space:]]*:[[:space:]]*"[^"]*"/)) {
+        chunk = substr($0, RSTART, RLENGTH)
+        sub(/^"tag_name"[[:space:]]*:[[:space:]]*"/, "", chunk)
+        sub(/"$/, "", chunk)
+        print chunk
+        exit
+      }
+    }
+  '
+}
+
+pesto_latest_tag() {
+  repo="${PESTO_REPO:-junobustos/pesto}"
+  meta="$(mktemp)"
+  token="$(pesto_token || true)"
+  if [ -n "$token" ]; then
+    pesto_curl_auth "$meta" -H "Accept: application/vnd.github+json" \
+      "https://api.github.com/repos/${repo}/releases/latest"
+  else
+    code="$(curl -sS -L -o "$meta" -w '%{http_code}' \
+      -H "Accept: application/vnd.github+json" \
+      "https://api.github.com/repos/${repo}/releases/latest" || true)"
+    case "$code" in
+      200) ;;
+      401|404)
+        rm -f "$meta"
+        pesto_fail_http "$code"
+        ;;
+      *)
+        rm -f "$meta"
+        echo "Could not read the latest release (HTTP ${code})." >&2
+        exit 1
+        ;;
+    esac
+  fi
+  tag="$(pesto_tag_name < "$meta")"
+  rm -f "$meta"
+  if [ -z "$tag" ]; then
+    echo "The latest release did not include a tag name." >&2
+    exit 1
+  fi
+  printf '%s' "$tag"
+}
+
+pesto_local_app_version() {
+  awk '
+    $2 ~ /^Pesto_[0-9]+\.[0-9]+\.[0-9]+_(aarch64|x64)\.dmg$/ {
+      name = $2
+      sub(/^Pesto_/, "", name)
+      sub(/_(aarch64|x64)\.dmg$/, "", name)
+      print name
+      exit
+    }
+  ' "${PESTO_LOCAL_ASSETS}/SHA256SUMS"
+}
 # macOS does not put ~/.local/bin on PATH. /usr/local/bin is on PATH, including
 # macOS 11, but Apple Silicon may not have the directory yet.
 place_pesto_home() {
@@ -238,11 +297,6 @@ if [ -n "${PESTO_CLIENT_PLACE_ONLY:-}" ]; then
   exit 0
 fi
 
-if [ -n "${PESTO_RELEASE_TAG:-}" ]; then
-  PESTO_APP_VERSION="${PESTO_RELEASE_TAG#v}"
-else
-  PESTO_APP_VERSION="0.1.1"
-fi
 DEST="${PESTO_INSTALL_DIR:-$HOME/.local}"
 WORK="${TMPDIR:-/tmp}/pesto-client-install"
 
@@ -269,6 +323,19 @@ os="$(uname -s)"
 if [ "$os" != "Darwin" ]; then
   echo "This client installer installs the macOS desktop app and the macOS pesto command. This release has no desktop app for this system, so this installer stops here." >&2
   echo "The Pesto host runs on Linux and Windows. See https://litica.org/pesto/docs/self-hosting." >&2
+  exit 1
+fi
+
+if [ -n "${PESTO_RELEASE_TAG:-}" ]; then
+  PESTO_APP_VERSION="${PESTO_RELEASE_TAG#v}"
+elif [ -n "${PESTO_LOCAL_ASSETS:-}" ]; then
+  PESTO_APP_VERSION="$(pesto_local_app_version)"
+else
+  PESTO_APP_VERSION="$(pesto_latest_tag)"
+  PESTO_APP_VERSION="${PESTO_APP_VERSION#v}"
+fi
+if [ -z "${PESTO_APP_VERSION:-}" ]; then
+  echo "Could not determine the Pesto app version for this release." >&2
   exit 1
 fi
 

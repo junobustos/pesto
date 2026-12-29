@@ -43,7 +43,8 @@ def test_client_installer_has_no_host_dependencies():
     assert "sha256sum" in CLIENT
     assert "Pesto_${PESTO_APP_VERSION}_aarch64.dmg" in CLIENT
     assert "Pesto_${PESTO_APP_VERSION}_x64.dmg" in CLIENT
-    assert 'PESTO_APP_VERSION="0.1.1"' in CLIENT
+    assert 'PESTO_APP_VERSION="0.1.1"' not in CLIENT
+    assert "releases/latest" in CLIENT
     assert 'PESTO_RELEASE_TAG="${PESTO_RELEASE_TAG:-v0.1.0}"' not in CLIENT
     assert 'PESTO_RELEASE_TAG="${PESTO_RELEASE_TAG:-v0.1.0}"' not in HOST
     assert "releases/latest/download" in HOST
@@ -408,3 +409,87 @@ def test_linux_client_installer_stops_before_any_download(tmp_path):
     assert "PESTO_HOST_SKIP_CLI=1" in HOST
     assert "First memory: pesto login" in HOST
     assert not (tmp_path / "curl-called").exists()
+
+
+def _darwin_client_env(tmp_path: Path) -> dict[str, str]:
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    (bindir / "uname").write_text('#!/bin/sh\nprintf "%s\\n" Darwin\n')
+    (bindir / "uname").chmod(0o755)
+    (bindir / "sysctl").write_text('#!/bin/sh\nprintf "%s\\n" 1\n')
+    (bindir / "sysctl").chmod(0o755)
+    (bindir / "hdiutil").write_text("#!/bin/sh\nexit 1\n")
+    (bindir / "hdiutil").chmod(0o755)
+    log = tmp_path / "curl.log"
+    curl = bindir / "curl"
+    curl.write_text(
+        "#!/bin/sh\n"
+        f'printf "%s\\n" "$*" >> "{log}"\n'
+        'out=""\n'
+        'prev=""\n'
+        'url=""\n'
+        'for arg in "$@"; do\n'
+        '  if [ "$prev" = "-o" ]; then out=$arg; fi\n'
+        '  case "$arg" in\n'
+        "    http*) url=$arg ;;\n"
+        "  esac\n"
+        "  prev=$arg\n"
+        "done\n"
+        'case "$url" in\n'
+        "  *releases/latest)\n"
+        '    printf \'%s\\n\' \'{"tag_name":"v0.2.0","assets":[]}\' > "$out"\n'
+        "    printf 200\n"
+        "    ;;\n"
+        "  *)\n"
+        '    printf "asset\\n" > "$out"\n'
+        "    printf 200\n"
+        "    ;;\n"
+        "esac\n"
+    )
+    curl.chmod(0o755)
+    env = os.environ.copy()
+    env["PATH"] = f"{bindir}:/usr/bin:/bin"
+    env["HOME"] = str(tmp_path / "home")
+    (tmp_path / "home").mkdir()
+    for name in (
+        "PESTO_LOCAL_ASSETS",
+        "GITHUB_TOKEN",
+        "GH_TOKEN",
+        "PESTO_RELEASE_TAG",
+        "PESTO_CLIENT_PLACE_ONLY",
+    ):
+        env.pop(name, None)
+    return env
+
+
+def test_macos_client_resolves_app_version_from_the_latest_release(tmp_path):
+    env = _darwin_client_env(tmp_path)
+    result = subprocess.run(
+        ["/bin/sh", str(ROOT / "scripts" / "install-client.sh")],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    log = (tmp_path / "curl.log").read_text()
+    assert "https://api.github.com/repos/junobustos/pesto/releases/latest" in log
+    assert "Pesto_0.2.0_aarch64.dmg" in log
+    assert "Pesto_0.1.1_aarch64.dmg" not in log
+    assert result.returncode != 0
+
+
+def test_macos_client_keeps_the_release_tag_override(tmp_path):
+    env = _darwin_client_env(tmp_path)
+    env["PESTO_RELEASE_TAG"] = "v0.3.1"
+    result = subprocess.run(
+        ["/bin/sh", str(ROOT / "scripts" / "install-client.sh")],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    log = (tmp_path / "curl.log").read_text()
+    assert "releases/latest" not in log
+    assert "Pesto_0.3.1_aarch64.dmg" in log
+    assert "releases/download/v0.3.1/" in log
+    assert result.returncode != 0
