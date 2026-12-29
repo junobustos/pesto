@@ -41,7 +41,7 @@ curl -sS -G http://127.0.0.1:18080/memories/search \
   --data-urlencode "query=Where are the spare goggles?"
 ```
 
-More detail is in the [quickstart](https://litica.org/pesto/docs/quickstart).
+More detail is in the [quickstart](https://litica.org/pesto/docs/quickstart). After `pesto login http://127.0.0.1:18080`, run `pesto connect` to plug Claude Code, Codex, and Cursor into the same memory. `pesto connect --list` shows status. `pesto disconnect <tool>` removes only Pesto. See the [connect guide](https://litica.org/pesto/docs/connect-agents).
 
 ## Docs
 

@@ -7,6 +7,9 @@ All notable changes to Pesto are recorded here. The format follows
 
 ### Added
 
+- `pesto connect` plugs Pesto into Claude Code, Codex, Cursor, and other MCP
+  clients. Each tool gets its own API key. `pesto connect --list` shows
+  status, and `pesto disconnect` removes only Pesto's entry.
 - Receipts and undo. Every memory keeps a receipt of who wrote it and why
   it changed. An archived, deleted, or superseded memory can be restored.
 - Prebuilt host image `ghcr.io/junobustos/pesto-host`.

@@ -1,4 +1,6 @@
 //! Lite client helpers. The API key never goes into the config file.
+pub mod connect;
+
 use flate2::{write::GzEncoder, Compression};
 use serde_json::{json, Value};
 use std::fs;
@@ -57,12 +59,15 @@ pub fn nonempty_agent(agent: Option<&str>) -> Option<String> {
         .map(str::to_string)
 }
 
+pub fn home_dir() -> PathBuf {
+    std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
 pub fn config_path() -> PathBuf {
-    let home = std::env::var_os("HOME").unwrap_or_else(|| ".".into());
-    PathBuf::from(home)
-        .join(".config")
-        .join("pesto")
-        .join("client.json")
+    home_dir().join(".config").join("pesto").join("client.json")
 }
 
 pub fn save_config(path: &Path, config: &ClientConfig) -> Result<(), String> {
@@ -137,6 +142,8 @@ pub fn help_text() -> &'static str {
 Pesto client. This computer does not run the server.
 
   pesto login <url>                 Save the host URL and read the API key
+  pesto connect [--list] [--yes] [--space NAME] [--clear-space] [tool...]
+  pesto disconnect <tool>
   pesto send [--agent ID] [--namespace ID] [text]
   pesto search <query> [--namespace ID] [--limit N]
   pesto namespace create <name> [--read open|grant] [--write open|grant]
@@ -936,6 +943,9 @@ mod tests {
         );
         assert!(help.contains("pesto namespace list"));
         assert!(help.contains("pesto login <url>"));
+        assert!(help
+            .contains("pesto connect [--list] [--yes] [--space NAME] [--clear-space] [tool...]"));
+        assert!(help.contains("pesto disconnect <tool>"));
         assert!(help.contains("pesto version"));
         assert!(help.contains("pesto send [--agent ID] [--namespace ID] [text]"));
         assert!(help.contains("pesto receipt <id>"));

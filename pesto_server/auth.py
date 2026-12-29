@@ -11,6 +11,7 @@ from __future__ import annotations
 import contextvars
 import hashlib
 import json
+import uuid
 from typing import TYPE_CHECKING, NamedTuple
 
 from fastapi import HTTPException, Request
@@ -147,6 +148,93 @@ def require_acting_agent(requested: str | None) -> str:
         return resolve_agent_id(requested, get_bound_agent_id())
     except AgentBindingError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+_NAMESPACE_TOOLS = frozenset(
+    {
+        "add_memory",
+        "search_memory",
+        "add_documents",
+        "add_memories_batch",
+        "dream",
+        "create_topic",
+        "rename_topic",
+        "set_topic_dream_policy",
+        "set_topic_gist",
+        "rebuild_topic_gist",
+        "get_topic",
+        "list_topics",
+        "pin_topic",
+        "unpin_topic",
+    }
+)
+
+
+def default_namespace_from_header(value: str | None) -> str | None:
+    """Return a namespace UUID from ``X-Pesto-Namespace``, or None if absent.
+
+    Raises HTTPException 422 when the header is present and not a UUID.
+    """
+    if value is None:
+        return None
+    namespace_id = value.strip()
+    if not namespace_id:
+        return None
+    try:
+        uuid.UUID(namespace_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422, detail="X-Pesto-Namespace must be a namespace id"
+        ) from exc
+    return namespace_id
+
+
+def prepare_default_namespace_mcp_body(body: bytes, namespace_id: str) -> bytes:
+    """Fill omitted MCP ``namespace_id`` arguments from the connect header.
+
+    A tool call that already names a namespace is left unchanged. Tools that
+    do not take ``namespace_id`` are left unchanged. Non-JSON bodies are left
+    untouched.
+    """
+    try:
+        payload = json.loads(body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return body
+    messages = payload if isinstance(payload, list) else [payload]
+    if isinstance(payload, list):
+        if not all(isinstance(item, dict) for item in messages):
+            return body
+    elif not isinstance(payload, dict):
+        return body
+
+    changed = False
+    for message in messages:
+        if message.get("method") != "tools/call":
+            continue
+        params = message.get("params")
+        if params is None:
+            params = {}
+            message["params"] = params
+            changed = True
+        if not isinstance(params, dict):
+            continue
+        arguments = params.get("arguments")
+        if arguments is None:
+            arguments = {}
+            params["arguments"] = arguments
+            changed = True
+        if not isinstance(arguments, dict):
+            continue
+        tool_name = params.get("name")
+        if tool_name not in _NAMESPACE_TOOLS:
+            continue
+        current = arguments.get("namespace_id")
+        if current is None or (isinstance(current, str) and not current.strip()):
+            arguments["namespace_id"] = namespace_id
+            changed = True
+    if not changed:
+        return body
+    return json.dumps(payload).encode()
 
 
 def prepare_bound_mcp_body(body: bytes, bound: str) -> bytes | JSONResponse:
