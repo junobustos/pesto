@@ -17,6 +17,31 @@ $root = if ($env:PESTO_HOST_DIR) { $env:PESTO_HOST_DIR } else { Join-Path $env:U
 $File = if ($env:PESTO_COMPOSE_FILE) { $env:PESTO_COMPOSE_FILE } else { Join-Path $root 'src\docker-compose.yml' }
 $KeyFile = if ($env:PESTO_HOST_KEY) { $env:PESTO_HOST_KEY } else { Join-Path $env:USERPROFILE '.config\pesto\host-api-key' }
 
+if ($Command -eq 'uninstall') {
+    $helper = $null
+    foreach ($candidate in @(
+        (Join-Path $root 'src\scripts\uninstall-host.ps1'),
+        (Join-Path $PSScriptRoot 'uninstall-host.ps1'),
+        (Join-Path (Get-Location) 'scripts\uninstall-host.ps1')
+    )) {
+        if (Test-Path -LiteralPath $candidate) { $helper = $candidate; break }
+    }
+    if ($null -eq $helper) {
+        Write-Error "Could not find the uninstall helper." -ErrorAction Continue
+        exit 1
+    }
+    $delete = $false
+    foreach ($item in @($Rest)) {
+        if ($item -eq '--delete-memories' -or $item -eq '-DeleteMemories') { $delete = $true }
+    }
+    if ($delete) {
+        & $helper -DeleteMemories
+    } else {
+        & $helper
+    }
+    exit $LASTEXITCODE
+}
+
 if (-not (Test-Path -LiteralPath $File)) {
     Write-Error "No installed host at $File. Run the host installer first." -ErrorAction Continue
     exit 1
@@ -92,6 +117,6 @@ switch ($Command) {
         Write-Output "A rerun keeps a working key and updates project pesto-host."
     }
     default {
-        Write-Output "Usage: pesto-host status|logs|doctor|start|stop|backup|rotate-key|upgrade"
+        Write-Output "Usage: pesto-host status|logs|doctor|start|stop|backup|rotate-key|upgrade|uninstall [--delete-memories]"
     }
 }

@@ -274,6 +274,7 @@
   const dream = window.PestoDream.attach(ctx);
   const agents = window.PestoAgents.attach(ctx);
   const settings = window.PestoSettings.attach(ctx);
+  window.PestoUninstall.attach(ctx);
   let host;
   const modelPanel = window.PestoModelPanel.init({
     state, invoke, open: openDialog, copy, message, errorText,
