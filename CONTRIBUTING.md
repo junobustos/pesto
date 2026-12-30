@@ -72,6 +72,8 @@ cargo test --locked --manifest-path desktop/src-tauri/Cargo.toml
 node --test desktop/tests/*.test.cjs
 ```
 
+On macOS, run `sh scripts/prepare_dmg_background.sh` before building the disk image so the installer window uses the Retina background.
+
 ## Documentation
 
 User documentation is published at

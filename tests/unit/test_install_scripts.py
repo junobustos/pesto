@@ -196,7 +196,12 @@ def test_windows_host_installer_detects_docker_and_offers_wsl():
     assert "pesto-cli-linux-x86_64" in RELEASE
     assert "Pesto_${version}_aarch64.dmg" in RELEASE
     assert "Pesto_${version}_x64.dmg" in RELEASE
+    assert "Pesto-macos-apple-silicon.dmg" in RELEASE
+    assert "Pesto-macos-intel.dmg" in RELEASE
+    assert "Pesto-linux-x86_64.AppImage" in RELEASE
+    assert "Pesto-linux-x86_64.deb" in RELEASE
     assert "Pesto-macos-universal.dmg" not in RELEASE
+    assert "TAURI_BUNDLER_DMG_IGNORE_CI" in RELEASE
     assert "--prerelease" in RELEASE
     assert "install-host.sh" in HOST_SH
 

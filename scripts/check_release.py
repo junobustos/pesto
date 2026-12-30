@@ -13,6 +13,16 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+STABLE_DOWNLOAD_NAMES = (
+    "Pesto-macos-apple-silicon.dmg",
+    "Pesto-macos-intel.dmg",
+    "Pesto-linux-x86_64.AppImage",
+    "Pesto-linux-x86_64.deb",
+)
+VERSIONED_DOWNLOAD_NAMES = (
+    "Pesto_${version}_aarch64.dmg",
+    "Pesto_${version}_x64.dmg",
+)
 FORBIDDEN = re.compile(
     r"(^|/)(\.env($|\.)|[^/]+\.env$|credentials($|/)|\.secrets/|"
     r"\.agents/|\.codex/|\.claude/|\.pesto/|\.cache/|\.venv/|"
@@ -23,6 +33,29 @@ FORBIDDEN = re.compile(
     r"\.sql\.gz$",
     re.IGNORECASE,
 )
+
+
+def check_desktop_download_names() -> int:
+    workflow_path = ROOT / ".github" / "workflows" / "release-desktop.yml"
+    if not workflow_path.exists():
+        return 0
+    workflow = workflow_path.read_text()
+    missing = [
+        name
+        for name in STABLE_DOWNLOAD_NAMES + VERSIONED_DOWNLOAD_NAMES
+        if name not in workflow
+    ]
+    background_1x = ROOT / "desktop" / "src-tauri" / "dmg" / "background.png"
+    background_2x = ROOT / "desktop" / "src-tauri" / "dmg" / "background@2x.png"
+    if not background_1x.is_file() or not background_2x.is_file():
+        missing.append("desktop/src-tauri/dmg background PNGs")
+    if missing:
+        print("FAIL release download names:")
+        for name in missing:
+            print(name)
+        return 1
+    print("Checked stable and versioned desktop download names")
+    return 0
 
 
 def main(*, paths_only: bool = False) -> int:
@@ -49,7 +82,7 @@ def main(*, paths_only: bool = False) -> int:
     if paths_only:
         print(f"Checked {len(paths)} release source paths; no prohibited paths")
         print("Content and history secret scans are still required.")
-        return 0
+        return check_desktop_download_names()
     if not shutil.which("gitleaks"):
         print("FAIL install gitleaks before validating a public release")
         return 1
@@ -95,7 +128,9 @@ def main(*, paths_only: bool = False) -> int:
         for finding in findings:
             name = str(finding.get("File", "")).replace(str(snapshot) + "/", "")
             print(f"{name}:{finding.get('StartLine')} [{finding.get('RuleID')}]")
-        return 1 if findings or result.returncode else 0
+        if findings or result.returncode:
+            return 1
+        return check_desktop_download_names()
 
 
 if __name__ == "__main__":
