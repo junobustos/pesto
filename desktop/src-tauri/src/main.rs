@@ -38,6 +38,7 @@ fn main() {
             tools::list_ai_tools,
             tools::connect_ai_tool,
             tools::disconnect_ai_tool,
+            tools::open_tool_page,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Pesto");

@@ -138,6 +138,48 @@ pub fn disconnect_ai_tool(tool: String) -> Result<AiToolChange, String> {
     disconnect_tool_at(parse_app_tool(&tool)?, &ConnectPaths::from_env())
 }
 
+pub fn tool_download_url(tool: ToolId) -> Result<&'static str, String> {
+    match tool {
+        ToolId::ClaudeCode => Ok("https://code.claude.com/docs/en/setup"),
+        ToolId::ClaudeDesktop => Ok("https://claude.ai/download"),
+        ToolId::Cursor => Ok("https://cursor.com/download"),
+        ToolId::Codex => Ok("https://developers.openai.com/codex/cli"),
+        ToolId::GrokBot | ToolId::Generic => {
+            Err("Choose Claude Code, Claude Desktop, Cursor, or Codex.".into())
+        }
+    }
+}
+
+fn open_url(url: &str) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    let mut command = {
+        let mut command = std::process::Command::new("open");
+        command.arg(url);
+        command
+    };
+    #[cfg(target_os = "windows")]
+    let mut command = {
+        let mut command = std::process::Command::new("cmd");
+        command.args(["/C", "start", "", url]);
+        command
+    };
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let mut command = {
+        let mut command = std::process::Command::new("xdg-open");
+        command.arg(url);
+        command
+    };
+    command
+        .spawn()
+        .map(|_| ())
+        .map_err(|_| "Could not open the download page.".to_string())
+}
+
+#[tauri::command]
+pub fn open_tool_page(tool: String) -> Result<(), String> {
+    open_url(tool_download_url(parse_app_tool(&tool)?)?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -326,6 +368,27 @@ mod tests {
         assert!(!codex_after.contains("[mcp_servers.pesto]"));
         assert!(codex_after.contains("[mcp_servers.docs]"));
         fs::remove_dir_all(&paths.home).unwrap();
+    }
+
+    #[test]
+    fn download_pages_are_limited_to_the_four_tools() {
+        assert_eq!(
+            tool_download_url(ToolId::ClaudeCode).unwrap(),
+            "https://code.claude.com/docs/en/setup"
+        );
+        assert_eq!(
+            tool_download_url(ToolId::ClaudeDesktop).unwrap(),
+            "https://claude.ai/download"
+        );
+        assert_eq!(
+            tool_download_url(ToolId::Cursor).unwrap(),
+            "https://cursor.com/download"
+        );
+        assert_eq!(
+            tool_download_url(ToolId::Codex).unwrap(),
+            "https://developers.openai.com/codex/cli"
+        );
+        assert!(tool_download_url(ToolId::Generic).is_err());
     }
 
     #[test]

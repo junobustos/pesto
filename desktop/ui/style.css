@@ -173,7 +173,12 @@ details.advanced summary { cursor: pointer; font-weight: 700; }
 
 .tool-list { display: grid; gap: 12px; margin: 8px 0 16px; }
 .tool-card { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
-.tool-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--soft); color: var(--indigo); display: grid; place-items: center; font-weight: 750; }
+.tool-card.missing { background: var(--soft); }
+.tool-icon { width: 40px; height: 40px; border-radius: 12px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; }
+.tool-icon img { width: 22px; height: 22px; display: block; }
+.tool-card.missing .tool-icon { background: transparent; }
+.tool-card.missing h3, .tool-card.missing .tool-status { color: var(--faint); }
+.tool-get { font-size: 13px; white-space: nowrap; }
 .tool-card h2, .tool-card h3 { font-family: var(--sans); font-size: 16px; font-weight: 700; margin: 0 0 2px; }
 .tool-status { color: var(--muted); font-size: 13px; }
 .tool-status.connected { color: #1C6A62; }

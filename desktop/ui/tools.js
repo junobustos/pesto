@@ -1,11 +1,18 @@
 (function (root) {
   'use strict';
 
-  const ICONS = {
-    'claude-code': 'C',
-    'claude-desktop': 'D',
-    cursor: 'U',
-    codex: 'X',
+  const MARKS = {
+    'claude-code': 'marks/claude-code.svg',
+    'claude-desktop': 'marks/claude-desktop.svg',
+    cursor: 'marks/cursor.svg',
+    codex: 'marks/codex.svg',
+  };
+
+  const DOWNLOADS = {
+    'claude-code': 'https://code.claude.com/docs/en/setup',
+    'claude-desktop': 'https://claude.ai/download',
+    cursor: 'https://cursor.com/download',
+    codex: 'https://developers.openai.com/codex/cli',
   };
 
   function statusClass(status) {
@@ -22,20 +29,42 @@
     const $ = ctx.$;
     let rows = [];
 
+    function markFor(row) {
+      const wrap = ctx.element('div', undefined, 'tool-icon');
+      const img = document.createElement('img');
+      img.src = MARKS[row.id] || '';
+      img.alt = '';
+      wrap.appendChild(img);
+      return wrap;
+    }
+
+    function actionFor(row) {
+      if (row.status === 'Not installed') {
+        const link = ctx.element('a', `Get ${row.name}`, 'link tool-get');
+        link.href = DOWNLOADS[row.id] || '#';
+        link.addEventListener('click', event => {
+          if (event && event.preventDefault) event.preventDefault();
+          ctx.invoke('open_tool_page', { tool: row.id }).catch(ctx.fail);
+        });
+        return link;
+      }
+      const button = ctx.element('button', row.connected ? 'Disconnect' : 'Connect', row.connected ? 'quiet' : 'primary');
+      button.type = 'button';
+      button.addEventListener('click', () => toggle(row).catch(ctx.fail));
+      return button;
+    }
+
     function paintList(listId, noteId, detailsId) {
       const list = $(listId);
       if (!list) return;
       list.replaceChildren();
       for (const row of rows) {
-        const card = ctx.element('article', undefined, 'tool-card');
-        card.appendChild(ctx.element('div', ICONS[row.id] || '•', 'tool-icon'));
+        const card = ctx.element('article', undefined, row.status === 'Not installed' ? 'tool-card missing' : 'tool-card');
+        card.appendChild(markFor(row));
         const copy = ctx.element('div');
         copy.append(ctx.element('h3', row.name), ctx.element('p', row.status, statusClass(row.status)));
         card.appendChild(copy);
-        const button = ctx.element('button', row.connected ? 'Disconnect' : 'Connect', row.connected ? 'quiet' : 'primary');
-        button.type = 'button';
-        button.addEventListener('click', () => toggle(row).catch(ctx.fail));
-        card.appendChild(button);
+        card.appendChild(actionFor(row));
         list.appendChild(card);
       }
       if ($(detailsId)) $(detailsId).textContent = detailsText(rows);

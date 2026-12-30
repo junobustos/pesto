@@ -16,6 +16,7 @@ function element() {
     append(...nodes) { for (const child of nodes) this.appendChild(child); },
     replaceChildren(...nodes) { this.children = []; this.append(...nodes); },
     click() { return this.events.click && this.events.click({ preventDefault() {} }); },
+    setAttribute(name, value) { this[name] = value; },
   };
   return node;
 }
@@ -88,8 +89,17 @@ test('the tools screen lists mixed statuses and uses plain language', async () =
   assert.equal(cards[0].children[1].children[1].textContent, 'Not connected');
   assert.equal(cards[1].children[1].children[1].textContent, 'Not installed');
   assert.equal(cards[2].children[1].children[1].textContent, 'Connected');
+  assert.equal(cards[0].children[0].children[0].src, 'marks/claude-code.svg');
+  assert.equal(cards[1].children[0].children[0].src, 'marks/claude-desktop.svg');
+  assert.equal(cards[2].children[0].children[0].src, 'marks/cursor.svg');
+  assert.equal(cards[3].children[0].children[0].src, 'marks/codex.svg');
   assert.equal(cards[0].children[2].textContent, 'Connect');
+  assert.equal(cards[1].children[2].textContent, 'Get Claude Desktop');
+  assert.equal(cards[1].children[2].href, 'https://claude.ai/download');
   assert.equal(cards[2].children[2].textContent, 'Disconnect');
+  assert.equal(cards[1].children.some(child => child.textContent === 'Connect'), false);
+  await cards[1].children[2].click();
+  assert.equal(calls.some(call => call.command === 'open_tool_page' && call.args.tool === 'claude-desktop'), true);
   await cards[0].children[2].click();
   assert.equal(calls.some(call => call.command === 'connect_ai_tool' && call.args.tool === 'claude-code'), true);
   assert.equal(nodes.get('tools-note').textContent, 'Restart Claude Code to start using Pesto.');
