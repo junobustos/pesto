@@ -98,15 +98,15 @@ jobs:
         env:
           TAURI_BUNDLER_DMG_IGNORE_CI: "true"
         run: npx --yes @tauri-apps/cli@2.12.6 build --target aarch64-apple-darwin --bundles dmg --no-sign --ci
-      - name: Capture the disk image install window
-        run: |
-          dmg="$(echo desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg)"
-          bash .github/scripts/capture_dmg_window.sh "$dmg" dmg-window/dmg-window.png dmg-window/source.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pesto-desktop-macos
           path: desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
+      - name: Capture the disk image install window
+        run: |
+          dmg="$(echo desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg)"
+          bash .github/scripts/capture_dmg_window.sh "$dmg" dmg-window/dmg-window.png dmg-window/source.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pesto-dmg-window
@@ -131,15 +131,15 @@ jobs:
         env:
           TAURI_BUNDLER_DMG_IGNORE_CI: "true"
         run: npx --yes @tauri-apps/cli@2.12.6 build --target aarch64-apple-darwin --bundles dmg --no-sign --ci
-      - name: Capture the disk image install window
-        run: |
-          dmg="$(echo desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg)"
-          bash .github/scripts/capture_dmg_window.sh "$dmg" dmg-window/dmg-window.png dmg-window/source.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pesto-desktop-macos
           path: desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
+      - name: Capture the disk image install window
+        run: |
+          dmg="$(echo desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg)"
+          bash .github/scripts/capture_dmg_window.sh "$dmg" dmg-window/dmg-window.png dmg-window/source.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pesto-dmg-window

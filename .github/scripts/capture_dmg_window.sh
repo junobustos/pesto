@@ -23,7 +23,18 @@ cleanup() {
 }
 trap cleanup EXIT
 
-attach_out="$(hdiutil attach -nobrowse -readonly "$dmg")"
+# Tauri embeds the MIT license as a DMG EULA. On CI, stdin is not a
+# terminal, so hdiutil prints "attach canceled" unless the agreement is
+# accepted. Do not pass -quiet: that flag cancels the agreement.
+attach_out=""
+for attempt in 1 2 3; do
+  if attach_out="$(printf 'Y\n' | PAGER=/bin/cat hdiutil attach -nobrowse -readonly -noverify "$dmg")"; then
+    break
+  fi
+  echo "hdiutil attach attempt ${attempt} failed"
+  printf '%s\n' "$attach_out"
+  sleep 2
+done
 mount_point="$(printf '%s\n' "$attach_out" | sed -n 's/.*\(\/Volumes\/.*\)$/\1/p' | head -n 1)"
 if [ -z "$mount_point" ] || [ ! -d "$mount_point/Pesto.app" ]; then
   echo "The disk image did not mount Pesto.app" >&2
