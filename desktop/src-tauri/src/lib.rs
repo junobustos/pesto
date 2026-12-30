@@ -4,6 +4,7 @@ pub mod host;
 pub mod local_model;
 pub mod profiles;
 pub mod setup;
+pub mod tools;
 
 use std::net::Ipv4Addr;
 use url::{Host, Url};

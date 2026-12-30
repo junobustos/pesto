@@ -96,15 +96,17 @@
     return url.origin;
   }
   function showStep(name) {
-    for (const step of ['connect', 'space', 'memory', 'search']) $(`step-${step}`).hidden = step !== name;
-    const order = ['connect', 'space', 'memory', 'search'];
+    for (const step of ['connect', 'space', 'memory', 'search', 'tools']) $(`step-${step}`).hidden = step !== name;
+    const order = ['connect', 'space', 'memory', 'search', 'tools'];
     const index = order.indexOf(name);
     $('steps').querySelectorAll('span').forEach((span, position) => span.classList.toggle('on', position <= index));
+    document.querySelector('.connect-card').classList.toggle('wide', name === 'tools');
     $('first-run').hidden = false;
     $('app').hidden = true;
+    if (name === 'tools') tools.refresh().catch(fail);
   }
   function showPage(name) {
-    for (const page of ['home', 'space', 'dreaming', 'agents', 'settings']) $(`page-${page}`).hidden = page !== name;
+    for (const page of ['home', 'space', 'dreaming', 'agents', 'tools', 'settings']) $(`page-${page}`).hidden = page !== name;
   }
   function paintNav() {
     $('host-name').textContent = state.profile ? state.profile.name : 'Host';
@@ -113,6 +115,7 @@
     $('nav-home').classList.toggle('active', state.page === 'home');
     $('nav-dreaming').classList.toggle('active', state.page === 'dreaming');
     $('nav-agents').classList.toggle('active', state.page === 'agents');
+    $('nav-tools').classList.toggle('active', state.page === 'tools');
     $('nav-settings').classList.toggle('active', state.page === 'settings');
     const list = $('space-list');
     list.replaceChildren();
@@ -146,6 +149,7 @@
     if (page === 'home') home.render().catch(fail);
     if (page === 'dreaming') dream.show().catch(fail);
     if (page === 'agents') agents.render();
+    if (page === 'tools') tools.show().catch(fail);
     if (page === 'settings') settings.show().catch(fail);
   }
   function enter(page) {
@@ -226,6 +230,10 @@
       showStep('space');
       return;
     }
+    if (!onboarded()) {
+      showStep('tools');
+      return;
+    }
     markOnboarded();
     enter('home');
   }
@@ -273,6 +281,7 @@
   const spacePage = window.PestoSpace.attach(ctx);
   const dream = window.PestoDream.attach(ctx);
   const agents = window.PestoAgents.attach(ctx);
+  const tools = window.PestoTools.attach(ctx);
   const settings = window.PestoSettings.attach(ctx);
   let host;
   const modelPanel = window.PestoModelPanel.init({
@@ -314,10 +323,13 @@
   $('first-space-go').addEventListener('click', () => firstSpace().catch(fail));
   $('first-memory-go').addEventListener('click', () => firstMemory().catch(fail));
   $('first-search-go').addEventListener('click', () => firstSearch().catch(fail));
-  $('first-done').addEventListener('click', () => { markOnboarded(); enter('space'); });
+  $('first-done').addEventListener('click', () => showStep('tools'));
+  $('first-tools-skip').addEventListener('click', () => { markOnboarded(); enter(state.firstSpaceId ? 'space' : 'home'); });
+  $('first-tools-done').addEventListener('click', () => { markOnboarded(); enter(state.firstSpaceId ? 'space' : 'home'); });
   $('nav-home').addEventListener('click', () => go('home'));
   $('nav-dreaming').addEventListener('click', () => go('dreaming'));
   $('nav-agents').addEventListener('click', () => go('agents'));
+  $('nav-tools').addEventListener('click', () => go('tools'));
   $('nav-settings').addEventListener('click', () => go('settings'));
   $('copy-new-key').addEventListener('click', () => { if (secret.get()) copy(secret.get()); });
   $('save-new-key').addEventListener('click', async () => {

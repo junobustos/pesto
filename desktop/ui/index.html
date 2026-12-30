@@ -19,6 +19,7 @@
   <script defer src="space.js"></script>
   <script defer src="dream.js"></script>
   <script defer src="agents.js"></script>
+  <script defer src="tools.js"></script>
   <script defer src="settings.js"></script>
   <script defer src="host.js"></script>
   <script defer src="ask.js"></script>
@@ -36,6 +37,7 @@
         <span>2 · First space</span>
         <span>3 · First memory</span>
         <span>4 · Search</span>
+        <span>5 · AI tools</span>
       </div>
       <div id="connect-message" class="message" role="status" hidden></div>
       <div id="step-connect">
@@ -97,7 +99,19 @@
         <label for="first-search-query">Search</label>
         <input id="first-search-query">
         <div id="first-search-result"></div>
-        <div class="card-actions"><button id="first-search-go" class="quiet" type="button">Search</button><button id="first-done" class="primary" type="button">Go to your memory</button></div>
+        <div class="card-actions"><button id="first-search-go" class="quiet" type="button">Search</button><button id="first-done" class="primary" type="button">Continue</button></div>
+      </div>
+      <div id="step-tools" hidden>
+        <h2>Connect your AI tools</h2>
+        <p class="muted">Let Claude, Cursor, or Codex use the memory on this computer.</p>
+        <div id="first-tools-list" class="tool-list"></div>
+        <p id="first-tools-note" class="muted" role="status" hidden></p>
+        <details class="setup">
+          <summary>Show details</summary>
+          <p class="muted">Pesto adds only its own connection in each tool. Other connections stay as they are. A copy of the previous file is kept.</p>
+          <pre id="first-tools-details" class="code-block"></pre>
+        </details>
+        <div class="card-actions"><button id="first-tools-skip" class="link" type="button">Skip for now</button><button id="first-tools-done" class="primary" type="button">Go to your memory</button></div>
       </div>
     </section>
   </div>
@@ -118,6 +132,7 @@
         <div id="space-list" class="space-list"></div>
         <button id="nav-dreaming" class="nav-btn" type="button">Dreaming</button>
         <button id="nav-agents" class="nav-btn" type="button">Agents</button>
+        <button id="nav-tools" class="nav-btn" type="button">Connect your AI tools</button>
       </div>
       <div class="sidebar-foot"><button id="nav-settings" class="nav-btn" type="button">Settings</button></div>
     </aside>
@@ -216,6 +231,23 @@
             <button class="primary" type="submit">Create agent and key</button>
           </form>
         </div>
+      </section>
+
+      <section id="page-tools" hidden>
+        <div class="eyebrow">AI TOOLS</div>
+        <div class="page-head">
+          <div>
+            <h1>Connect your AI tools</h1>
+            <p class="muted">Choose a tool, then connect it so it can use your memory.</p>
+          </div>
+        </div>
+        <div id="tools-list" class="tool-list"></div>
+        <p id="tools-note" class="muted" role="status" hidden></p>
+        <details class="advanced">
+          <summary>Show details</summary>
+          <p class="muted">Pesto adds only its own connection in each tool. Other connections stay as they are. A copy of the previous file is kept. MCP is the connection those tools use.</p>
+          <pre id="tools-details" class="code-block"></pre>
+        </details>
       </section>
 
       <section id="page-settings" hidden>

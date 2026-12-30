@@ -13,6 +13,7 @@ on:
       - 'scripts/install-host.sh'
       - 'scripts/install-host.ps1'
       - 'scripts/install-client.sh'
+      - 'cli/**'
   push:
     branches: [main]
     paths:
@@ -27,6 +28,7 @@ on:
       - 'scripts/install-host.sh'
       - 'scripts/install-host.ps1'
       - 'scripts/install-client.sh'
+      - 'cli/**'
   workflow_dispatch:
     inputs:
       apple_silicon_dmg_only:

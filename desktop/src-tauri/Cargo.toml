@@ -13,6 +13,7 @@ url = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 uuid = { version = "1", features = ["v4", "serde"] }
+pesto = { path = "../../cli" }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls-native-roots", "multipart"] }
 keyring = { version = "3.6", features = ["apple-native", "sync-secret-service", "crypto-rust", "vendored"] }
 tauri-plugin-dialog = "2"
