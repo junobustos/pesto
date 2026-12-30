@@ -138,6 +138,21 @@ jobs:
           PATH="$shim:$PATH" HOME="$home" sh scripts/uninstall-host.sh --dry-run --delete-memories | tee "${RUNNER_TEMP}/uninstall-delete.txt"
           grep -q 'dry-run: delete memories' "${RUNNER_TEMP}/uninstall-delete.txt"
           grep -q 'down -v' "${RUNNER_TEMP}/uninstall-delete.txt"
+          mkdir -p "$home/.local/bin"
+          printf '%s\n' '#!/bin/sh' '# Short commands for an installed Pesto host (project pesto-host).' > "$home/.local/bin/pesto-host"
+          chmod 755 "$home/.local/bin/pesto-host"
+          PATH="$shim:$PATH" HOME="$home" sh scripts/pesto-host.sh uninstall --dry-run --delete-memories | grep -q 'dry-run: delete memories'
+          PATH="$shim:$PATH" HOME="$home" sh scripts/uninstall.sh --dry-run | grep -q 'dry-run: uninstall plan complete'
+          cargo build --locked --manifest-path cli/Cargo.toml
+          mkdir -p "$home/.cursor" "$home/.codex" "$home/.config/pesto"
+          printf '%s\n' '{"base_url":"http://127.0.0.1:18080"}' > "$home/.config/pesto/client.json"
+          printf '%s\n' '{"mcpServers":{"keep":{"url":"https://example.com/mcp"},"pesto":{"url":"http://127.0.0.1:18080/mcp/"}}}' > "$home/.claude.json"
+          printf '%s\n' '[mcp_servers.keep]' 'url = "https://example.com/mcp"' '[mcp_servers.pesto]' 'url = "http://127.0.0.1:18080/mcp/"' > "$home/.codex/config.toml"
+          printf '%s\n' '{"mcpServers":{"keep":{"url":"https://example.com/mcp"},"pesto":{"url":"http://127.0.0.1:18080/mcp/"}}}' > "$home/.cursor/mcp.json"
+          cp cli/target/debug/pesto "$home/.local/bin/pesto"
+          PATH="/usr/bin:/bin" HOME="$home" "$home/.local/bin/pesto" uninstall --dry-run | grep -q 'dry-run: client uninstall plan complete'
+          test -f "$home/.config/pesto/client.json"
+          grep -q pesto "$home/.claude.json"
 
   linux-uninstall:
     runs-on: ubuntu-24.04
@@ -157,7 +172,7 @@ jobs:
             HEAD Dockerfile .dockerignore docker-compose.yml pyproject.toml \
             pdm.lock README.md LICENSE THIRD_PARTY_NOTICES.md alembic.ini \
             src pesto_server migrations scripts third_party
-          cp scripts/install-host.sh scripts/ensure-runtime.sh scripts/uninstall-host.sh "$RUNNER_TEMP/pesto-assets/"
+          cp scripts/install-host.sh scripts/ensure-runtime.sh scripts/uninstall-host.sh scripts/uninstall.sh "$RUNNER_TEMP/pesto-assets/"
           (
             cd "$RUNNER_TEMP/pesto-assets"
             sha256sum pesto-source.tar.gz > SHA256SUMS
@@ -179,9 +194,9 @@ jobs:
       - name: Uninstall Pesto
         run: |
           if [ "${{ matrix.mode }}" = "delete" ]; then
-            sh scripts/uninstall-host.sh --delete-memories
+            /usr/local/bin/pesto-host uninstall --delete-memories
           else
-            sh scripts/uninstall-host.sh
+            /usr/local/bin/pesto-host uninstall
           fi
       - name: Assert Pesto-owned resources are gone and foreign ones remain
         run: |
@@ -210,6 +225,42 @@ jobs:
             test ! -e "$HOME/.local/share/pesto"
           else
             docker volume ls -q | grep -q '^pesto-host_'
+          fi
+
+  linux-client-uninstall:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Use current stable Rust
+        run: rustup update stable && rustup default stable
+      - name: Install the client and connect entries, then uninstall
+        run: |
+          cargo build --locked --manifest-path cli/Cargo.toml
+          mkdir -p "$HOME/.local/bin" "$HOME/.config/pesto" "$HOME/.cursor" "$HOME/.codex"
+          install -m 0755 cli/target/debug/pesto "$HOME/.local/bin/pesto"
+          printf '%s\n' '{"base_url":"http://127.0.0.1:18080"}' > "$HOME/.config/pesto/client.json"
+          printf '%s\n' 'lk_host_must_stay' > "$HOME/.config/pesto/host-api-key"
+          printf '%s\n' '{"mcpServers":{"keep":{"url":"https://example.com/mcp"},"pesto":{"url":"http://127.0.0.1:18080/mcp/"}}}' > "$HOME/.claude.json"
+          printf '%s\n' '[mcp_servers.keep]' 'url = "https://example.com/mcp"' '' '[mcp_servers.pesto]' 'url = "http://127.0.0.1:18080/mcp/"' > "$HOME/.codex/config.toml"
+          printf '%s\n' '{"mcpServers":{"keep":{"url":"https://example.com/mcp"},"pesto":{"url":"http://127.0.0.1:18080/mcp/"}}}' > "$HOME/.cursor/mcp.json"
+          printf '%s\n' '#!/bin/sh' 'echo not-pesto' > "$HOME/.local/bin/not-pesto"
+          chmod 755 "$HOME/.local/bin/not-pesto"
+          PATH="/usr/bin:/bin" "$HOME/.local/bin/pesto" uninstall
+          test ! -e "$HOME/.local/bin/pesto"
+          test ! -e "$HOME/.config/pesto/client.json"
+          test -f "$HOME/.config/pesto/host-api-key"
+          test -x "$HOME/.local/bin/not-pesto"
+          grep -q keep "$HOME/.claude.json"
+          grep -q keep "$HOME/.cursor/mcp.json"
+          grep -q keep "$HOME/.codex/config.toml"
+          if grep -q '"pesto"' "$HOME/.claude.json" "$HOME/.cursor/mcp.json"; then
+            echo "pesto connect entries survived client uninstall" >&2
+            exit 1
+          fi
+          if grep -q 'mcp_servers.pesto' "$HOME/.codex/config.toml"; then
+            echo "Codex pesto entry survived client uninstall" >&2
+            exit 1
           fi
 
   windows-setup:
@@ -260,3 +311,5 @@ jobs:
           if ($dry -notmatch 'dry-run: keep memories') { throw 'Windows uninstall dry-run missed keep mode.' }
           $del = & ./scripts/uninstall-host.ps1 -DryRun -DeleteMemories | Out-String
           if ($del -notmatch 'dry-run: delete memories') { throw 'Windows uninstall dry-run missed delete mode.' }
+          $one = & ./scripts/uninstall.ps1 -DryRun | Out-String
+          if ($one -notmatch 'dry-run: uninstall plan complete') { throw 'Windows one-line uninstall dry-run failed.' }

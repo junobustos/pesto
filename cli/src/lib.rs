@@ -1,5 +1,6 @@
 //! Lite client helpers. The API key never goes into the config file.
 pub mod connect;
+pub mod uninstall;
 
 use flate2::{write::GzEncoder, Compression};
 use serde_json::{json, Value};
@@ -144,6 +145,7 @@ Pesto client. This computer does not run the server.
   pesto login <url>                 Save the host URL and read the API key
   pesto connect [--list] [--yes] [--space NAME] [--clear-space] [tool...]
   pesto disconnect <tool>
+  pesto uninstall [--dry-run]        Remove this client, its key, and connect entries
   pesto send [--agent ID] [--namespace ID] [text]
   pesto search <query> [--namespace ID] [--limit N]
   pesto namespace create <name> [--read open|grant] [--write open|grant]
@@ -946,6 +948,7 @@ mod tests {
         assert!(help
             .contains("pesto connect [--list] [--yes] [--space NAME] [--clear-space] [tool...]"));
         assert!(help.contains("pesto disconnect <tool>"));
+        assert!(help.contains("pesto uninstall [--dry-run]"));
         assert!(help.contains("pesto version"));
         assert!(help.contains("pesto send [--agent ID] [--namespace ID] [text]"));
         assert!(help.contains("pesto receipt <id>"));
