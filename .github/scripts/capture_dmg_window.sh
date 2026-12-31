@@ -94,7 +94,7 @@ if [ "$finder_ok" -eq 1 ] && command -v screencapture >/dev/null 2>&1; then
   if screencapture -x "$out.window-full.png"; then
     # Crop to the Finder window when bounds are available.
     if [ -n "$bounds" ] && command -v python3 >/dev/null 2>&1; then
-      python3 -m pip install --quiet pillow >/dev/null 2>&1 || true
+      python3 -m pip install --quiet --break-system-packages pillow >/dev/null 2>&1 || true
       python3 - "$out.window-full.png" "$out" "$bounds" <<'PY' || cp "$out.window-full.png" "$out"
 import sys
 from pathlib import Path
