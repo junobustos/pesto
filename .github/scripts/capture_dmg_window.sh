@@ -78,7 +78,6 @@ tell application "Finder"
   set icon size of icon view options of targetWindow to 128
   -- Keep the bundled 660x440 content size. Finder bounds include the title bar.
   set bounds of targetWindow to {120, 120, 780, 588}
-  update targetWindow
   delay 8
 end tell
 EOF
@@ -131,7 +130,7 @@ PY
 fi
 
 echo "Rendering a mockup of the DMG window because a Finder screenshot was not available"
-python3 -m pip install --quiet pillow
+python3 -m pip install --quiet --break-system-packages pillow
 python3 - "$mount_point" "$out" <<'PY'
 import sys
 from pathlib import Path
