@@ -32,6 +32,12 @@ def test_dmg_background_keeps_drag_and_open_anyway_guidance():
     assert "Privacy & Security" in CLIENT
 
 
+def test_release_workflow_starts_from_a_version_tag():
+    assert "tags:" in RELEASE
+    assert '- "v*"' in RELEASE
+    assert "workflow_dispatch:" in RELEASE
+
+
 def test_release_workflow_publishes_stable_download_names():
     for name in (
         "Pesto-macos-apple-silicon.dmg",
