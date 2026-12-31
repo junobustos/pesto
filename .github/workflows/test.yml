@@ -144,7 +144,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Shellcheck the host installer and dry-run it
         run: |
-          shellcheck -s sh scripts/install-host.sh scripts/pesto-host.sh scripts/ensure-runtime.sh
+          shellcheck -s sh scripts/install-host.sh scripts/pesto-host.sh scripts/ensure-runtime.sh scripts/uninstall-host.sh scripts/uninstall.sh
           shim="${RUNNER_TEMP}/darwin-uname"
           mkdir -p "$shim"
           printf '%s\n' '#!/bin/sh' 'if [ "$1" = "-m" ]; then printf "%s\n" x86_64; else printf "%s\n" Darwin; fi' > "$shim/uname"
@@ -179,7 +179,9 @@ jobs:
               'scripts/install.ps1',
               'scripts/install-host.ps1',
               'scripts/ensure-runtime.ps1',
-              'scripts/pesto-host.ps1'
+              'scripts/pesto-host.ps1',
+              'scripts/uninstall-host.ps1',
+              'scripts/uninstall.ps1'
           )) {
             Invoke-ScriptAnalyzer -Path $path -Severity Warning
           }

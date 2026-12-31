@@ -58,6 +58,13 @@ runtime_root() {
   printf '%s\n' "${PESTO_RUNTIME_DIR:-$HOME/.local/share/pesto/runtime}"
 }
 
+record_runtime_owner() {
+  owner="$1"
+  mkdir -p "$HOME/.local/share/pesto" "$HOME/.config/pesto"
+  printf '%s\n' "$owner" > "$HOME/.local/share/pesto/runtime-owner"
+  printf '%s\n' "$owner" > "$HOME/.config/pesto/runtime-owner"
+}
+
 prepend_runtime_path() {
   root="$(runtime_root)"
   if [ -d "$root/bin" ]; then
@@ -225,6 +232,7 @@ install_macos_runtime() {
   install -m 0755 "$work/docker-compose" "$root/bin/docker-compose"
 
   rm -rf "$work"
+  record_runtime_owner pesto
   prepend_runtime_path
 }
 
@@ -263,6 +271,7 @@ install_linux_runtime() {
   verify_sha256 "$work/get-docker.sh" "$GET_DOCKER_SHA256"
   elevate sh "$work/get-docker.sh"
   rm -rf "$work"
+  record_runtime_owner pesto
 }
 
 grant_linux_access() {

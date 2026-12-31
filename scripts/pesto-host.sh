@@ -20,6 +20,26 @@ if [ "$(uname -s)" = "Darwin" ]; then
   export PATH
 fi
 
+cmd="${1:-help}"
+shift || true
+
+if [ "$cmd" = "uninstall" ]; then
+  script_dir="$(dirname "$0")"
+  helper=""
+  if [ -f "$ROOT/src/scripts/uninstall-host.sh" ]; then
+    helper="$ROOT/src/scripts/uninstall-host.sh"
+  elif [ -f "$script_dir/uninstall-host.sh" ]; then
+    helper="$script_dir/uninstall-host.sh"
+  elif [ -f "./scripts/uninstall-host.sh" ]; then
+    helper="./scripts/uninstall-host.sh"
+  fi
+  if [ -z "$helper" ]; then
+    echo "Could not find the uninstall helper." >&2
+    exit 1
+  fi
+  exec /bin/sh "$helper" "$@"
+fi
+
 if [ ! -f "$FILE" ]; then
   echo "No installed host at $FILE. Run the host installer first." >&2
   exit 1
@@ -28,9 +48,6 @@ fi
 compose() {
   docker compose -p pesto-host -f "$FILE" "$@"
 }
-
-cmd="${1:-help}"
-shift || true
 
 case "$cmd" in
   status)
@@ -87,6 +104,6 @@ case "$cmd" in
     echo "A rerun keeps a working key and rebuilds project pesto-host."
     ;;
   help|*)
-    echo "Usage: pesto-host status|logs|doctor|start|stop|backup|rotate-key|upgrade"
+    echo "Usage: pesto-host status|logs|doctor|start|stop|backup|rotate-key|upgrade|uninstall [--delete-memories]"
     ;;
 esac

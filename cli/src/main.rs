@@ -26,6 +26,7 @@ fn main() {
         "login" => login(args),
         "connect" => connect_cmd(args),
         "disconnect" => disconnect_cmd(args),
+        "uninstall" => uninstall_cmd(args),
         "send" => send(args),
         "search" => search(args),
         "receipt" => receipt(args),
@@ -289,6 +290,11 @@ fn list_connect(paths: &ConnectPaths) -> Result<(), String> {
         println!("{}", format_status_line(tool, paths, verified));
     }
     Ok(())
+}
+
+fn uninstall_cmd(args: impl Iterator<Item = String>) -> Result<(), String> {
+    let plan = pesto::uninstall::parse_uninstall_args(args)?;
+    pesto::uninstall::uninstall_client(&plan)
 }
 
 fn disconnect_cmd(args: impl Iterator<Item = String>) -> Result<(), String> {

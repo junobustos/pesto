@@ -35,6 +35,8 @@ fn main() {
             host::setup_details,
             host::ensure_pesto_running,
             host::use_installed_host_key,
+            pesto_desktop::uninstall::uninstall_pesto,
+            pesto_desktop::uninstall::uninstall_copy,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Pesto");

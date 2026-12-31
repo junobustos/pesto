@@ -21,6 +21,7 @@
   <script defer src="agents.js"></script>
   <script defer src="settings.js"></script>
   <script defer src="host.js"></script>
+  <script defer src="uninstall.js"></script>
   <script defer src="ask.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -237,6 +238,18 @@
               <p>Pesto is made by Litica.</p>
               <p><a href="https://litica.org">litica.org</a></p>
             </section>
+            <section class="panel" id="uninstall-panel">
+              <h2>Uninstall</h2>
+              <p class="muted">Remove Pesto from this computer. You can keep your memories.</p>
+              <button id="uninstall-pesto" class="danger-link" type="button">Uninstall Pesto</button>
+              <div id="uninstall-progress-wrap" class="setup-progress uninstall-progress" hidden>
+                <div id="uninstall-progress-bar" class="setup-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+              </div>
+              <p id="uninstall-status" class="muted" role="status"></p>
+              <button id="uninstall-details-toggle" class="link" type="button" hidden>Show details</button>
+              <pre id="uninstall-details" class="code-block" hidden></pre>
+              <p id="uninstall-done" class="muted" hidden></p>
+            </section>
           </div>
         </div>
         <details class="advanced">
@@ -313,6 +326,16 @@
     <form method="dialog" class="dialog">
       <p id="confirm-copy"></p>
       <div class="card-actions"><button id="confirm-cancel" class="quiet" type="submit" value="cancel">Cancel</button><button id="confirm-accept" class="primary" type="submit" value="ok">Remove space</button></div>
+    </form>
+  </dialog>
+  <dialog id="uninstall-dialog">
+    <form method="dialog" class="dialog">
+      <h2>Uninstall Pesto</h2>
+      <p>Uninstall Pesto from this computer?</p>
+      <label class="check"><input id="uninstall-keep" type="radio" name="uninstall-memories" value="keep" checked> Keep my memories</label>
+      <label class="check"><input id="uninstall-delete" type="radio" name="uninstall-memories" value="delete"> Delete my memories too</label>
+      <p id="uninstall-warn" class="muted" hidden>Deleting memories is permanent. This cannot be undone.</p>
+      <div class="card-actions"><button id="uninstall-cancel" class="quiet" type="submit" value="cancel">Cancel</button><button id="uninstall-accept" class="primary" type="submit" value="ok">Uninstall Pesto</button></div>
     </form>
   </dialog>
 </body>

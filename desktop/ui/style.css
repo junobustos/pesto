@@ -80,6 +80,8 @@ textarea { resize: vertical; min-height: 52px; }
 .local-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 4px 0 12px; }
 .local-actions .primary { min-width: 148px; }
 .setup-progress { width: 100%; height: 8px; background: var(--soft); border-radius: 999px; overflow: hidden; }
+.uninstall-progress { margin: 12px 0 8px; }
+#uninstall-panel .danger-link { margin-top: 4px; }
 .setup-progress-bar { height: 100%; width: 0; background: var(--indigo); transition: width 0.3s ease; }
 .setup { margin-top: 8px; }
 .setup summary { cursor: pointer; color: var(--indigo); font-weight: 650; }
