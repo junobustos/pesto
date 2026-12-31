@@ -66,7 +66,12 @@ let target = CommandLine.arguments[1]
 let iconPath = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : ""
 let icon: NSImage
 if iconPath.isEmpty {
-    icon = NSWorkspace.shared.icon(forFile: "/Applications")
+    let folderIcon = "/System/Library/CoreServices/CoreTypes.bundle/Contents/Resources/ApplicationsFolderIcon.icns"
+    if let loaded = NSImage(contentsOfFile: folderIcon) {
+        icon = loaded
+    } else {
+        icon = NSWorkspace.shared.icon(forFile: "/Applications")
+    }
 } else if let loaded = NSImage(contentsOfFile: iconPath) {
     icon = loaded
 } else {
@@ -103,7 +108,9 @@ if [ ! -e "$mount_point/Applications" ]; then
 fi
 
 echo "Baking the Applications folder icon"
-run_with_timeout 60 swift "$workdir/bake_icon.swift" "$mount_point/Applications"
+if ! run_with_timeout 45 swift "$workdir/bake_icon.swift" "$mount_point/Applications"; then
+  echo "Applications icon bake did not finish; keeping the Finder alias"
+fi
 
 sync
 echo "Detaching writable disk image"
