@@ -16,6 +16,12 @@ rw="$workdir/pesto-rw.dmg"
 final="$workdir/pesto-final"
 mount_point=""
 
+run_with_timeout() {
+  local seconds="$1"
+  shift
+  perl -e 'alarm shift; exec @ARGV' "$seconds" "$@"
+}
+
 cleanup() {
   if [ -n "$mount_point" ]; then
     hdiutil detach "$mount_point" -quiet >/dev/null 2>&1 || true
@@ -40,7 +46,9 @@ attach_rw() {
   return 1
 }
 
+echo "Converting disk image to a writable copy"
 hdiutil convert "$dmg" -format UDRW -o "$rw" >/dev/null
+echo "Mounting writable disk image"
 attach_rw "$rw"
 
 if [ ! -d "$mount_point/Pesto.app" ]; then
@@ -52,23 +60,33 @@ if [ ! -f "$mount_point/Pesto.app/Contents/Resources/icon.icns" ]; then
   exit 1
 fi
 
-# Bake the app icon onto the bundle so Finder does not wait on icon services.
-swift - "$mount_point/Pesto.app" "$mount_point/Pesto.app/Contents/Resources/icon.icns" <<'SWIFT'
+cat > "$workdir/bake_icon.swift" <<'SWIFT'
 import AppKit
-let appPath = CommandLine.arguments[1]
-let iconPath = CommandLine.arguments[2]
-guard let icon = NSImage(contentsOfFile: iconPath) else {
-    fputs("Could not read Pesto.app icon.icns\n", stderr)
+let target = CommandLine.arguments[1]
+let iconPath = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : ""
+let icon: NSImage
+if iconPath.isEmpty {
+    icon = NSWorkspace.shared.icon(forFile: "/Applications")
+} else if let loaded = NSImage(contentsOfFile: iconPath) {
+    icon = loaded
+} else {
+    fputs("Could not read icon \(iconPath)\n", stderr)
     exit(1)
 }
-if !NSWorkspace.shared.setIcon(icon, forFile: appPath, options: []) {
-    fputs("Could not bake the Pesto app icon\n", stderr)
+if !NSWorkspace.shared.setIcon(icon, forFile: target, options: []) {
+    fputs("Could not bake icon onto \(target)\n", stderr)
     exit(1)
 }
 SWIFT
 
+echo "Baking the Pesto app icon"
+run_with_timeout 60 swift "$workdir/bake_icon.swift" \
+  "$mount_point/Pesto.app" \
+  "$mount_point/Pesto.app/Contents/Resources/icon.icns"
+
+echo "Replacing the Applications symlink with a Finder alias"
 rm -rf "$mount_point/Applications"
-osascript - "$mount_point" <<'APPLESCRIPT'
+run_with_timeout 60 osascript - "$mount_point" <<'APPLESCRIPT'
 on run argv
   set mountPath to item 1 of argv
   tell application "Finder"
@@ -84,20 +102,15 @@ if [ ! -e "$mount_point/Applications" ]; then
   exit 1
 fi
 
-swift - "$mount_point/Applications" <<'SWIFT'
-import AppKit
-let aliasPath = CommandLine.arguments[1]
-let icon = NSWorkspace.shared.icon(forFile: "/Applications")
-if !NSWorkspace.shared.setIcon(icon, forFile: aliasPath, options: []) {
-    fputs("Could not bake the Applications folder icon\n", stderr)
-    exit(1)
-}
-SWIFT
+echo "Baking the Applications folder icon"
+run_with_timeout 60 swift "$workdir/bake_icon.swift" "$mount_point/Applications"
 
 sync
+echo "Detaching writable disk image"
 hdiutil detach "$mount_point" >/dev/null
 mount_point=""
 
+echo "Compressing finalized disk image"
 hdiutil convert "$rw" -format UDZO -imagekey zlib-level=9 -o "$final" >/dev/null
 mv "$final.dmg" "$dmg"
 echo "Finalized disk image icons in $dmg"
