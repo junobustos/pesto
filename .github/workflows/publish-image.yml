@@ -98,5 +98,17 @@ jobs:
           docker build --progress=plain "${build_args[@]}" .
           IFS=,
           for tag in $TAGS; do
-            docker push "$tag"
+            pushed=0
+            for attempt in 1 2 3 4; do
+              if docker push "$tag"; then
+                pushed=1
+                break
+              fi
+              echo "Push of $tag failed on attempt $attempt"
+              sleep $((attempt * 5))
+            done
+            if [ "$pushed" -ne 1 ]; then
+              echo "Could not push $tag" >&2
+              exit 1
+            fi
           done

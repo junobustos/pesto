@@ -155,7 +155,9 @@ jobs:
           notes="Host installers for Linux, macOS, and Windows, the pesto CLI, and the macOS desktop app."
           # v1.2.3 is a normal release so /releases/latest can see it.
           # Any other tag, including previews, is a prerelease.
-          if printf '%s' "$GITHUB_REF_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          elif printf '%s' "$GITHUB_REF_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
             gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "Pesto $GITHUB_REF_NAME" --notes "$notes"
           else
             gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --prerelease --title "Pesto $GITHUB_REF_NAME" --notes "$notes"
