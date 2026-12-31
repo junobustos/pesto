@@ -1,9 +1,13 @@
 name: Release desktop
 
-# Manual only. Run this on a version tag after the tag is pushed.
+# A vX.Y.Z tag push builds the desktop release and publishes it.
+# Manual runs are also available. Run those on a version tag.
 # A vX.Y.Z tag becomes a normal GitHub release so /releases/latest can see it.
 # Any other tag is a prerelease.
 on:
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
 
 permissions:
