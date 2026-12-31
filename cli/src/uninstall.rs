@@ -9,8 +9,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const TOOLS: [ToolId; 5] = [
+const TOOLS: [ToolId; 6] = [
     ToolId::ClaudeCode,
+    ToolId::ClaudeDesktop,
     ToolId::Codex,
     ToolId::Cursor,
     ToolId::Generic,
@@ -183,6 +184,7 @@ mod tests {
         ConnectPaths {
             home: home.to_path_buf(),
             claude_json: home.join(".claude.json"),
+            claude_desktop: crate::connect::claude_desktop_config_path(home),
             codex_toml: home.join(".codex/config.toml"),
             cursor_mcp: home.join(".cursor/mcp.json"),
             pesto_dir: home.join(".config/pesto"),
@@ -212,7 +214,14 @@ mod tests {
             r#"{"mcpServers":{"keep":{"type":"http","url":"https://example.com/mcp"}}}"#,
         )
         .unwrap();
+        fs::create_dir_all(paths.claude_desktop.parent().unwrap()).unwrap();
+        fs::write(
+            &paths.claude_desktop,
+            r#"{"mcpServers":{"keep-desktop":{"command":"npx"}}}"#,
+        )
+        .unwrap();
         apply_tool_config(ToolId::ClaudeCode, &paths, &target()).unwrap();
+        apply_tool_config(ToolId::ClaudeDesktop, &paths, &target()).unwrap();
         apply_tool_config(ToolId::Codex, &paths, &target()).unwrap();
         apply_tool_config(ToolId::Cursor, &paths, &target()).unwrap();
         let config = client_config_path_for(&home);
@@ -244,6 +253,10 @@ mod tests {
             claude["mcpServers"]["keep"]["url"],
             "https://example.com/mcp"
         );
+        let desktop: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&paths.claude_desktop).unwrap()).unwrap();
+        assert!(desktop["mcpServers"].get("pesto").is_none());
+        assert_eq!(desktop["mcpServers"]["keep-desktop"]["command"], "npx");
         assert!(!config.exists());
         assert!(home.join(".config/pesto/host-api-key").exists());
         assert!(foreign.exists());
