@@ -5,11 +5,20 @@ All notable changes to Pesto are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-31
+
 ### Added
 
+- Uninstall Pesto from the desktop app, `pesto uninstall`, and the
+  `uninstall.sh` and `uninstall.ps1` scripts. Memories can be kept or deleted.
 - The desktop app has a Connect your AI tools screen, including as the last
   first-run step, so Claude Code, Claude Desktop, Cursor, and Codex can be
   connected without the terminal.
+- The macOS disk image opens a drag-to-Applications window with the Pesto
+  icon, the Applications folder, and a first-open note for Privacy & Security.
+- Release downloads also use stable names:
+  `Pesto-macos-apple-silicon.dmg`, `Pesto-macos-intel.dmg`,
+  `Pesto-linux-x86_64.AppImage`, and `Pesto-linux-x86_64.deb`.
 
 ## [0.1.2] - 2026-12-29
 
@@ -72,7 +81,8 @@ First public preview.
 - Wiki import, API keys, a macOS desktop app, and the `pesto` CLI.
 - Host installers for a Docker Compose project named `pesto-host`.
 
-[Unreleased]: https://github.com/junobustos/pesto/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/junobustos/pesto/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/junobustos/pesto/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/junobustos/pesto/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/junobustos/pesto/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/junobustos/pesto/releases/tag/v0.1.0
