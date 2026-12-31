@@ -14,6 +14,10 @@ on:
       - 'scripts/install-host.ps1'
       - 'scripts/install-client.sh'
       - 'cli/**'
+      - 'scripts/uninstall-host.sh'
+      - 'scripts/uninstall-host.ps1'
+      - 'scripts/pesto-host.sh'
+      - 'scripts/pesto-host.ps1'
   push:
     branches: [main]
     paths:
@@ -29,6 +33,10 @@ on:
       - 'scripts/install-host.ps1'
       - 'scripts/install-client.sh'
       - 'cli/**'
+      - 'scripts/uninstall-host.sh'
+      - 'scripts/uninstall-host.ps1'
+      - 'scripts/pesto-host.sh'
+      - 'scripts/pesto-host.ps1'
   workflow_dispatch:
     inputs:
       apple_silicon_dmg_only:

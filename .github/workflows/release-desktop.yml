@@ -47,7 +47,9 @@ jobs:
           cp desktop/src-tauri/target/release/bundle/appimage/*.AppImage dist-linux/Pesto-linux-x86_64.AppImage
           cp scripts/install-client.sh scripts/install-host.sh \
             scripts/install-host.ps1 scripts/install.ps1 \
-            scripts/ensure-runtime.sh scripts/ensure-runtime.ps1 dist-linux/
+            scripts/ensure-runtime.sh scripts/ensure-runtime.ps1 \
+            scripts/uninstall.sh scripts/uninstall.ps1 \
+            scripts/uninstall-host.sh scripts/uninstall-host.ps1 dist-linux/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pesto-linux
@@ -111,6 +113,10 @@ jobs:
             install.ps1 \
             ensure-runtime.sh \
             ensure-runtime.ps1 \
+            uninstall.sh \
+            uninstall.ps1 \
+            uninstall-host.sh \
+            uninstall-host.ps1 \
             pesto-source.tar.gz \
             pesto-cli-linux-x86_64 \
             pesto-cli-macos-universal \

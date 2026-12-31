@@ -193,6 +193,8 @@ def test_windows_host_installer_detects_docker_and_offers_wsl():
     assert "install-host.sh" in RELEASE
     assert "ensure-runtime.sh" in RELEASE
     assert "ensure-runtime.ps1" in RELEASE
+    assert "uninstall.sh" in RELEASE
+    assert "uninstall.ps1" in RELEASE
     assert "pesto-cli-linux-x86_64" in RELEASE
     assert "Pesto_${version}_aarch64.dmg" in RELEASE
     assert "Pesto_${version}_x64.dmg" in RELEASE

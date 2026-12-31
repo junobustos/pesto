@@ -39,6 +39,8 @@ fn main() {
             tools::connect_ai_tool,
             tools::disconnect_ai_tool,
             tools::open_tool_page,
+            pesto_desktop::uninstall::uninstall_pesto,
+            pesto_desktop::uninstall::uninstall_copy,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Pesto");

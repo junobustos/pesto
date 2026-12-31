@@ -39,6 +39,8 @@ fn watch_inputs(repo: &Path) {
         "scripts/install-host.ps1",
         "scripts/ensure-runtime.sh",
         "scripts/ensure-runtime.ps1",
+        "scripts/uninstall-host.sh",
+        "scripts/uninstall-host.ps1",
     ] {
         println!("cargo:rerun-if-changed={}", repo.join(rel).display());
     }
@@ -75,6 +77,8 @@ fn stage_host_bundle(repo: &Path, out: &Path) -> Result<(), String> {
         "install-host.ps1",
         "ensure-runtime.sh",
         "ensure-runtime.ps1",
+        "uninstall-host.sh",
+        "uninstall-host.ps1",
     ] {
         std::fs::copy(repo.join("scripts").join(name), out.join(name))
             .map_err(|error| error.to_string())?;

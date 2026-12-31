@@ -283,6 +283,7 @@
   const agents = window.PestoAgents.attach(ctx);
   const tools = window.PestoTools.attach(ctx);
   const settings = window.PestoSettings.attach(ctx);
+  window.PestoUninstall.attach(ctx);
   let host;
   const modelPanel = window.PestoModelPanel.init({
     state, invoke, open: openDialog, copy, message, errorText,
