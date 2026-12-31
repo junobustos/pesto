@@ -34,7 +34,11 @@ function Write-PestoLog {
 function Test-PestoDocker {
     if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { return $false }
     & docker info *> $null
-    return ($LASTEXITCODE -eq 0)
+    $ready = ($LASTEXITCODE -eq 0)
+    # A stopped runtime is a normal uninstall state. Do not leave that probe
+    # failure as the script exit code.
+    $global:LASTEXITCODE = 0
+    return $ready
 }
 
 function Test-PestoHostFile {
@@ -113,3 +117,4 @@ if (-not $FromApp -and -not $KeepApp) {
 }
 Write-PestoLog 'pesto-uninstall: done'
 Write-PestoLog 'Pesto is removed from this computer.'
+exit 0

@@ -47,3 +47,4 @@ if (Test-Path -LiteralPath $client) {
 
 if ($DryRun) { Write-Output 'dry-run: uninstall plan complete' }
 else { Write-Output 'Pesto uninstall finished.' }
+exit 0
