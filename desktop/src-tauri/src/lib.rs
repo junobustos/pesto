@@ -4,6 +4,7 @@ pub mod host;
 pub mod local_model;
 pub mod profiles;
 pub mod setup;
+pub mod tools;
 pub mod uninstall;
 
 use std::net::Ipv4Addr;

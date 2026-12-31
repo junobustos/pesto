@@ -416,7 +416,7 @@ fn allowed_api_path(method: &str, path: &str) -> bool {
     }
 }
 
-fn active_connection(state: &DesktopState) -> Result<(Profile, String), String> {
+pub(crate) fn active_connection(state: &DesktopState) -> Result<(Profile, String), String> {
     let data = state
         .inner
         .lock()

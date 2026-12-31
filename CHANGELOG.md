@@ -5,6 +5,12 @@ All notable changes to Pesto are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The desktop app has a Connect your AI tools screen, including as the last
+  first-run step, so Claude Code, Claude Desktop, Cursor, and Codex can be
+  connected without the terminal.
+
 ## [0.1.2] - 2026-12-29
 
 The app now sets up everything it needs on first launch. Regular users do

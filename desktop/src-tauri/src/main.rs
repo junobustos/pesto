@@ -1,5 +1,5 @@
 use pesto_desktop::profiles::{DesktopState, Keychain};
-use pesto_desktop::{commands, host, local_model};
+use pesto_desktop::{commands, host, local_model, tools};
 use tauri::Manager;
 
 fn main() {
@@ -35,6 +35,10 @@ fn main() {
             host::setup_details,
             host::ensure_pesto_running,
             host::use_installed_host_key,
+            tools::list_ai_tools,
+            tools::connect_ai_tool,
+            tools::disconnect_ai_tool,
+            tools::open_tool_page,
             pesto_desktop::uninstall::uninstall_pesto,
             pesto_desktop::uninstall::uninstall_copy,
         ])

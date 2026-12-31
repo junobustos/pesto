@@ -137,6 +137,14 @@ def test_pesto_host_exposes_uninstall_command():
     assert "DeleteMemories" in ps or "delete-memories" in ps
 
 
+def test_windows_uninstall_clears_a_failed_docker_probe():
+    helper = (ROOT / "scripts" / "uninstall-host.ps1").read_text()
+    one_line = (ROOT / "scripts" / "uninstall.ps1").read_text()
+    assert "$global:LASTEXITCODE = 0" in helper
+    assert helper.rstrip().endswith("exit 0")
+    assert one_line.rstrip().endswith("exit 0")
+
+
 def test_dry_run_keep_memories_leaves_volumes(tmp_path):
     paths = _layout(tmp_path)
     docker_bin = _fake_docker(tmp_path)
