@@ -49,7 +49,7 @@ def check_desktop_download_names() -> int:
     background_2x = ROOT / "desktop" / "src-tauri" / "dmg" / "background@2x.png"
     if not background_1x.is_file() or not background_2x.is_file():
         missing.append("desktop/src-tauri/dmg background PNGs")
-    if 'tags:' not in workflow or '- "v*"' not in workflow:
+    if "tags:" not in workflow or '- "v*"' not in workflow:
         missing.append("release-desktop.yml version tag trigger")
     if missing:
         print("FAIL release download names:")
