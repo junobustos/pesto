@@ -58,13 +58,14 @@ if command -v osascript >/dev/null 2>&1; then
 tell application "Finder"
   activate
   open POSIX file "$mount_point"
-  delay 2
+  delay 3
   set targetWindow to window of disk "Pesto"
   set current view of targetWindow to icon view
   set toolbar visible of targetWindow to false
   set statusbar visible of targetWindow to false
-  set bounds of targetWindow to {120, 120, 780, 560}
-  delay 1
+  -- Keep the bundled 660x440 content size. Finder bounds include the title bar.
+  set bounds of targetWindow to {120, 120, 780, 588}
+  delay 4
 end tell
 EOF
   then
@@ -80,6 +81,7 @@ if [ "$finder_ok" -eq 1 ] && command -v screencapture >/dev/null 2>&1; then
   if screencapture -x "$out.window-full.png"; then
     # Crop to the Finder window when bounds are available.
     if [ -n "$bounds" ] && command -v python3 >/dev/null 2>&1; then
+      python3 -m pip install --quiet pillow >/dev/null 2>&1 || true
       python3 - "$out.window-full.png" "$out" "$bounds" <<'PY' || cp "$out.window-full.png" "$out"
 import sys
 from pathlib import Path
@@ -98,13 +100,8 @@ if len(nums) != 4:
 left, top, right, bottom = nums
 image = Image.open(src)
 # Retina screenshots are often 2x the point bounds.
-scale_x = image.size[0] / max(image.size[0] and 1, 1)
-# Use the image size versus a typical 1x display only when bounds fit.
-crop = image
-if right <= image.size[0] and bottom <= image.size[1]:
-    crop = image.crop((left, top, right, bottom))
-elif right * 2 <= image.size[0] and bottom * 2 <= image.size[1]:
-    crop = image.crop((left * 2, top * 2, right * 2, bottom * 2))
+scale = 2 if right * 2 <= image.size[0] + 2 and bottom * 2 <= image.size[1] + 2 else 1
+crop = image.crop((left * scale, top * scale, right * scale, bottom * scale))
 crop.save(dest)
 PY
     else
