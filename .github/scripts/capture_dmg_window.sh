@@ -51,6 +51,18 @@ if [ -f "$mount_point/.DS_Store" ]; then
 else
   echo "No .DS_Store in the mounted volume"
 fi
+if [ ! -f "$mount_point/Pesto.app/Contents/Resources/icon.icns" ]; then
+  echo "Pesto.app is missing its icon.icns" >&2
+  exit 1
+fi
+echo "Pesto.app icon: $(ls -l "$mount_point/Pesto.app/Contents/Resources/icon.icns")"
+echo "Applications item:"
+ls -l "$mount_point/Applications" || true
+file "$mount_point/Applications" || true
+if [ -L "$mount_point/Applications" ]; then
+  echo "Applications is still a bare symlink; Finder may draw an empty placeholder" >&2
+  exit 1
+fi
 
 finder_ok=0
 if command -v osascript >/dev/null 2>&1; then
@@ -63,9 +75,11 @@ tell application "Finder"
   set current view of targetWindow to icon view
   set toolbar visible of targetWindow to false
   set statusbar visible of targetWindow to false
+  set icon size of icon view options of targetWindow to 128
   -- Keep the bundled 660x440 content size. Finder bounds include the title bar.
   set bounds of targetWindow to {120, 120, 780, 588}
-  delay 4
+  update targetWindow
+  delay 8
 end tell
 EOF
   then

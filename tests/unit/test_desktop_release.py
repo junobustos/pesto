@@ -45,4 +45,6 @@ def test_release_workflow_publishes_stable_download_names():
     assert RELEASE.count("Pesto-macos-apple-silicon.dmg") >= 2
     assert RELEASE.count("Pesto-macos-intel.dmg") >= 2
     assert "TAURI_BUNDLER_DMG_IGNORE_CI" in DESKTOP
+    assert "scripts/finalize_dmg_icons.sh" in DESKTOP
+    assert "scripts/finalize_dmg_icons.sh" in RELEASE
     assert check_release.check_desktop_download_names() == 0
