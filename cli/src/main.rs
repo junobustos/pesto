@@ -1,10 +1,9 @@
 //! Lite Pesto client. It talks to a host and stores the API key in the OS keychain.
 use pesto::connect::{
-    apply_tool_config, choose_namespace, disconnect_tool, discover_local_host, existing_tool_key,
-    existing_tool_namespace, format_status_line, grant_space_agent, grok_bot_instructions,
-    host_healthy, key_reusable_for_tool, mcp_url, mint_tool_key, parse_connect_args,
-    parse_disconnect_args, pick_tools_interactively, read_host_key_file, redacted_snippet,
-    resolve_space, tenant_scope, tool_connected, verify_mcp, ConnectPaths, McpTarget, ToolId,
+    connect_tool, disconnect_tool, discover_local_host, existing_tool_key, format_status_line,
+    grok_bot_instructions, host_healthy, parse_connect_args, parse_disconnect_args,
+    pick_tools_interactively, read_host_key_file, redacted_snippet, resolve_space, tenant_scope,
+    tool_connected, verify_mcp, ConnectPaths, McpTarget, ToolId,
 };
 use pesto::{
     config_path, health_is_pesto, help_text, http_namespace_create, http_namespace_list,
@@ -26,6 +25,7 @@ fn main() {
         "login" => login(args),
         "connect" => connect_cmd(args),
         "disconnect" => disconnect_cmd(args),
+        "uninstall" => uninstall_cmd(args),
         "send" => send(args),
         "search" => search(args),
         "receipt" => receipt(args),
@@ -218,50 +218,33 @@ fn connect_one(
     space: Option<&(String, String, String)>,
     clear_space: bool,
 ) -> Result<(), String> {
-    let reused =
-        existing_tool_key(tool, paths).filter(|key| key_reusable_for_tool(base_url, key, tool));
-    let api_key = if let Some(key) = reused {
-        key
-    } else {
-        mint_tool_key(base_url, admin_key, tool)?
-    };
-    if let Some((namespace_id, _, write_policy)) = space {
-        if write_policy != "open" {
-            grant_space_agent(base_url, admin_key, namespace_id, tool.agent_id())?;
-        }
-    }
-    let namespace_id = choose_namespace(
-        existing_tool_namespace(tool, paths),
-        space.map(|(id, _, _)| id.clone()),
-        clear_space,
-    );
-    let target = McpTarget {
-        url: mcp_url(base_url),
-        api_key: api_key.clone(),
-        namespace_id,
-    };
-    let written = apply_tool_config(tool, paths, &target)?;
-    verify_mcp(base_url, &api_key, target.namespace_id.as_deref())?;
+    let outcome = connect_tool(tool, paths, base_url, admin_key, space, clear_space)?;
     match tool {
         ToolId::GrokBot => {
             println!(
                 "{}",
                 grok_bot_instructions(
-                    &target.url,
-                    &written,
+                    &pesto::connect::mcp_url(base_url),
+                    &outcome.path,
                     space.map(|(_, name, _)| name.as_str())
                 )
             );
         }
         ToolId::Generic => {
-            println!("Wrote a generic MCP snippet to {}.", written.display());
+            let key = existing_tool_key(tool, paths).unwrap_or_default();
+            let target = McpTarget {
+                url: pesto::connect::mcp_url(base_url),
+                api_key: key,
+                namespace_id: pesto::connect::existing_tool_namespace(tool, paths),
+            };
+            println!("Wrote a generic MCP snippet to {}.", outcome.path.display());
             println!("{}", redacted_snippet(&target));
         }
         other => {
             println!(
                 "Connected {}. Config: {}. MCP initialize succeeded.",
                 other.as_str(),
-                written.display()
+                outcome.path.display()
             );
         }
     }
@@ -275,6 +258,7 @@ fn list_connect(paths: &ConnectPaths) -> Result<(), String> {
     let host = connect_host().ok();
     for tool in [
         ToolId::ClaudeCode,
+        ToolId::ClaudeDesktop,
         ToolId::Codex,
         ToolId::Cursor,
         ToolId::GrokBot,
@@ -289,6 +273,11 @@ fn list_connect(paths: &ConnectPaths) -> Result<(), String> {
         println!("{}", format_status_line(tool, paths, verified));
     }
     Ok(())
+}
+
+fn uninstall_cmd(args: impl Iterator<Item = String>) -> Result<(), String> {
+    let plan = pesto::uninstall::parse_uninstall_args(args)?;
+    pesto::uninstall::uninstall_client(&plan)
 }
 
 fn disconnect_cmd(args: impl Iterator<Item = String>) -> Result<(), String> {

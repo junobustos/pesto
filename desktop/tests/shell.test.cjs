@@ -34,6 +34,8 @@ test('the shell uses the paper palette, Spaces, and no separate playground page'
   assert.match(paint, /syncCreate/);
   assert.equal(html.includes('More detail'), true);
   assert.equal(html.includes('Connect an app'), true);
+  assert.equal(html.includes('Connect your AI tools'), true);
+  assert.equal(html.includes('id="nav-tools"'), true);
   assert.equal(html.includes('Set up Pesto'), true);
   assert.equal(html.includes('Start fresh'), true);
   assert.equal(html.includes('docker compose'), false);

@@ -13,6 +13,7 @@ pub const NAMESPACE_HEADER: &str = "X-Pesto-Namespace";
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ToolId {
     ClaudeCode,
+    ClaudeDesktop,
     Codex,
     Cursor,
     GrokBot,
@@ -23,12 +24,13 @@ impl ToolId {
     pub fn parse(raw: &str) -> Result<Self, String> {
         match raw.trim().to_ascii_lowercase().as_str() {
             "claude-code" | "claude" | "claude_code" => Ok(Self::ClaudeCode),
+            "claude-desktop" | "claude_desktop" => Ok(Self::ClaudeDesktop),
             "codex" | "openai-codex" => Ok(Self::Codex),
             "cursor" => Ok(Self::Cursor),
             "grok-bot" | "grok" | "grok_bot" => Ok(Self::GrokBot),
             "generic" | "mcp" => Ok(Self::Generic),
             other => Err(format!(
-                "Unknown tool {other}. Use claude-code, codex, cursor, grok-bot, or generic."
+                "Unknown tool {other}. Use claude-code, claude-desktop, codex, cursor, grok-bot, or generic."
             )),
         }
     }
@@ -36,10 +38,22 @@ impl ToolId {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::ClaudeCode => "claude-code",
+            Self::ClaudeDesktop => "claude-desktop",
             Self::Codex => "codex",
             Self::Cursor => "cursor",
             Self::GrokBot => "grok-bot",
             Self::Generic => "generic",
+        }
+    }
+
+    pub fn display_name(self) -> &'static str {
+        match self {
+            Self::ClaudeCode => "Claude Code",
+            Self::ClaudeDesktop => "Claude Desktop",
+            Self::Codex => "Codex",
+            Self::Cursor => "Cursor",
+            Self::GrokBot => "Grok Bot",
+            Self::Generic => "Other apps",
         }
     }
 
@@ -48,7 +62,29 @@ impl ToolId {
     }
 
     pub fn writes_local_config(self) -> bool {
-        matches!(self, Self::ClaudeCode | Self::Codex | Self::Cursor)
+        matches!(
+            self,
+            Self::ClaudeCode | Self::ClaudeDesktop | Self::Codex | Self::Cursor
+        )
+    }
+}
+
+pub fn desktop_app_tools() -> [ToolId; 4] {
+    [
+        ToolId::ClaudeCode,
+        ToolId::ClaudeDesktop,
+        ToolId::Cursor,
+        ToolId::Codex,
+    ]
+}
+
+pub fn restart_sentence(tool: ToolId) -> Option<&'static str> {
+    match tool {
+        ToolId::ClaudeCode => Some("Restart Claude Code to start using Pesto."),
+        ToolId::ClaudeDesktop => Some("Restart Claude Desktop to start using Pesto."),
+        ToolId::Cursor => Some("Restart Cursor to start using Pesto."),
+        ToolId::Codex => Some("Restart Codex to start using Pesto."),
+        ToolId::GrokBot | ToolId::Generic => None,
     }
 }
 
@@ -56,9 +92,34 @@ impl ToolId {
 pub struct ConnectPaths {
     pub home: PathBuf,
     pub claude_json: PathBuf,
+    pub claude_desktop: PathBuf,
     pub codex_toml: PathBuf,
     pub cursor_mcp: PathBuf,
     pub pesto_dir: PathBuf,
+}
+
+pub fn claude_desktop_config_path(home: &Path) -> PathBuf {
+    #[cfg(target_os = "macos")]
+    {
+        home.join("Library")
+            .join("Application Support")
+            .join("Claude")
+            .join("claude_desktop_config.json")
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::env::var_os("APPDATA")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| home.join("AppData").join("Roaming"))
+            .join("Claude")
+            .join("claude_desktop_config.json")
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        home.join(".config")
+            .join("Claude")
+            .join("claude_desktop_config.json")
+    }
 }
 
 impl ConnectPaths {
@@ -73,6 +134,7 @@ impl ConnectPaths {
             .unwrap_or_else(|| home.join(".codex"));
         Self {
             claude_json,
+            claude_desktop: claude_desktop_config_path(&home),
             codex_toml: codex_home.join("config.toml"),
             cursor_mcp: home.join(".cursor").join("mcp.json"),
             pesto_dir: home.join(".config").join("pesto"),
@@ -186,6 +248,7 @@ pub fn tool_installed(tool: ToolId, paths: &ConnectPaths) -> bool {
                 || paths.claude_json.is_file()
                 || paths.home.join(".claude").is_dir()
         }
+        ToolId::ClaudeDesktop => claude_desktop_installed(paths),
         ToolId::Codex => {
             command_on_path("codex")
                 || paths.codex_toml.is_file()
@@ -200,11 +263,31 @@ pub fn tool_installed(tool: ToolId, paths: &ConnectPaths) -> bool {
     }
 }
 
+fn claude_desktop_installed(paths: &ConnectPaths) -> bool {
+    let present =
+        paths.claude_desktop.is_file() || paths.claude_desktop.parent().is_some_and(Path::is_dir);
+    #[cfg(target_os = "macos")]
+    {
+        present
+            || Path::new("/Applications/Claude.app").is_dir()
+            || paths.home.join("Applications").join("Claude.app").is_dir()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        present
+    }
+}
+
 pub fn detected_writable_tools(paths: &ConnectPaths) -> Vec<ToolId> {
-    [ToolId::ClaudeCode, ToolId::Codex, ToolId::Cursor]
-        .into_iter()
-        .filter(|tool| tool_installed(*tool, paths))
-        .collect()
+    [
+        ToolId::ClaudeCode,
+        ToolId::ClaudeDesktop,
+        ToolId::Codex,
+        ToolId::Cursor,
+    ]
+    .into_iter()
+    .filter(|tool| tool_installed(*tool, paths))
+    .collect()
 }
 
 fn pesto_headers(target: &McpTarget) -> Map<String, Value> {
@@ -228,6 +311,31 @@ pub fn cursor_entry(target: &McpTarget) -> Value {
     json!({
         "url": target.url,
         "headers": pesto_headers(target),
+    })
+}
+
+/// Claude Desktop only launches local programs from its config file.
+/// An HTTP `url` entry can crash the app or wipe other servers, so Pesto
+/// writes a stdio bridge and never writes `url` or `type`.
+pub fn claude_desktop_entry(target: &McpTarget) -> Value {
+    let mut args = vec![
+        json!("-y"),
+        json!("mcp-remote"),
+        json!(target.url),
+        json!("--header"),
+        json!("X-API-Key:${PESTO_API_KEY}"),
+    ];
+    let mut env = Map::new();
+    env.insert("PESTO_API_KEY".into(), json!(target.api_key));
+    if let Some(namespace_id) = &target.namespace_id {
+        args.push(json!("--header"));
+        args.push(json!("X-Pesto-Namespace:${PESTO_NAMESPACE}"));
+        env.insert("PESTO_NAMESPACE".into(), json!(namespace_id));
+    }
+    json!({
+        "command": "npx",
+        "args": args,
+        "env": env,
     })
 }
 
@@ -282,24 +390,31 @@ pub fn remove_json_mcp_server(existing: &str) -> Result<Option<String>, String> 
 
 pub fn json_pesto_key(existing: &str) -> Option<String> {
     let root: Value = serde_json::from_str(existing).ok()?;
-    let key = root
-        .get("mcpServers")?
-        .get(SERVER_NAME)?
-        .get("headers")?
-        .get("X-API-Key")?
-        .as_str()?;
+    let server = root.get("mcpServers")?.get(SERVER_NAME)?;
+    if let Some(key) = server
+        .get("headers")
+        .and_then(|headers| headers.get("X-API-Key"))
+        .and_then(Value::as_str)
+    {
+        return valid_key(key).then(|| key.to_string());
+    }
+    let key = server.get("env")?.get("PESTO_API_KEY")?.as_str()?;
     valid_key(key).then(|| key.to_string())
 }
 
 pub fn json_pesto_namespace(existing: &str) -> Option<String> {
     let root: Value = serde_json::from_str(existing).ok()?;
-    let namespace = root
-        .get("mcpServers")?
-        .get(SERVER_NAME)?
-        .get("headers")?
-        .get(NAMESPACE_HEADER)?
-        .as_str()?
-        .trim();
+    let server = root.get("mcpServers")?.get(SERVER_NAME)?;
+    if let Some(namespace) = server
+        .get("headers")
+        .and_then(|headers| headers.get(NAMESPACE_HEADER))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        return Some(namespace.to_string());
+    }
+    let namespace = server.get("env")?.get("PESTO_NAMESPACE")?.as_str()?.trim();
     (!namespace.is_empty()).then(|| namespace.to_string())
 }
 
@@ -470,6 +585,14 @@ pub fn apply_tool_config(
             write_private(&path, &format!("{merged}\n"))?;
             Ok(paths.claude_json.clone())
         }
+        ToolId::ClaudeDesktop => {
+            let path = resolve_config_path(&paths.claude_desktop)?;
+            let existing = read_optional(&path)?;
+            backup_existing(&path)?;
+            let merged = merge_json_mcp_servers(&existing, claude_desktop_entry(target))?;
+            write_private(&path, &format!("{merged}\n"))?;
+            Ok(paths.claude_desktop.clone())
+        }
         ToolId::Cursor => {
             let path = resolve_config_path(&paths.cursor_mcp)?;
             let existing = read_optional(&path)?;
@@ -508,6 +631,7 @@ pub fn apply_tool_config(
 pub fn disconnect_tool(tool: ToolId, paths: &ConnectPaths) -> Result<bool, String> {
     match tool {
         ToolId::ClaudeCode => disconnect_json(&paths.claude_json),
+        ToolId::ClaudeDesktop => disconnect_json(&paths.claude_desktop),
         ToolId::Cursor => disconnect_json(&paths.cursor_mcp),
         ToolId::Codex => {
             let path = resolve_config_path(&paths.codex_toml)?;
@@ -551,6 +675,7 @@ fn remove_file_if_present(path: &Path) -> Result<bool, String> {
 pub fn existing_tool_key(tool: ToolId, paths: &ConnectPaths) -> Option<String> {
     match tool {
         ToolId::ClaudeCode => json_pesto_key(&read_optional(&paths.claude_json).ok()?),
+        ToolId::ClaudeDesktop => json_pesto_key(&read_optional(&paths.claude_desktop).ok()?),
         ToolId::Cursor => json_pesto_key(&read_optional(&paths.cursor_mcp).ok()?),
         ToolId::Codex => codex_pesto_key(&read_optional(&paths.codex_toml).ok()?),
         ToolId::Generic => json_pesto_key(&read_optional(&paths.generic_snippet()).ok()?),
@@ -561,6 +686,7 @@ pub fn existing_tool_key(tool: ToolId, paths: &ConnectPaths) -> Option<String> {
 pub fn existing_tool_namespace(tool: ToolId, paths: &ConnectPaths) -> Option<String> {
     match tool {
         ToolId::ClaudeCode => json_pesto_namespace(&read_optional(&paths.claude_json).ok()?),
+        ToolId::ClaudeDesktop => json_pesto_namespace(&read_optional(&paths.claude_desktop).ok()?),
         ToolId::Cursor => json_pesto_namespace(&read_optional(&paths.cursor_mcp).ok()?),
         ToolId::Codex => codex_pesto_namespace(&read_optional(&paths.codex_toml).ok()?),
         ToolId::Generic => json_pesto_namespace(&read_optional(&paths.generic_snippet()).ok()?),
@@ -595,6 +721,9 @@ pub fn tool_connected(tool: ToolId, paths: &ConnectPaths) -> bool {
     match tool {
         ToolId::ClaudeCode => {
             json_has_pesto(&read_optional(&paths.claude_json).unwrap_or_default())
+        }
+        ToolId::ClaudeDesktop => {
+            json_has_pesto(&read_optional(&paths.claude_desktop).unwrap_or_default())
         }
         ToolId::Cursor => json_has_pesto(&read_optional(&paths.cursor_mcp).unwrap_or_default()),
         ToolId::Codex => codex_has_pesto(&read_optional(&paths.codex_toml).unwrap_or_default()),
@@ -832,6 +961,7 @@ pub fn pick_tools_interactively(paths: &ConnectPaths) -> Result<Vec<ToolId>, Str
     println!("Detected tools:");
     let choices = [
         ToolId::ClaudeCode,
+        ToolId::ClaudeDesktop,
         ToolId::Codex,
         ToolId::Cursor,
         ToolId::GrokBot,
@@ -884,6 +1014,68 @@ pub fn pick_tools_interactively(paths: &ConnectPaths) -> Result<Vec<ToolId>, Str
     Ok(selected)
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConnectOutcome {
+    pub tool: ToolId,
+    pub path: PathBuf,
+    pub restart: Option<&'static str>,
+}
+
+pub fn connect_tool(
+    tool: ToolId,
+    paths: &ConnectPaths,
+    base_url: &str,
+    admin_key: &str,
+    space: Option<&(String, String, String)>,
+    clear_space: bool,
+) -> Result<ConnectOutcome, String> {
+    let (_, bound_agent) = tenant_scope(base_url, admin_key)?;
+    if bound_agent.is_some() {
+        return Err(
+            "Connect needs a tenant-admin key so each tool can get its own agent key.".into(),
+        );
+    }
+    let reused =
+        existing_tool_key(tool, paths).filter(|key| key_reusable_for_tool(base_url, key, tool));
+    let api_key = if let Some(key) = reused {
+        key
+    } else {
+        mint_tool_key(base_url, admin_key, tool)?
+    };
+    if let Some((namespace_id, _, write_policy)) = space {
+        if write_policy != "open" {
+            grant_space_agent(base_url, admin_key, namespace_id, tool.agent_id())?;
+        }
+    }
+    let namespace_id = choose_namespace(
+        existing_tool_namespace(tool, paths),
+        space.map(|(id, _, _)| id.clone()),
+        clear_space,
+    );
+    let target = McpTarget {
+        url: mcp_url(base_url),
+        api_key: api_key.clone(),
+        namespace_id,
+    };
+    let written = apply_tool_config(tool, paths, &target)?;
+    verify_mcp(base_url, &api_key, target.namespace_id.as_deref())?;
+    Ok(ConnectOutcome {
+        tool,
+        path: written,
+        restart: restart_sentence(tool),
+    })
+}
+
+pub fn tool_status_label(tool: ToolId, paths: &ConnectPaths) -> &'static str {
+    if tool_connected(tool, paths) {
+        "Connected"
+    } else if tool.writes_local_config() && !tool_installed(tool, paths) {
+        "Not installed"
+    } else {
+        "Not connected"
+    }
+}
+
 pub fn format_status_line(tool: ToolId, paths: &ConnectPaths, verified: Option<bool>) -> String {
     let installed = if tool.writes_local_config() {
         if tool_installed(tool, paths) {
@@ -926,6 +1118,10 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         ConnectPaths {
             claude_json: dir.join(".claude.json"),
+            claude_desktop: dir
+                .join(".config")
+                .join("Claude")
+                .join("claude_desktop_config.json"),
             codex_toml: dir.join(".codex").join("config.toml"),
             cursor_mcp: dir.join(".cursor").join("mcp.json"),
             pesto_dir: dir.join(".config").join("pesto"),
@@ -956,6 +1152,10 @@ mod tests {
         assert_eq!(parsed.tools, vec![ToolId::ClaudeCode, ToolId::Codex]);
         assert!(parse_connect_args(["--list".into()]).unwrap().list);
         assert!(parse_disconnect_args(["cursor".into()]).is_ok());
+        assert_eq!(
+            ToolId::parse("claude-desktop").unwrap(),
+            ToolId::ClaudeDesktop
+        );
         assert!(parse_disconnect_args(Vec::<String>::new()).is_err());
         assert!(
             parse_connect_args(["--clear-space".into()])
@@ -1049,8 +1249,10 @@ bearer_token_env_var = "DOCS_TOKEN"
         assert!(disconnect_tool(ToolId::ClaudeCode, &paths).unwrap());
         apply_tool_config(ToolId::Codex, &paths, &target).unwrap();
         apply_tool_config(ToolId::Cursor, &paths, &target).unwrap();
+        apply_tool_config(ToolId::ClaudeDesktop, &paths, &target).unwrap();
         assert!(disconnect_tool(ToolId::Codex, &paths).unwrap());
         assert!(disconnect_tool(ToolId::Cursor, &paths).unwrap());
+        assert!(disconnect_tool(ToolId::ClaudeDesktop, &paths).unwrap());
         assert!(!codex_has_pesto(
             &fs::read_to_string(&paths.codex_toml).unwrap_or_default()
         ));
@@ -1110,10 +1312,15 @@ bearer_token_env_var = "DOCS_TOKEN"
     fn existing_key_is_read_back_for_reuse() {
         let paths = temp_paths();
         apply_tool_config(ToolId::ClaudeCode, &paths, &sample_target()).unwrap();
+        apply_tool_config(ToolId::ClaudeDesktop, &paths, &sample_target()).unwrap();
         apply_tool_config(ToolId::Codex, &paths, &sample_target()).unwrap();
         apply_tool_config(ToolId::Cursor, &paths, &sample_target()).unwrap();
         assert_eq!(
             existing_tool_key(ToolId::ClaudeCode, &paths).as_deref(),
+            Some("lk_synthetic")
+        );
+        assert_eq!(
+            existing_tool_key(ToolId::ClaudeDesktop, &paths).as_deref(),
             Some("lk_synthetic")
         );
         assert_eq!(
@@ -1257,6 +1464,39 @@ bearer_token_env_var = "DOCS_TOKEN"
         let written = fs::read_to_string(&target).unwrap();
         assert!(written.contains("lk_synthetic"));
         assert!(json_has_pesto(&written));
+        fs::remove_dir_all(&paths.home).unwrap();
+    }
+
+    #[test]
+    fn claude_desktop_merge_keeps_other_servers_and_never_writes_http_fields() {
+        let existing = r#"{
+          "mcpServers": {
+            "filesystem": { "command": "npx", "args": ["-y", "files"] }
+          }
+        }"#;
+        let merged =
+            merge_json_mcp_servers(existing, claude_desktop_entry(&sample_target())).unwrap();
+        let value: Value = serde_json::from_str(&merged).unwrap();
+        assert_eq!(value["mcpServers"]["filesystem"]["command"], "npx");
+        assert_eq!(value["mcpServers"]["pesto"]["command"], "npx");
+        assert!(value["mcpServers"]["pesto"].get("url").is_none());
+        assert!(value["mcpServers"]["pesto"].get("type").is_none());
+        assert_eq!(
+            value["mcpServers"]["pesto"]["env"]["PESTO_API_KEY"],
+            "lk_synthetic"
+        );
+        let paths = temp_paths();
+        fs::create_dir_all(paths.claude_desktop.parent().unwrap()).unwrap();
+        fs::write(&paths.claude_desktop, existing).unwrap();
+        apply_tool_config(ToolId::ClaudeDesktop, &paths, &sample_target()).unwrap();
+        let written = fs::read_to_string(&paths.claude_desktop).unwrap();
+        assert!(written.contains("filesystem"));
+        assert!(!written.contains("\"url\""));
+        assert!(disconnect_tool(ToolId::ClaudeDesktop, &paths).unwrap());
+        let after: Value =
+            serde_json::from_str(&fs::read_to_string(&paths.claude_desktop).unwrap()).unwrap();
+        assert!(after["mcpServers"].get("pesto").is_none());
+        assert_eq!(after["mcpServers"]["filesystem"]["command"], "npx");
         fs::remove_dir_all(&paths.home).unwrap();
     }
 }

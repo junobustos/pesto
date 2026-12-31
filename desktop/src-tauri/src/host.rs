@@ -444,6 +444,15 @@ pub fn public_sentence(line: &str) -> Option<String> {
     if lower.starts_with("removing the host") {
         return Some("Removing the host on this computer.".into());
     }
+    if lower.starts_with("pesto-uninstall: getting-ready") || lower == "getting things ready" {
+        return Some("Getting things ready".into());
+    }
+    if lower.starts_with("pesto-uninstall: removing") || lower == "removing pesto" {
+        return Some("Removing Pesto".into());
+    }
+    if lower.starts_with("pesto-uninstall: done") || lower.contains("pesto is removed") {
+        return Some("Pesto is removed from this computer.".into());
+    }
     if let Some(phase) = crate::setup::phase_from_line(trimmed) {
         return Some(crate::setup::step_sentence(phase).into());
     }
@@ -894,10 +903,14 @@ fn setup_log_path() -> Result<PathBuf, String> {
 }
 
 pub fn read_setup_log() -> String {
-    setup_log_path()
+    let setup = setup_log_path()
         .ok()
         .and_then(|path| std::fs::read_to_string(path).ok())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    if !setup.trim().is_empty() {
+        return setup;
+    }
+    std::fs::read_to_string(std::env::temp_dir().join("pesto-uninstall.log")).unwrap_or_default()
 }
 
 fn bundled_assets(app: &AppHandle) -> Result<PathBuf, String> {

@@ -142,6 +142,11 @@ function Install-PestoDesktop {
         if ($process.ExitCode -ne 0) {
             Write-PestoFail 'Pesto could not finish setup. Try again.'
         }
+        $share = Join-Path $env:USERPROFILE '.local\share\pesto'
+        $config = Join-Path $env:USERPROFILE '.config\pesto'
+        New-Item -ItemType Directory -Force -Path $share, $config | Out-Null
+        Set-Content -LiteralPath (Join-Path $share 'runtime-owner') -Value 'pesto' -Encoding Ascii
+        Set-Content -LiteralPath (Join-Path $config 'runtime-owner') -Value 'pesto' -Encoding Ascii
     } finally {
         Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
     }
