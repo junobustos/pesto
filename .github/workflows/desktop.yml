@@ -89,43 +89,74 @@ jobs:
           if-no-files-found: error
 
   macos:
-    # Apple silicon Mac runners are often cancelled after 15 minutes in queue.
-    # Intel runners can still cross-compile the Apple Silicon disk image.
+    # Finder on the Intel runner drew generic placeholders for the Apple
+    # Silicon app and the Applications alias. Build and screenshot on
+    # Apple silicon so the real icons render.
     if: github.event_name != 'workflow_dispatch' || inputs.apple_silicon_dmg_only != true
-    runs-on: macos-26-intel
-    timeout-minutes: 50
+    runs-on: macos-15
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '22'
-      - name: Install the Apple Silicon Rust target
-        run: rustup target add aarch64-apple-darwin
+      - name: Prepare the HiDPI disk image background
+        run: sh scripts/prepare_dmg_background.sh
       - name: Build unsigned Apple Silicon disk image
         working-directory: desktop
+        env:
+          TAURI_BUNDLER_DMG_IGNORE_CI: "true"
         run: npx --yes @tauri-apps/cli@2.12.6 build --target aarch64-apple-darwin --bundles dmg --no-sign --ci
+      - name: Bake Finder icons into the disk image
+        run: |
+          dmg="$(echo desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg)"
+          bash scripts/finalize_dmg_icons.sh "$dmg"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pesto-desktop-macos
           path: desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
+      - name: Capture the disk image install window
+        run: |
+          dmg="$(echo desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg)"
+          bash .github/scripts/capture_dmg_window.sh "$dmg" dmg-window/dmg-window.png dmg-window/source.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pesto-dmg-window
+          path: dmg-window/
+          if-no-files-found: error
 
   macos-dmg:
     if: github.event_name == 'workflow_dispatch' && inputs.apple_silicon_dmg_only
-    runs-on: macos-26-intel
-    timeout-minutes: 50
+    runs-on: macos-15
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '22'
-      - name: Install the Apple Silicon Rust target
-        run: rustup target add aarch64-apple-darwin
+      - name: Prepare the HiDPI disk image background
+        run: sh scripts/prepare_dmg_background.sh
       - name: Build unsigned Apple Silicon disk image
         working-directory: desktop
+        env:
+          TAURI_BUNDLER_DMG_IGNORE_CI: "true"
         run: npx --yes @tauri-apps/cli@2.12.6 build --target aarch64-apple-darwin --bundles dmg --no-sign --ci
+      - name: Bake Finder icons into the disk image
+        run: |
+          dmg="$(echo desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg)"
+          bash scripts/finalize_dmg_icons.sh "$dmg"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pesto-desktop-macos
           path: desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+      - name: Capture the disk image install window
+        run: |
+          dmg="$(echo desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg)"
+          bash .github/scripts/capture_dmg_window.sh "$dmg" dmg-window/dmg-window.png dmg-window/source.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pesto-dmg-window
+          path: dmg-window/
           if-no-files-found: error

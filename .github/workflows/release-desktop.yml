@@ -60,6 +60,7 @@ jobs:
     timeout-minutes: 60
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
+      TAURI_BUNDLER_DMG_IGNORE_CI: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -78,15 +79,23 @@ jobs:
             cli/target/aarch64-apple-darwin/release/pesto \
             cli/target/x86_64-apple-darwin/release/pesto \
             -output dist-macos/pesto-cli-macos-universal
+      - name: Prepare the HiDPI disk image background
+        run: sh scripts/prepare_dmg_background.sh
       - name: Build the unsigned universal disk image
         working-directory: desktop
         run: npx --yes @tauri-apps/cli@2.12.6 build --target universal-apple-darwin --bundles dmg --no-sign --ci
+      - name: Bake Finder icons into the disk image
+        run: |
+          dmg="$(echo desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg)"
+          bash scripts/finalize_dmg_icons.sh "$dmg"
       - name: Stage the disk image
         run: |
           version="$(python3 -c 'import json; print(json.load(open("desktop/src-tauri/tauri.conf.json"))["version"])')"
           dmg="$(echo desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg)"
           cp "$dmg" "dist-macos/Pesto_${version}_aarch64.dmg"
           cp "$dmg" "dist-macos/Pesto_${version}_x64.dmg"
+          cp "$dmg" dist-macos/Pesto-macos-apple-silicon.dmg
+          cp "$dmg" dist-macos/Pesto-macos-intel.dmg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pesto-macos
@@ -124,6 +133,8 @@ jobs:
             Pesto-linux-x86_64.deb \
             "Pesto_${version}_aarch64.dmg" \
             "Pesto_${version}_x64.dmg" \
+            Pesto-macos-apple-silicon.dmg \
+            Pesto-macos-intel.dmg \
             > SHA256SUMS
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

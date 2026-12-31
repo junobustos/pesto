@@ -46,6 +46,7 @@ node_modules/
 examples/quickstart-demo/.quickstart-demo-state.json
 
 # Desktop build artifacts
+desktop/src-tauri/dmg/background.tiff
 desktop/src-tauri/target/
 cli/target/
 desktop/src-tauri/gen/
